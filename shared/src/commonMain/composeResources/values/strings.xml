@@ -579,6 +579,10 @@
     <string name="max_song_cache_size">Max song cache size</string>
     <!-- Translators: Imperative action label for clear song cache in the settings. -->
     <string name="clear_song_cache">Clear song cache</string>
+    <string name="auto_clean_cache">Clean cache automatically</string>
+    <string name="auto_clean_cache_desc">Old cached songs that are not played are removed regularly to stay within the limit. Downloads, account, and history are never touched.</string>
+    <string name="clean_cache_now">Clean cache now</string>
+    <string name="clean_cache_now_desc">Remove song and cover cache now. Downloads stay safe.</string>
     <!-- Translators: Option or section label for location in the storage settings. -->
     <string name="song_cache_location">Song cache location</string>
     <!-- Translators: Option or section label for location internal in the storage settings. -->

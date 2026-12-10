@@ -41,6 +41,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -174,9 +175,10 @@ internal fun <T> AudiciNavigationDock(
                 // jari melewati tengah slot tetangga. Ketuk tetap jalan lewat
                 // selectable tiap tab. Gestur hanya di bilah ini, jadi gulir
                 // vertikal dan daftar horizontal halaman tidak bentrok.
-                val dragOffsetPx = remember { Animatable(0f) }
+                var dragOffsetPx by remember { mutableFloatStateOf(0f) }
                 var dragging by remember { mutableStateOf(false) }
                 val dragScope = rememberCoroutineScope()
+                val snapAnimatable = remember { Animatable(0f) }
                 val slotPx = with(LocalDensity.current) { slotWidth.toPx() }
                 val currentVisualIndex by rememberUpdatedState(visualIndex)
                 val currentItems by rememberUpdatedState(items)
@@ -185,12 +187,17 @@ internal fun <T> AudiciNavigationDock(
                 val currentMotionEnabled by rememberUpdatedState(motionEnabled)
                 val snapDrag: () -> Unit = {
                     dragging = false
-                    dragScope.launch {
-                        if (currentMotionEnabled) {
-                            dragOffsetPx.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = 420f))
-                        } else {
-                            dragOffsetPx.snapTo(0f)
+                    if (currentMotionEnabled && dragOffsetPx != 0f) {
+                        val from = dragOffsetPx
+                        dragScope.launch {
+                            snapAnimatable.snapTo(from)
+                            snapAnimatable.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = 420f)) {
+                                dragOffsetPx = value
+                            }
+                            dragOffsetPx = 0f
                         }
+                    } else {
+                        dragOffsetPx = 0f
                     }
                 }
                 val dragModifier =
@@ -199,7 +206,7 @@ internal fun <T> AudiciNavigationDock(
                             detectHorizontalDragGestures(
                                 onDragStart = {
                                     dragging = true
-                                    dragScope.launch { dragOffsetPx.stop() }
+                                    dragScope.launch { snapAnimatable.stop() }
                                 },
                                 onDragEnd = snapDrag,
                                 onDragCancel = snapDrag,
@@ -210,15 +217,14 @@ internal fun <T> AudiciNavigationDock(
                                 if (slot > 0f && visual >= 0) {
                                     val minDrag = -visual * slot
                                     val maxDrag = (currentItems.lastIndex - visual) * slot
-                                    val nextDrag = (dragOffsetPx.value + dragAmount).coerceIn(minDrag, maxDrag)
-                                    dragScope.launch { dragOffsetPx.snapTo(nextDrag) }
+                                    val nextDrag = (dragOffsetPx + dragAmount).coerceIn(minDrag, maxDrag)
+                                    dragOffsetPx = nextDrag
                                     val nearestVisual =
                                         ((visual * slot + nextDrag) / slot)
                                             .roundToInt()
                                             .coerceIn(0, currentItems.lastIndex)
                                     if (nearestVisual != visual) {
-                                        val adjusted = nextDrag - (nearestVisual - visual) * slot
-                                        dragScope.launch { dragOffsetPx.snapTo(adjusted) }
+                                        dragOffsetPx = nextDrag - (nearestVisual - visual) * slot
                                         val nearestIndex =
                                             if (isRtl) currentItems.lastIndex - nearestVisual else nearestVisual
                                         currentOnSelect(currentItems[nearestIndex].key)

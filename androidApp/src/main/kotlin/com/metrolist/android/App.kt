@@ -496,6 +496,16 @@ class App :
                 )
             }
         }
+        // Bersih cache otomatis berkala: tiap aplikasi dibuka, cache lagu
+        // lama yang tidak diputar dibuang sampai di bawah batas pilihan
+        // user. Hanya KIND_CACHE, unduhan tidak pernah disentuh. Jalan di
+        // latar, tidak menghalangi layar pertama.
+        get<CoroutineScope>().launch {
+            if (Settings.shared.autoCleanCache) {
+                runCatching { get<AudioCacheManager>().enforceCacheLimit() }
+                    .onFailure { Timber.tag(TAG).w(it, "Auto cache clean failed") }
+            }
+        }
         get<CoroutineScope>().launch {
             val now = System.currentTimeMillis()
             if (PlaybackNetworkStateStore.current.connected &&

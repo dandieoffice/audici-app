@@ -73,6 +73,10 @@ import com.metrolist.shared.generated.resources.clear_image_cache_dialog
 import com.metrolist.shared.generated.resources.clear_music_video_cache
 import com.metrolist.shared.generated.resources.clear_music_video_cache_desc
 import com.metrolist.shared.generated.resources.clear_music_video_cache_dialog
+import com.metrolist.shared.generated.resources.auto_clean_cache
+import com.metrolist.shared.generated.resources.auto_clean_cache_desc
+import com.metrolist.shared.generated.resources.clean_cache_now
+import com.metrolist.shared.generated.resources.clean_cache_now_desc
 import com.metrolist.shared.generated.resources.clear_song_cache
 import com.metrolist.shared.generated.resources.clear_song_cache_dialog
 import com.metrolist.shared.generated.resources.close
@@ -202,6 +206,8 @@ fun StorageSettingsScreen(
     var animatedCoverCacheSize by remember { mutableLongStateOf(0L) }
     var musicVideoCacheEntries by remember { mutableIntStateOf(0) }
     var maxSongCacheSize by remember { mutableIntStateOf(Settings.shared.maxSongCacheSize) }
+    var autoCleanCache by remember { mutableStateOf(Settings.shared.autoCleanCache) }
+    var cleanCacheNowDialog by remember { mutableStateOf(false) }
     var maxImageCacheSize by remember { mutableIntStateOf(Settings.shared.maxImageCacheSize) }
     var maxAnimatedCoverCacheSize by remember { mutableIntStateOf(Settings.shared.animatedArtworkCacheSize) }
     var cacheLimitRequestId by remember { mutableIntStateOf(0) }
@@ -409,6 +415,28 @@ fun StorageSettingsScreen(
                     storageOperationFailed =
                         !withContext(Dispatchers.IO) {
                             audioCacheManager.clearCache()
+                        }
+                    refreshStorageSizes()
+                }
+            },
+        )
+    }
+    PopupVisibility(visible = cleanCacheNowDialog) {
+        StorageConfirmationDialog(
+            title = stringResource(Res.string.clean_cache_now),
+            message = stringResource(Res.string.clean_cache_now_desc),
+            onDismiss = { cleanCacheNowDialog = false },
+            onConfirm = {
+                cleanCacheNowDialog = false
+                launchStorageOperation {
+                    // Hanya cache lagu (KIND_CACHE) dan sampul. Unduhan,
+                    // akun, dan riwayat tidak disentuh.
+                    storageOperationFailed =
+                        !withContext(Dispatchers.IO) {
+                            val cleared = audioCacheManager.clearCache()
+                            imageDiskCache?.clear()
+                            context.imageLoader.memoryCache?.clear()
+                            cleared
                         }
                     refreshStorageSizes()
                 }
@@ -865,6 +893,42 @@ fun StorageSettingsScreen(
                         steps = songCacheValues.size - 1,
                         enabled = !isCalculatingSizes,
                         isFirst = true,
+                        isLast = false,
+                    )
+
+                    SettingsSubScreenItemRow(
+                        item =
+                            switchSettingsItem(
+                                title = stringResource(Res.string.auto_clean_cache),
+                                description = stringResource(Res.string.auto_clean_cache_desc),
+                                checked = autoCleanCache,
+                                onCheckedChange = { enabled ->
+                                    autoCleanCache = enabled
+                                    Settings.shared.autoCleanCache = enabled
+                                    if (enabled) {
+                                        launchStorageOperation {
+                                            audioCacheManager.enforceCacheLimit()
+                                            refreshStorageSizes()
+                                        }
+                                    }
+                                },
+                            ),
+                        isFirst = false,
+                        isLast = false,
+                    )
+
+                    SettingsSubScreenItemRow(
+                        item =
+                            SettingsSubScreenItem(
+                                title = stringResource(Res.string.clean_cache_now),
+                                description =
+                                    settingsPageSubtitle(
+                                        stringResource(Res.string.clean_cache_now_desc),
+                                        songCacheSizeText,
+                                    ),
+                                onClick = { cleanCacheNowDialog = true },
+                            ),
+                        isFirst = false,
                         isLast = false,
                     )
 

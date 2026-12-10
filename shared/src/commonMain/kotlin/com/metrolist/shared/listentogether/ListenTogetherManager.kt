@@ -669,8 +669,8 @@ class ListenTogetherManager(
      * lagi di proses ini. User bebas buat atau gabung ruang baru.
      */
     fun disconnectSession() {
-        val session: DefaultClientWebSocketSession?
-        val connection: Job?
+        var session: DefaultClientWebSocketSession? = null
+        var connection: Job? = null
         synchronized(participationLock) {
             sessionReconnectSuppressed = true
             reconnectDeadlineJob?.cancel()
@@ -739,8 +739,8 @@ class ListenTogetherManager(
         reconnectDeadlineJob =
             scope.launch {
                 delay(SESSION_RECONNECT_DEADLINE_MS.milliseconds)
-                val session: DefaultClientWebSocketSession?
-                val connection: Job?
+                var session: DefaultClientWebSocketSession? = null
+                var connection: Job? = null
                 synchronized(participationLock) {
                     if (_isInRoom.value || hasPendingRoomRequest || !hasPersistedSession) return@launch
                     sessionReconnectSuppressed = true

@@ -675,6 +675,9 @@ class Settings(
 
     var songCacheEnabled by preference(true)
     var maxSongCacheSize by preference(1024)
+    // Bersih cache otomatis: cache lagu lama yang tidak diputar dibuang
+    // berkala sampai di bawah batas. Unduhan tidak pernah disentuh.
+    var autoCleanCache by preference(true)
     var maxImageCacheSize by preference(512)
     var audioCacheLocation by preference("INTERNAL")
     var downloadLocation by preference("INTERNAL")

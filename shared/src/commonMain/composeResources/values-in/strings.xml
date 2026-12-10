@@ -183,6 +183,10 @@
     <string name="clear_image_cache">Hapus cache gambar</string>
     <string name="max_song_cache_size">Batas maksimum ukuran cache lagu</string>
     <string name="clear_song_cache">Hapus cache lagu</string>
+    <string name="auto_clean_cache">Bersihkan cache otomatis</string>
+    <string name="auto_clean_cache_desc">Cache lagu lama yang tidak diputar dibuang berkala supaya tetap di bawah batas. Unduhan, akun, dan riwayat tidak pernah disentuh.</string>
+    <string name="clean_cache_now">Bersihkan cache sekarang</string>
+    <string name="clean_cache_now_desc">Buang cache lagu dan sampul sekarang. Unduhan tetap aman.</string>
     <string name="song_cache_location">Lokasi cache lagu</string>
     <string name="song_cache_location_internal">Penyimpanan internal aplikasi</string>
     <string name="song_cache_location_internal_desc">Tersembunyi di penyimpanan aplikasi</string>
