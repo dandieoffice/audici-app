@@ -1,0 +1,4 @@
+v14.1.0-audici.5
+Perbaikan cek pembaruan: aplikasi sekarang memeriksa pembaruan dari repo Audici sendiri, bukan lagi dari proyek dasar.
+
+Paket lengkap Android (APK) dan Windows (EXE) dalam satu rilis.

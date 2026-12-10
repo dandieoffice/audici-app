@@ -1,0 +1,8 @@
+v14.1.0-audici.2
+Build private kedua Audici.
+
+- Semua nama, logo, menu, dan splash sudah Audici sejak aplikasi dibuka
+- Menu dengerin bareng sekarang bernama AuDuo
+- Animasi pembuka logo ADS, info aplikasi memuat profil Instagram pembuatnya
+
+APK universal 4 ABI, ditandatangani keystore rilis Audici (CN=Audici).
