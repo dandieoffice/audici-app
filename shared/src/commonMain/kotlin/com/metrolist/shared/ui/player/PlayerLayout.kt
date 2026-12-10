@@ -500,7 +500,7 @@ internal fun TabletPlayerContent(
                             Text(
                                 text = currentSong?.title ?: stringResource(Res.string.unknown),
                                 style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = textBackgroundColor,
                                 maxLines = 1,
                                 softWrap = false,
@@ -548,6 +548,7 @@ internal fun TabletPlayerContent(
                                 groupHeight = if (compactWidth) 40.dp else 48.dp,
                                 buttonWidth = if (compactWidth) 48.dp else 56.dp,
                                 iconSize = if (compactWidth) 20.dp else 24.dp,
+                                audiciHeartOnly = playerType == PlayerType.MODERN,
                             )
                             Spacer(modifier = Modifier.height(sectionGap))
 
@@ -567,6 +568,7 @@ internal fun TabletPlayerContent(
                                     songId = currentSong?.id,
                                     timerTextStyle = MaterialTheme.typography.labelLarge,
                                     isLive = uiState.isLive,
+                                    showRemainingTime = playerType == PlayerType.MODERN,
                                 )
 
                                 Spacer(modifier = Modifier.height(if (compactHeight) 4.dp else 8.dp))
@@ -622,7 +624,12 @@ internal fun TabletPlayerContent(
                                                 hapticManager.perform(HapticEvent.PRESS)
                                                 viewModel.next()
                                             },
-                                            showLabels = true,
+                                            showLabels = false,
+                                            audiciLayout = true,
+                                            isShuffleOn = isShuffleOn,
+                                            onToggleShuffle = viewModel::toggleShuffle,
+                                            repeatMode = repeatMode,
+                                            onToggleRepeat = viewModel::toggleRepeat,
                                             sideButtonContainerColor = sideButtonContainerColor,
                                             sideButtonContentColor = sideButtonContentColor,
                                             useRoundedRect = Settings.shared.useRoundedRectPlayButton,
@@ -660,6 +667,9 @@ internal fun TabletPlayerContent(
                         isListenTogetherGuest = isListenTogetherGuest,
                         controlHeight = if (compactHeight) 48.dp else 56.dp,
                         touchTarget = if (compactWidth) 40.dp else 48.dp,
+                        audiciLayout = playerType == PlayerType.MODERN,
+                        onShareClick = onShareSong.takeIf { playerType == PlayerType.MODERN },
+                        onAltShareClick = onAltShareSong.takeIf { playerType == PlayerType.MODERN },
                     )
                 }
             }
@@ -1086,12 +1096,14 @@ internal fun LandscapePlayerContent(
                             },
                             isLyricsActive = uiState.isLyricsVisible,
                             isQueueActive = false,
-                            modifier = Modifier.weight(1f, fill = false),
+                            modifier = Modifier.weight(1f, fill = !isClassic && !isVintage),
                             compact = compactHeight,
                             volume = volume,
                             onVolumeChange = { newVolume -> playerConnection?.setVolume(newVolume) },
                             onShuffleClick =
-                                if (!isListenTogetherGuest) {
+                                if (!isListenTogetherGuest && !isClassic && !isVintage) {
+                                    null
+                                } else if (!isListenTogetherGuest) {
                                     {
                                         hapticManager.toggle(!isShuffleOn)
                                         viewModel.toggleShuffle()
@@ -1101,10 +1113,14 @@ internal fun LandscapePlayerContent(
                                 },
                             isShuffled = isShuffleOn,
                             onRepeatClick =
-                                {
-                                    hapticManager.perform(HapticEvent.PRESS)
-                                    viewModel.toggleRepeat()
-                                }.takeUnless { isListenTogetherGuest },
+                                if (!isClassic && !isVintage) {
+                                    null
+                                } else {
+                                    {
+                                        hapticManager.perform(HapticEvent.PRESS)
+                                        viewModel.toggleRepeat()
+                                    }.takeUnless { isListenTogetherGuest }
+                                },
                             repeatMode =
                                 when (repeatMode) {
                                     1 -> RepeatMode.ONE
@@ -1127,6 +1143,9 @@ internal fun LandscapePlayerContent(
                                     ?.let(::formatSleepTimerRemaining),
                             sleepTimerContentDescription = sleepTimerContentDescription(sleepTimerState),
                             touchTarget = if (compactHeight) 36.dp else 40.dp,
+                            audiciLayout = !isClassic && !isVintage,
+                            onShareClick = onShareSong.takeIf { !isClassic && !isVintage },
+                            onAltShareClick = onAltShareSong.takeIf { !isClassic && !isVintage },
                         )
 
                         Box(modifier = Modifier.padding(start = 8.dp)) {
@@ -1537,6 +1556,7 @@ internal fun LandscapePlayerContent(
                                         groupHeight = if (compactHeight) 36.dp else 40.dp,
                                         buttonWidth = if (compactHeight) 44.dp else 48.dp,
                                         iconSize = 20.dp,
+                                        audiciHeartOnly = !isClassic && !isVintage,
                                     )
                                 }
                             }
@@ -1555,6 +1575,7 @@ internal fun LandscapePlayerContent(
                                 songId = currentSong?.id,
                                 timerTextStyle = MaterialTheme.typography.labelLarge,
                                 isLive = uiState.isLive,
+                                showRemainingTime = !isClassic && !isVintage,
                             )
 
                             if (centerControls) {
@@ -1673,7 +1694,12 @@ internal fun LandscapePlayerContent(
                                                     hapticManager.perform(HapticEvent.PRESS)
                                                     viewModel.next()
                                                 },
-                                                showLabels = true,
+                                                showLabels = false,
+                                                audiciLayout = true,
+                                                isShuffleOn = isShuffleOn,
+                                                onToggleShuffle = viewModel::toggleShuffle,
+                                                repeatMode = repeatMode,
+                                                onToggleRepeat = viewModel::toggleRepeat,
                                                 sideButtonContainerColor =
                                                     if (isTv) MaterialTheme.colorScheme.secondaryContainer else sideButtonContainerColor,
                                                 sideButtonContentColor =
@@ -1743,6 +1769,7 @@ internal fun PlayerActionRow(
     onShareClick: () -> Unit,
     modifier: Modifier = Modifier,
     onAltShareClick: ((onCopied: () -> Unit) -> Unit)? = null,
+    audiciHeartOnly: Boolean = false,
 ) {
     if (isLyricsVisible) {
         val colors =
@@ -1856,6 +1883,7 @@ internal fun PlayerActionRow(
             buttonWidth = 48.dp,
             iconSize = 20.dp,
             modifier = modifier,
+            audiciHeartOnly = audiciHeartOnly,
         )
     }
 }

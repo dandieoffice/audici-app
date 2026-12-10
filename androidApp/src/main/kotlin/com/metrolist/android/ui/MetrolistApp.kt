@@ -19,6 +19,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -50,9 +52,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -264,6 +268,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_login
 import com.metrolist.shared.generated.resources.action_not_now
 import com.metrolist.shared.generated.resources.added_songs_to_playlist
+import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.continue_playback_message
@@ -280,6 +285,7 @@ import com.metrolist.shared.generated.resources.listen_together_guest_choice_mes
 import com.metrolist.shared.generated.resources.listen_together_guest_choice_title
 import com.metrolist.shared.generated.resources.listen_together_guest_queue
 import com.metrolist.shared.generated.resources.listen_together_guest_solo
+import com.metrolist.shared.generated.resources.logo
 import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.menu_stop
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
@@ -397,6 +403,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -1536,7 +1543,7 @@ fun MetrolistApp(
                                                         title =
                                                             when (displayedTopBarRoute) {
                                                                 Screen.Home -> {
-                                                                    stringResource(Res.string.home)
+                                                                    stringResource(Res.string.app_name)
                                                                 }
 
                                                                 Screen.Library -> {
@@ -1556,6 +1563,7 @@ fun MetrolistApp(
                                                             hasPendingUpdate &&
                                                                 displayedTopBarRoute == Screen.Home &&
                                                                 playbackNetworkState.connected,
+                                                        showLogo = displayedTopBarRoute == Screen.Home,
                                                     )
                                                 }
                                                 val topBarSubtitle: @Composable () -> Unit = {
@@ -2273,13 +2281,23 @@ private fun TopBarProfileAvatar(
 private fun AppTitleWithUpdateWarning(
     title: String,
     showWarning: Boolean,
+    showLogo: Boolean = false,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
+        if (showLogo) {
+            Image(
+                painter = painterResource(Res.drawable.logo),
+                contentDescription = null,
+                modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)),
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+        }
         Text(
             text = title,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.titleLargeEmphasized,
+            fontWeight = FontWeight.ExtraBold,
         )
         if (showWarning) {
             Text(

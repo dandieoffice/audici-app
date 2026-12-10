@@ -437,8 +437,8 @@ class Settings(
     val isPlayerCastButtonVisible: Boolean
         get() = castEnabled && showPlayerCastButton
     var playerBackgroundStyle by preference(PlayerBackgroundStyle.GRADIENT)
-    var sliderStyle by preference(SliderStyle.DEFAULT)
-    var sliderTrackThicknessDp by preference(SliderTrackThicknessDpKey, 5f)
+    var sliderStyle by preference(SliderStyle.SLIM)
+    var sliderTrackThicknessDp by preference(SliderTrackThicknessDpKey, 4f)
     var playbackSpeed by preference(PlaybackSpeedKey, 1f)
     var playbackPitch by preference(PlaybackPitchKey, 1f)
     private var tempoPitchPresetsJson by preference(TempoPitchPresetsJsonKey, "[]")
@@ -480,7 +480,7 @@ class Settings(
     var multilineSongTitles by preference(MultilineSongTitlesKey, false)
     var forceBottomNavBar by preference(ForceBottomNavBarKey, false)
     var slimNavBar by preference(SlimNavBarKey, false)
-    var floatingNavBar by preference(FloatingNavBarKey, false)
+    var floatingNavBar by preference(FloatingNavBarKey, true)
     var floatingTopBar by preference(FloatingTopBarKey, false)
     var floatingSearch by preference(false)
     var voiceSearchEnabled by preference(VoiceSearchEnabledKey, true)

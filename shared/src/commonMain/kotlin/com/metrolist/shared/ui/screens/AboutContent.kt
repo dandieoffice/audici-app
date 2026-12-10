@@ -146,6 +146,7 @@ object AboutContributors {
             role = AboutContributorRole.CREATOR,
             githubHandle = "dandieoffice",
             websiteUrl = "https://www.instagram.com/dandisubhani_/",
+            customAvatarUrl = "https://raw.githubusercontent.com/dandieoffice/audici-app/main/docs/assets/creator.jpg",
             avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
         )
 

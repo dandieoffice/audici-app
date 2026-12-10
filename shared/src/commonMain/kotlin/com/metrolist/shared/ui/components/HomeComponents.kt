@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.see_all
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.artistArtworkShape
 import org.jetbrains.compose.resources.stringResource
@@ -114,7 +115,7 @@ fun SectionTitle(
                     Modifier
                         .size(48.dp)
                         .clip(
-                            if (isArtistEndpoint) artistArtworkShape(artworkSeed) else RoundedCornerShape(4.dp),
+                            if (isArtistEndpoint) artistArtworkShape(artworkSeed) else RoundedCornerShape(14.dp),
                         ),
                 contentScale = ContentScale.Crop,
             )
@@ -126,19 +127,20 @@ fun SectionTitle(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
 
             Text(
                 text = title,
                 style = titleStyle,
+                fontWeight = FontWeight.ExtraBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
 
@@ -162,14 +164,14 @@ fun SectionTitle(
             }
         } else if (onShuffleClick != null) {
             SectionActionButton(
-                icon = MetrolistIcons.Rounded.Shuffle,
+                icon = AudiciIcons.Shuffle,
                 contentDescription = shuffleLabel,
                 onClick = onShuffleClick,
                 isWide = isWide,
             )
         } else if (onPlayAllClick != null) {
             SectionActionButton(
-                icon = MetrolistIcons.Default.PlayArrow,
+                icon = AudiciIcons.Play,
                 contentDescription = playAllLabel,
                 onClick = onPlayAllClick,
                 isWide = isWide,

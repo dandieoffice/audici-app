@@ -309,7 +309,6 @@ private fun AppHeaderCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .logoStripes(logo, colorScheme.primary.copy(alpha = 0.08f))
                     .padding(horizontal = 24.dp, vertical = 28.dp),
         ) {
             Surface(
@@ -321,8 +320,7 @@ private fun AppHeaderCard(
                 Image(
                     painter = logo,
                     contentDescription = stringResource(Res.string.app_name),
-                    colorFilter = ColorFilter.tint(colorScheme.onPrimaryContainer, BlendMode.SrcIn),
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
 

@@ -225,6 +225,7 @@ import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayerHeight
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.metrolist.shared.ui.localizedYouTubeRequestError
@@ -773,20 +774,20 @@ fun MobileApp(
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Home,
                 stringResource(Res.string.home),
-                MetrolistIcons.Outlined.Home,
-                MetrolistIcons.Filled.Home,
+                AudiciIcons.Home,
+                AudiciIcons.HomeFilled,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Search,
                 stringResource(Res.string.search),
-                MetrolistIcons.Outlined.Search,
-                MetrolistIcons.Filled.Search,
+                AudiciIcons.Search,
+                AudiciIcons.Search,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Library,
                 stringResource(Res.string.library),
-                MetrolistIcons.Outlined.LibraryMusic,
-                MetrolistIcons.Filled.LibraryMusic,
+                AudiciIcons.Library,
+                AudiciIcons.LibraryFilled,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.EasterEgg,

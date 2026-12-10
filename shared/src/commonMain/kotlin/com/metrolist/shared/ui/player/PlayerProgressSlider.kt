@@ -68,6 +68,7 @@ internal fun PlayerProgressSlider(
     progressColor: Color? = null,
     timerTextStyle: TextStyle = MaterialTheme.typography.labelMedium,
     isLive: Boolean = false,
+    showRemainingTime: Boolean = false,
 ) {
     val active = LocalPlayerContentActive.current
     val positionActive = LocalPlayerPositionActive.current
@@ -155,6 +156,10 @@ internal fun PlayerProgressSlider(
         }
     val elapsedText = remember(displayedSecond) { formatDuration(displayedSecond * 1_000L) }
     val durationText = remember(duration) { formatDuration(duration) }
+    val remainingText =
+        remember(displayedSecond, duration) {
+            "-" + formatDuration((duration - displayedSecond * 1_000L).coerceAtLeast(0L))
+        }
     val positionLabel = stringResource(Res.string.cd_playback_position)
     val liveLabel = stringResource(Res.string.live)
     val timeDescription =
@@ -256,7 +261,7 @@ internal fun PlayerProgressSlider(
                     color = textBackgroundColor.copy(alpha = 0.75f),
                 )
                 Text(
-                    text = durationText,
+                    text = if (showRemainingTime) remainingText else durationText,
                     style = timerTextStyle,
                     color = textBackgroundColor.copy(alpha = 0.75f),
                 )

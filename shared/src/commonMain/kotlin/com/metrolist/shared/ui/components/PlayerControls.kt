@@ -10,22 +10,26 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonColors
@@ -38,6 +42,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
@@ -107,12 +112,15 @@ import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.previous
+import com.metrolist.shared.generated.resources.repeat
 import com.metrolist.shared.generated.resources.share
+import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -343,7 +351,34 @@ fun PlayerPrimaryControls(
     previousText: String = stringResource(Res.string.previous),
     nextText: String = stringResource(Res.string.next),
     showLoadingIndicator: Boolean = true,
+    audiciLayout: Boolean = false,
+    isShuffleOn: Boolean = false,
+    onToggleShuffle: (() -> Unit)? = null,
+    repeatMode: Int = 0,
+    onToggleRepeat: (() -> Unit)? = null,
 ) {
+    if (audiciLayout) {
+        AudiciPrimaryControls(
+            isPlaying = isPlaying,
+            isLoading = isLoading,
+            playText = playText,
+            pauseText = pauseText,
+            previousText = previousText,
+            nextText = nextText,
+            onSkipPrevious = onSkipPrevious,
+            onTogglePlay = onTogglePlay,
+            onSkipNext = onSkipNext,
+            isShuffleOn = isShuffleOn,
+            onToggleShuffle = onToggleShuffle,
+            repeatMode = repeatMode,
+            onToggleRepeat = onToggleRepeat,
+            buttonHeight = buttonHeight,
+            showLoadingIndicator = showLoadingIndicator,
+            playPauseFocusRequester = playPauseFocusRequester,
+            modifier = modifier,
+        )
+        return
+    }
     val haptics = rememberMetrolistHaptics()
     val prevInteractionSource = remember { MutableInteractionSource() }
     val nextInteractionSource = remember { MutableInteractionSource() }
@@ -632,6 +667,173 @@ fun PlayerPrimaryControls(
     }
 }
 
+/**
+ * Baris kontrol utama khas Audici: acak, sebelumnya, play lingkaran besar
+ * hijau, berikutnya, ulangi. Tanpa kotak-kotak tonal bertumpuk.
+ */
+@Composable
+private fun AudiciPrimaryControls(
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    playText: String,
+    pauseText: String,
+    previousText: String,
+    nextText: String,
+    onSkipPrevious: (() -> Unit)?,
+    onTogglePlay: () -> Unit,
+    onSkipNext: (() -> Unit)?,
+    isShuffleOn: Boolean,
+    onToggleShuffle: (() -> Unit)?,
+    repeatMode: Int,
+    onToggleRepeat: (() -> Unit)?,
+    buttonHeight: Dp,
+    showLoadingIndicator: Boolean,
+    playPauseFocusRequester: FocusRequester?,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberMetrolistHaptics()
+    val shuffleText = stringResource(Res.string.shuffle)
+    val repeatText = stringResource(Res.string.repeat)
+    val loadingText = stringResource(Res.string.loading)
+    val playSize = buttonHeight.coerceIn(64.dp, 76.dp)
+    val inactiveTint = playerControlContentColor()
+    val activeTint = playerAccentContentColor()
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AudiciToggleControl(
+            icon = AudiciIcons.Shuffle,
+            contentDescription = shuffleText,
+            active = isShuffleOn,
+            enabled = onToggleShuffle != null,
+            activeTint = activeTint,
+            inactiveTint = inactiveTint,
+            onClick = {
+                haptics.toggle(!isShuffleOn)
+                onToggleShuffle?.invoke()
+            },
+        )
+        IconButton(
+            onClick = { onSkipPrevious?.invoke() },
+            enabled = onSkipPrevious != null,
+            modifier = Modifier.size(56.dp).tvFocusHighlight(CircleShape, scale = 1f),
+        ) {
+            Icon(
+                AudiciIcons.SkipPrevious,
+                contentDescription = previousText,
+                tint = inactiveTint,
+                modifier = Modifier.size(34.dp),
+            )
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .size(playSize)
+                    .tvFocusHighlight(CircleShape, scale = 1f, color = Color.Black)
+                    .then(
+                        if (playPauseFocusRequester != null) {
+                            Modifier.focusRequester(playPauseFocusRequester)
+                        } else {
+                            Modifier
+                        },
+                    ).clip(CircleShape)
+                    .background(playerAccentContainerColor())
+                    .combinedClickable(
+                        onClick = {
+                            haptics.toggle(!isPlaying)
+                            onTogglePlay()
+                        },
+                    ).semantics {
+                        contentDescription = if (isPlaying) pauseText else playText
+                        role = Role.Button
+                    },
+        ) {
+            if (isLoading && showLoadingIndicator) {
+                LoadingIndicator(
+                    modifier =
+                        Modifier.size(30.dp).semantics {
+                            contentDescription = loadingText
+                        },
+                    color = Color.Black,
+                )
+            } else {
+                Icon(
+                    if (isPlaying) AudiciIcons.Pause else AudiciIcons.Play,
+                    contentDescription = null,
+                    tint = Color.Black,
+                    modifier = Modifier.size(36.dp),
+                )
+            }
+        }
+        IconButton(
+            onClick = { onSkipNext?.invoke() },
+            enabled = onSkipNext != null,
+            modifier = Modifier.size(56.dp).tvFocusHighlight(CircleShape, scale = 1f),
+        ) {
+            Icon(
+                AudiciIcons.SkipNext,
+                contentDescription = nextText,
+                tint = inactiveTint,
+                modifier = Modifier.size(34.dp),
+            )
+        }
+        AudiciToggleControl(
+            icon = if (repeatMode == 1) AudiciIcons.RepeatOne else AudiciIcons.Repeat,
+            contentDescription = repeatText,
+            active = repeatMode != 0,
+            enabled = onToggleRepeat != null,
+            activeTint = activeTint,
+            inactiveTint = inactiveTint,
+            onClick = {
+                haptics.perform(HapticEvent.PRESS)
+                onToggleRepeat?.invoke()
+            },
+        )
+    }
+}
+
+@Composable
+private fun AudiciToggleControl(
+    icon: ImageVector,
+    contentDescription: String,
+    active: Boolean,
+    enabled: Boolean,
+    activeTint: Color,
+    inactiveTint: Color,
+    onClick: () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape, scale = 1f),
+        ) {
+            Icon(
+                icon,
+                contentDescription = contentDescription,
+                tint =
+                    when {
+                        !enabled -> inactiveTint.copy(alpha = 0.38f)
+                        active -> activeTint
+                        else -> inactiveTint.copy(alpha = 0.75f)
+                    },
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Box(
+            modifier =
+                Modifier
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(if (active && enabled) activeTint else Color.Transparent),
+        )
+    }
+}
+
 /** Corner radius read while drawing, so animating it does not recompose the button. */
 private class AnimatedCornerShape(
     private val radius: State<Dp>,
@@ -700,6 +902,7 @@ fun PlayerLikeShareButtons(
     onMoreClick: (() -> Unit)? = null,
     isMoreActive: Boolean = false,
     onAltShareClick: ((onCopied: () -> Unit) -> Unit)? = null,
+    audiciHeartOnly: Boolean = false,
 ) {
     val isTv = LocalIsTv.current
 
@@ -711,6 +914,28 @@ fun PlayerLikeShareButtons(
 
     val shareInteractionSource = remember { MutableInteractionSource() }
     val hapticFeedback = rememberMetrolistHaptics()
+
+    if (audiciHeartOnly) {
+        val heartDesc = stringResource(Res.string.action_like)
+        IconButton(
+            onClick = {
+                hapticFeedback.toggle(!isLiked)
+                onLikeClick()
+            },
+            modifier =
+                modifier
+                    .size(groupHeight.coerceAtLeast(44.dp))
+                    .tvFocusHighlight(CircleShape, scale = 1f),
+        ) {
+            Icon(
+                if (isLiked) AudiciIcons.Favorite else AudiciIcons.FavoriteBorder,
+                contentDescription = heartDesc,
+                tint = if (isLiked) playerAccentContentColor() else playerControlContentColor().copy(alpha = 0.8f),
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        return
+    }
 
     val linkCopiedDesc = stringResource(Res.string.link_copied_to_clipboard)
     val shareDesc = stringResource(Res.string.share)
@@ -852,7 +1077,7 @@ fun PlayerLikeShareButtons(
                                 ).semantics { contentDescription = likeDesc },
                     ) {
                         Icon(
-                            if (isLiked) MetrolistIcons.Default.Favorite else MetrolistIcons.Outlined.FavoriteBorder,
+                            if (isLiked) AudiciIcons.Favorite else AudiciIcons.FavoriteBorder,
                             contentDescription = null,
                             modifier = Modifier.size(iconSize),
                         )
@@ -862,7 +1087,7 @@ fun PlayerLikeShareButtons(
                     DropdownMenuItem(
                         leadingIcon = {
                             Icon(
-                                if (isLiked) MetrolistIcons.Default.Favorite else MetrolistIcons.Outlined.FavoriteBorder,
+                                if (isLiked) AudiciIcons.Favorite else AudiciIcons.FavoriteBorder,
                                 contentDescription = null,
                             )
                         },

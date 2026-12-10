@@ -116,6 +116,9 @@ internal fun PlayerBottomControls(
     controlHeight: Dp = QueuePeekHeight,
     touchTarget: Dp = 40.dp,
     showQueueHandle: Boolean = true,
+    audiciLayout: Boolean = false,
+    onShareClick: (() -> Unit)? = null,
+    onAltShareClick: ((onCopied: () -> Unit) -> Unit)? = null,
 ) {
     val hapticManager = rememberMetrolistHaptics()
     val playerConnection = LocalPlayerSession.current
@@ -181,8 +184,14 @@ internal fun PlayerBottomControls(
                             .playerControlBlend(),
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = playerInactiveControlContainerColor(),
-                            contentColor = playerControlContentColor(),
+                            containerColor =
+                                if (audiciLayout) Color.Transparent else playerInactiveControlContainerColor(),
+                            contentColor =
+                                if (audiciLayout) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    playerControlContentColor()
+                                },
                         ),
                 ) {
                     Icon(
@@ -211,7 +220,7 @@ internal fun PlayerBottomControls(
                     volume = volume,
                     onVolumeChange = { newVolume -> playerConnection?.setVolume(newVolume) },
                     onShuffleClick =
-                        onToggleShuffle?.takeUnless { isListenTogetherGuest }?.let { toggleShuffle ->
+                        onToggleShuffle?.takeUnless { isListenTogetherGuest || audiciLayout }?.let { toggleShuffle ->
                             {
                                 Logger.d("Haptics", "Trigger PlayerScreen shuffle button click")
                                 hapticManager.toggle(!isShuffleOn)
@@ -220,7 +229,7 @@ internal fun PlayerBottomControls(
                         },
                     isShuffled = isShuffleOn,
                     onRepeatClick =
-                        if (!isListenTogetherGuest) {
+                        if (!isListenTogetherGuest && !audiciLayout) {
                             {
                                 Logger.d("Haptics", "Trigger PlayerScreen repeat button click")
                                 hapticManager.perform(HapticEvent.PRESS)
@@ -258,6 +267,15 @@ internal fun PlayerBottomControls(
                     isVideoActive = isVideoActive,
                     isVideoEnabled = isVideoEnabled,
                     touchTarget = touchTarget,
+                    audiciLayout = audiciLayout,
+                    onShareClick =
+                        onShareClick?.let { share ->
+                            {
+                                hapticManager.perform(HapticEvent.PRESS)
+                                share()
+                            }
+                        },
+                    onAltShareClick = onAltShareClick,
                 )
             }
 
@@ -306,8 +324,14 @@ internal fun PlayerBottomControls(
                             .playerControlBlend(),
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = playerInactiveControlContainerColor(),
-                            contentColor = playerControlContentColor(),
+                            containerColor =
+                                if (audiciLayout) Color.Transparent else playerInactiveControlContainerColor(),
+                            contentColor =
+                                if (audiciLayout) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    playerControlContentColor()
+                                },
                         ),
                 ) {
                     Icon(

@@ -119,6 +119,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -2448,6 +2449,7 @@ fun PlayerScreen(
                                                                 } else {
                                                                     Modifier
                                                                         .aspectRatio(1f)
+                                                                        .shadow(24.dp, albumArtShape, clip = false)
                                                                         .clip(albumArtShape)
                                                                 },
                                                         )
@@ -2478,6 +2480,7 @@ fun PlayerScreen(
                                                                             boundsTransform = albumArtBoundsTransform,
                                                                             clipInOverlayDuringTransition = OverlayClip(albumArtShape),
                                                                         ).aspectRatio(1f)
+                                                                        .shadow(24.dp, albumArtShape, clip = false)
                                                                         .clip(albumArtShape),
                                                             ) {
                                                                 CrossfadeArtwork(
@@ -2634,12 +2637,14 @@ fun PlayerScreen(
                                                     Text(
                                                         text = displayedSong?.title ?: stringResource(Res.string.unknown),
                                                         style =
-                                                            if (usesCanvasThumbnail) {
-                                                                MaterialTheme.typography.titleMedium
-                                                            } else {
-                                                                MaterialTheme.typography.titleLarge
+                                                            when {
+                                                                usesCanvasThumbnail -> MaterialTheme.typography.titleMedium
+                                                                playerType == PlayerType.MODERN ->
+                                                                    MaterialTheme.typography.headlineSmall
+
+                                                                else -> MaterialTheme.typography.titleLarge
                                                             },
-                                                        fontWeight = FontWeight.Bold,
+                                                        fontWeight = FontWeight.ExtraBold,
                                                         color = metadataColor,
                                                         maxLines = 1,
                                                         softWrap = false,
@@ -2776,6 +2781,7 @@ fun PlayerScreen(
                                                     hapticManager.perform(HapticEvent.PRESS)
                                                     copyDisplayedSongLink(onCopied)
                                                 },
+                                                audiciHeartOnly = playerType == PlayerType.MODERN,
                                             )
                                         }
                                     }
@@ -2798,9 +2804,10 @@ fun PlayerScreen(
                                             songId = currentSong?.id,
                                             progressColor =
                                                 metadataColor.takeIf {
-                                                    currentArtworkContrast != null && playerType == PlayerType.MODERN
+                                                    currentArtworkContrast != null && playerType != PlayerType.MODERN
                                                 },
                                             isLive = uiState.isLive || playbackResource?.isLive == true,
+                                            showRemainingTime = playerType == PlayerType.MODERN,
                                         )
                                     }
                                 }
@@ -2947,7 +2954,12 @@ fun PlayerScreen(
                                                             hapticManager.perform(HapticEvent.PRESS)
                                                             viewModel.next()
                                                         },
-                                                        showLabels = true,
+                                                        showLabels = false,
+                                                        audiciLayout = true,
+                                                        isShuffleOn = isShuffleOn,
+                                                        onToggleShuffle = viewModel::toggleShuffle,
+                                                        repeatMode = repeatMode,
+                                                        onToggleRepeat = viewModel::toggleRepeat,
                                                         sideButtonContainerColor = sideButtonContainerColor,
                                                         sideButtonContentColor = sideButtonContentColor,
                                                         useRoundedRect = Settings.shared.useRoundedRectPlayButton,
@@ -3104,6 +3116,18 @@ fun PlayerScreen(
                                                 // The player menu also opens the sleep timer.
                                                 showSleepTimerButton = !playerActionsAtBottom,
                                                 compactHandleSpace = usesCompactQueuePeek,
+                                                audiciLayout = playerType == PlayerType.MODERN,
+                                                onShareClick =
+                                                    if (playerType == PlayerType.MODERN) {
+                                                        {
+                                                            Logger.d("Haptics", "Trigger PlayerScreen share click")
+                                                            shareDisplayedSong()
+                                                        }
+                                                    } else {
+                                                        null
+                                                    },
+                                                onAltShareClick =
+                                                    if (playerType == PlayerType.MODERN) copyDisplayedSongLink else null,
                                             )
                                         }
                                     }

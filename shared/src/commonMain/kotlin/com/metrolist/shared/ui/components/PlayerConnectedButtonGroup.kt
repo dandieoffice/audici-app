@@ -2,14 +2,20 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -23,7 +29,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -35,6 +44,7 @@ import com.metrolist.shared.generated.resources.device_connect_title
 import com.metrolist.shared.generated.resources.fullscreen
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.queue
+import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.sleep_timer
 import com.metrolist.shared.generated.resources.subtitles
@@ -42,6 +52,7 @@ import com.metrolist.shared.generated.resources.video_viewer
 import com.metrolist.shared.model.RepeatMode
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -80,6 +91,9 @@ fun PlayerConnectedButtonGroup(
     isDeviceConnectActive: Boolean = false,
     touchTarget: Dp = 40.dp,
     sectioned: Boolean = false,
+    audiciLayout: Boolean = false,
+    onShareClick: (() -> Unit)? = null,
+    onAltShareClick: ((onCopied: () -> Unit) -> Unit)? = null,
 ) {
     val iconSize = if (compact) 20.dp else 24.dp
     val buttonWidth = playerGroupButtonWidth(touchTarget)
@@ -92,6 +106,14 @@ fun PlayerConnectedButtonGroup(
                 onClick = onQueueClick,
                 checked = isQueueActive,
             ),
+            onShareClick?.let {
+                PlayerControlAction(
+                    icon = MetrolistIcons.Outlined.Share,
+                    contentDescription = stringResource(Res.string.share),
+                    onClick = it,
+                    checked = false,
+                )
+            },
             onSleepTimerClick?.let {
                 PlayerControlAction(
                     icon = MetrolistIcons.Default.Bedtime,
@@ -103,7 +125,7 @@ fun PlayerConnectedButtonGroup(
             },
             onShuffleClick?.let {
                 PlayerControlAction(
-                    icon = MetrolistIcons.Rounded.Shuffle,
+                    icon = AudiciIcons.Shuffle,
                     contentDescription = stringResource(Res.string.shuffle),
                     onClick = it,
                     checked = isShuffled,
@@ -119,7 +141,7 @@ fun PlayerConnectedButtonGroup(
             },
             onRepeatClick?.let {
                 PlayerControlAction(
-                    icon = if (repeatMode == RepeatMode.ONE) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
+                    icon = if (repeatMode == RepeatMode.ONE) AudiciIcons.RepeatOne else AudiciIcons.Repeat,
                     contentDescription = repeatContentDescription(repeatMode),
                     onClick = it,
                     checked = repeatMode != RepeatMode.OFF,
@@ -174,6 +196,92 @@ fun PlayerConnectedButtonGroup(
         )
 
     if (actions.isEmpty()) return
+
+    if (audiciLayout) {
+        val lyricsDesc = stringResource(Res.string.lyrics)
+        val queueDesc = stringResource(Res.string.queue)
+        val shareDesc = stringResource(Res.string.share)
+        val orderedActions =
+            actions.sortedBy { action ->
+                when (action.contentDescription) {
+                    lyricsDesc -> 0
+                    queueDesc -> 1
+                    shareDesc -> 2
+                    else -> 3
+                }
+            }
+        Row(
+            modifier = modifier.fillMaxWidth().height(touchTarget + 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            orderedActions.forEach { action ->
+                val isActive = action.checked == true
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier =
+                            Modifier
+                                .size(touchTarget)
+                                .clip(CircleShape)
+                                .then(
+                                    if (action.contentDescription == shareDesc && onAltShareClick != null) {
+                                        Modifier.combinedClickable(
+                                            enabled = action.enabled,
+                                            onClick = { action.onClick() },
+                                            onLongClick = { onAltShareClick { } },
+                                        )
+                                    } else {
+                                        Modifier.combinedClickable(
+                                            enabled = action.enabled,
+                                            onClick = { action.onClick() },
+                                        )
+                                    },
+                                ).semantics {
+                                    contentDescription = action.contentDescription
+                                    role = Role.Button
+                                },
+                    ) {
+                        if (action.text != null) {
+                            Text(
+                                text = action.text,
+                                style = MaterialTheme.typography.labelSmall,
+                                color =
+                                    if (isActive) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                maxLines = 1,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = action.icon,
+                                contentDescription = null,
+                                tint =
+                                    when {
+                                        !action.enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                                        isActive -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                modifier = Modifier.size(iconSize),
+                            )
+                        }
+                    }
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(4.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isActive) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                ),
+                    )
+                }
+            }
+        }
+        return
+    }
 
     ButtonGroup(
         overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },

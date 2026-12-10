@@ -162,6 +162,7 @@ import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayer
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.MetrolistHaptics
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.player.shouldShowMusicVideoSurface
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -662,7 +663,7 @@ internal fun MiniPlayerCard(
                 }
         }
     }
-    val backgroundColor = if (useSolidBlackMiniPlayer) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val backgroundColor = if (useSolidBlackMiniPlayer) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
     val contentColor =
         if (useSolidBlackMiniPlayer || useGradientMiniPlayer || useBlurMiniPlayer) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryContentColor = contentColor.copy(alpha = 0.7f)
@@ -1182,14 +1183,14 @@ private fun VintageMiniPlayerContent(
             modifier =
                 Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(8.dp)),
+                    .clip(RoundedCornerShape(14.dp)),
         ) {
             if (showVideo) {
                 MusicVideoSurface(
                     player = videoPlayer,
                     artworkUrl = artworkUrl,
                     modifier = Modifier.fillMaxSize(),
-                    cornerRadius = 8.dp,
+                    cornerRadius = 14.dp,
                     fillContainer = true,
                 )
             } else {
@@ -1240,7 +1241,12 @@ private fun VintageMiniPlayerContent(
         IconButton(
             onClick = onTogglePlayPause,
             modifier = Modifier.testTag("mini_player_play").tvFocusHighlight(CircleShape, scale = 1f),
-            shapes = IconButtonDefaults.shapes(),
+            shapes = IconButtonDefaults.shapes(shape = CircleShape),
+            colors =
+                IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.Black,
+                ),
         ) {
             if (isPlaybackLoading) {
                 val loadingText = stringResource(Res.string.loading)
@@ -1254,8 +1260,8 @@ private fun VintageMiniPlayerContent(
                         when {
                             isListenTogetherGuest && isMuted -> MetrolistIcons.AutoMirrored.Filled.VolumeOff
                             isListenTogetherGuest -> MetrolistIcons.AutoMirrored.Filled.VolumeUp
-                            isPlaying -> MetrolistIcons.Rounded.Pause
-                            else -> MetrolistIcons.Rounded.PlayArrow
+                            isPlaying -> AudiciIcons.Pause
+                            else -> AudiciIcons.Play
                         },
                     contentDescription =
                         stringResource(
@@ -1267,7 +1273,7 @@ private fun VintageMiniPlayerContent(
                             },
                         ),
                     modifier = Modifier.size(28.dp),
-                    tint = contentColor,
+                    tint = Color.Black,
                 )
             }
         }
@@ -1286,7 +1292,7 @@ private fun VintageMiniPlayerContent(
             shapes = IconButtonDefaults.shapes(),
         ) {
             Icon(
-                imageVector = MetrolistIcons.Rounded.SkipNext,
+                imageVector = AudiciIcons.SkipNext,
                 contentDescription = stringResource(Res.string.next),
                 modifier = Modifier.size(28.dp),
             )
@@ -1406,7 +1412,7 @@ private fun PlayButtonWithProgress(
                                 MetrolistIcons.AutoMirrored.Filled.VolumeUp
                             }
                         } else {
-                            MetrolistIcons.Outlined.PlayArrow
+                            AudiciIcons.Play
                         },
                     contentDescription = null,
                     tint = Color.White,

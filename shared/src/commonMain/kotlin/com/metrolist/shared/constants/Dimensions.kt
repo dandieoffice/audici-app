@@ -34,13 +34,13 @@ val SmallGridThumbnailHeight = 104.dp
 val GridThumbnailHeight = 128.dp
 val SpeedDialTargetItemSize = 160.dp
 
-val GridTileSpacing = 6.dp
+val GridTileSpacing = 12.dp
 
 val CarouselItemSize = 115.dp
-val CarouselItemSpacing = 5.dp
-val CarouselItemCornerRadius = 12.dp
+val CarouselItemSpacing = 12.dp
+val CarouselItemCornerRadius = 16.dp
 
-val GridRowSpacing = 12.dp
+val GridRowSpacing = 16.dp
 
 val GridScreenPadding = 16.dp
 

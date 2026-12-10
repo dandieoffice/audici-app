@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -91,6 +92,7 @@ import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -135,9 +137,10 @@ fun ExpressiveMiniPlayer(
     val buttons = settings.expressiveMiniPlayerButtons
     val haptics = rememberMetrolistHaptics()
     val scheme = MaterialTheme.colorScheme
-    val containerColor = scheme.primaryContainer
-    val onContainer = scheme.onPrimaryContainer
-    val artworkShape = if (settings.expressiveMiniPlayerCookieArtwork) currentSongArtworkShape() else CircleShape
+    val containerColor = scheme.surfaceContainerHigh
+    val onContainer = scheme.onSurface
+    val artworkShape =
+        if (settings.expressiveMiniPlayerCookieArtwork) currentSongArtworkShape() else RoundedCornerShape(14.dp)
     val marquee = rememberTrackMarquee(song.id, active, 3_000L)
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
@@ -278,8 +281,8 @@ fun ExpressiveMiniPlayer(
                         WavyCircularProgressIndicator(
                             progress = progress,
                             modifier = Modifier.requiredSize(ExpressiveMiniPlayerProgressRingSize),
-                            color = onContainer,
-                            trackColor = onContainer.copy(alpha = 0.25f),
+                            color = scheme.primary,
+                            trackColor = onContainer.copy(alpha = 0.18f),
                             animate = active && isPlaying && !isLoading,
                         )
                     }
@@ -321,10 +324,10 @@ fun ExpressiveMiniPlayer(
                             when (button) {
                                 ExpressiveMiniPlayerButton.PREVIOUS -> {
                                     ExpressiveMiniButton(
-                                        icon = MetrolistIcons.Rounded.SkipPrevious,
+                                        icon = AudiciIcons.SkipPrevious,
                                         description = stringResource(Res.string.previous),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = scheme.onSurface.copy(alpha = 0.08f),
+                                        tint = scheme.onSurface,
                                         enabled = canSkipPrevious,
                                         onClick = onSkipPrevious,
                                     )
@@ -334,10 +337,10 @@ fun ExpressiveMiniPlayer(
                                     ExpressiveMiniButton(
                                         icon =
                                             playbackActionIcon
-                                                ?: if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
+                                                ?: if (isPlaying) AudiciIcons.Pause else AudiciIcons.Play,
                                         description = playLabel,
                                         background = scheme.primary,
-                                        tint = scheme.onPrimary,
+                                        tint = Color.Black,
                                         enabled = playbackEnabled,
                                         onClick = onTogglePlay,
                                     )
@@ -345,10 +348,10 @@ fun ExpressiveMiniPlayer(
 
                                 ExpressiveMiniPlayerButton.NEXT -> {
                                     ExpressiveMiniButton(
-                                        icon = MetrolistIcons.Rounded.SkipNext,
+                                        icon = AudiciIcons.SkipNext,
                                         description = stringResource(Res.string.next),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = scheme.onSurface.copy(alpha = 0.08f),
+                                        tint = scheme.onSurface,
                                         enabled = canSkipNext,
                                         onClick = onSkipNext,
                                     )
@@ -396,13 +399,13 @@ fun ExpressiveMiniPlayer(
 
                                 ExpressiveMiniPlayerButton.LIKE -> {
                                     ExpressiveMiniButton(
-                                        icon = if (isLiked) MetrolistIcons.Filled.Favorite else MetrolistIcons.Outlined.FavoriteBorder,
+                                        icon = if (isLiked) AudiciIcons.Favorite else AudiciIcons.FavoriteBorder,
                                         description =
                                             stringResource(
                                                 if (isLiked) Res.string.remove_from_favorites else Res.string.add_to_favorites,
                                             ),
-                                        background = scheme.onPrimary,
-                                        tint = if (isLiked) scheme.error else scheme.primary,
+                                        background = scheme.onSurface.copy(alpha = 0.08f),
+                                        tint = if (isLiked) scheme.primary else scheme.onSurface,
                                         enabled = onLike != null,
                                         onClick = {
                                             haptics.toggle(!isLiked)
