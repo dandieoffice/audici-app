@@ -2090,7 +2090,7 @@ private fun ListenTogetherRoomScreen(
                             contentPadding = listPadding,
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            codeItems()
+                            peopleItems()
                             playerItems()
                         }
                     },
@@ -2098,10 +2098,10 @@ private fun ListenTogetherRoomScreen(
                         DragScrollableColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = listPadding,
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            peopleItems()
                             chatItems()
+                            codeItems()
                             settingsItems()
                         }
                     },
@@ -2113,12 +2113,14 @@ private fun ListenTogetherRoomScreen(
                 DragScrollableColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = listPadding,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    codeItems()
+                    // Tata ulang Ruangan: anggota, lagu + suara gaya call,
+                    // obrolan, undang/kode, pengaturan. Kartu ramping.
                     peopleItems()
-                    chatItems()
                     playerItems()
+                    chatItems()
+                    codeItems()
                     settingsItems()
                 }
             }
