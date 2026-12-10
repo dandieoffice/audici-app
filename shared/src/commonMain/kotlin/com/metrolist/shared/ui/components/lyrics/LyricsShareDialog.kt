@@ -278,17 +278,23 @@ TextAlign.Left,
             color = if (useStoryLayout) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(if (useStoryLayout) Res.string.lyrics_share_story_style else Res.string.customize_colors),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                Text(stringResource(Res.string.lyrics_share_scroll_options), style = MaterialTheme.typography.bodySmall)
                 Box(Modifier.weight(1f)) {
                     DragScrollableColumn(
                         state = scrollState,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize().padding(end = 16.dp),
                     ) {
+                        item {
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Box(
+                                    Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(if (useStoryLayout) 9f / 16f else 1f),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    bitmap?.let { Image(it, stringResource(Res.string.preview), Modifier.fillMaxWidth()) }
+                                    if (bitmap == null && !failed) ContainedLoadingIndicator()
+                                }
+                            }
+                        }
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ExpressiveFilterChip(
@@ -326,17 +332,6 @@ TextAlign.Left,
                                         onClick = onEditLyrics,
                                         label = { Text(stringResource(Res.string.audici_edit_lyrics)) },
                                     )
-                                }
-                            }
-                        }
-                        item {
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                Box(
-                                    Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(if (useStoryLayout) 9f / 16f else 1f),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    bitmap?.let { Image(it, stringResource(Res.string.preview), Modifier.fillMaxWidth()) }
-                                    if (bitmap == null && !failed) ContainedLoadingIndicator()
                                 }
                             }
                         }

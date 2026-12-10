@@ -471,6 +471,7 @@ class AndroidPlayerPlatform(
         var stage by remember(song.id) { mutableStateOf(0) }
         var chosenText by remember(song.id) { mutableStateOf("") }
         val lines = remember(uiState.lyrics) { uiState.lyrics.filter { it.text.isNotBlank() }.map { it.text.trim() } }
+        val positionMs by viewModel.currentPosition.collectAsState()
         val shareTitle = stringResource(Res.string.share_lyrics)
         val storyTitle = stringResource(Res.string.share_song_to_story)
         if (stage == 1) {
@@ -492,7 +493,7 @@ class AndroidPlayerPlatform(
                 artist = song.artists.joinToString { it.name },
                 artworkUrl = song.displayThumbnail,
                 exportLabel = storyTitle,
-                storyMode = true,
+                storyMode = false,
                 isLocal = song.isLocal,
                 onExport = { shareImage(context, it, storyTitle) },
                 onShareText = { content ->
@@ -511,8 +512,15 @@ class AndroidPlayerPlatform(
             )
         }
         return { text ->
-            chosenText = text
-            stage = if (lines.isEmpty()) 2 else 1
+            // Langsung kartu: bawaan baris yang lagi jalan/terdekat,
+            // Edit lirik cuma pilihan buat ganti bagian.
+            chosenText =
+                text.ifBlank {
+                    val timed = uiState.lyrics.filter { it.text.isNotBlank() }
+                    val active = timed.indexOfLast { it.time <= positionMs }.coerceAtLeast(0)
+                    timed.drop(active).take(3).joinToString("\n") { it.text.trim() }
+                }
+            stage = 2
         }
     }
 
