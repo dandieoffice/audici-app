@@ -1694,6 +1694,7 @@
     <string name="top_period_past_month">Sebulan terakhir</string>
     <string name="top_period_past_year">Setahun terakhir</string>
     <string name="onboarding_welcome_description">Dengerin bareng, karaoke, dan putar ulang lagu favoritmu. Beberapa langkah penyiapan singkat dulu, ya.</string>
+    <string name="audici_tagline">Dengerin bareng, nyanyi bareng</string>
     <string name="onboarding_feature_auduo_title">AuDuo</string>
     <string name="onboarding_feature_auduo_description">Dengerin bareng secara sinkron dalam satu room, di mana pun kalian berada.</string>
     <string name="onboarding_feature_karaoke_title">Karaoke</string>

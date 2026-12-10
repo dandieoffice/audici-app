@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_name
+import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.onboarding_feature_auduo_description
 import com.metrolist.shared.generated.resources.onboarding_feature_auduo_title
 import com.metrolist.shared.generated.resources.onboarding_feature_chat_description
@@ -320,6 +321,15 @@ private fun OnboardingPageLayout(
                                 color = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.widthIn(max = 540.dp).semantics { heading() },
                             )
+                            if (pageWelcome) {
+                                Text(
+                                    stringResource(Res.string.audici_tagline),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = 8.dp).widthIn(max = 540.dp),
+                                )
+                            }
                             Text(
                                 pageContent.description,
                                 style = MaterialTheme.typography.bodyLarge,

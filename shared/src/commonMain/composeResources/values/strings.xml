@@ -3556,6 +3556,8 @@
     <!-- Translators: Label for tagline in the onboarding. -->
     <!-- Translators: Supporting text beneath the welcome option in the onboarding. -->
     <string name="onboarding_welcome_description">Listen together, sing along, and relive your favourite songs. A few quick setup steps come first.</string>
+    <!-- Translators: Official Audici tagline beneath the welcome heading in the onboarding. -->
+    <string name="audici_tagline">Listen together, sing together</string>
     <!-- Translators: Heading for the AuDuo feature highlight in the onboarding. -->
     <string name="onboarding_feature_auduo_title">AuDuo</string>
     <!-- Translators: Supporting text for the AuDuo feature highlight in the onboarding. -->

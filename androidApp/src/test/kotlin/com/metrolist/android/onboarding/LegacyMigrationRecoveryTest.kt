@@ -91,6 +91,52 @@ class LegacyMigrationRecoveryTest {
         }
 
     @Test
+    fun existingCurrentLibraryKeepsSetupCompletedAcrossLaunches() =
+        runBlocking {
+            val context = RuntimeEnvironment.getApplication()
+            val database = getDatabaseBuilder(context).build()
+            try {
+                database.useReaderConnection { }
+                database.close()
+                val migration = LegacyInstallMigration(context)
+                assertEquals(LegacyInstallMigration.LibraryState.CURRENT, migration.libraryState())
+
+                // Flag lost or reset while a current library exists: prior use
+                // is proven, so setup must not be forced again.
+                val recovered =
+                    OnboardingManager(context, hasLegacyInstallation = false, hasExistingLibrary = true)
+                assertTrue(recovered.isComplete)
+
+                // Every later launch keeps the completed flag untouched.
+                repeat(3) {
+                    assertTrue(
+                        OnboardingManager(context, hasLegacyInstallation = false, hasExistingLibrary = true).isComplete,
+                    )
+                }
+            } finally {
+                context.deleteDatabase("song.db")
+                context.deleteSharedPreferences("metrolist_onboarding")
+            }
+        }
+
+    @Test
+    fun freshInstallWithoutLibraryStillSeesSetup() {
+        val context = RuntimeEnvironment.getApplication()
+        try {
+            context.deleteDatabase("song.db")
+            assertEquals(
+                LegacyInstallMigration.LibraryState.NONE,
+                LegacyInstallMigration(context).libraryState(),
+            )
+            assertFalse(
+                OnboardingManager(context, hasLegacyInstallation = false, hasExistingLibrary = false).isComplete,
+            )
+        } finally {
+            context.deleteSharedPreferences("metrolist_onboarding")
+        }
+    }
+
+    @Test
     fun unreadableLibraryCanBePreservedWhileSetupContinuesWithAnEmptyDatabase() =
         runBlocking {
             val context = RuntimeEnvironment.getApplication()
