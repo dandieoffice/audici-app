@@ -81,6 +81,8 @@
     <string name="sample_rate">Laju sampel</string>
     <string name="loudness">Kelantangan</string>
     <string name="loudness_value">%1$s dB</string>
+    <string name="loudness_measured">Kelantangan terukur (R128)</string>
+    <string name="loudness_lufs_value">%1$s LUFS</string>
     <string name="volume">Volume</string>
     <string name="file_size">Ukuran file</string>
     <string name="unknown">Tidak diketahui</string>
@@ -149,6 +151,10 @@
     <string name="audio_quality_auto">Otomatis</string>
     <string name="audio_quality_high">Tinggi</string>
     <string name="audio_quality_low">Rendah</string>
+    <string name="stream_quality_hires_lossless">Hi-Res Lossless</string>
+    <string name="stream_quality_lossless">Lossless</string>
+    <string name="stream_quality_high">Tinggi</string>
+    <string name="stream_quality_standard">Standar</string>
     <string name="queue">Antrean</string>
     <string name="persistent_queue">Kembalikan antrean saat startup</string>
     <string name="persistent_queue_desc">Pulihkan antrean terakhir Anda saat aplikasi dimulai</string>

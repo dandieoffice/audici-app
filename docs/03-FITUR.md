@@ -20,13 +20,13 @@ Status: **Ada** = bawaan basis, tinggal pakai. **Port** = diambil dari ArchiveTu
 - Listen Together: bikin room / join kode, peran host/tamu, sinkron jam server + koreksi drift 800 ms
 - Backup/restore, updater dalam aplikasi
 
-## Port dari ArchiveTune (Rencana)
+## Port dari ArchiveTune (Rencana, sebagian dikerjakan di `feat/archivetune-audio`)
 
-- Normalisasi volume EBU R128 (keras lagu rata antarlagu)
-- Mode hi-res/lossless dan jalur bit-perfect/DAC
-- Equalizer + EQ sistem + spatial audio lebih dalam
-- Tempo, pitch, dan kecepatan putar
-- Crossfade antarlagu
+- Normalisasi volume EBU R128 (keras lagu rata antarlagu) - pengukuran R128 (BS.1770-4) sudah diimplementasi dari spesifikasi, bukan dicangkok dari sumber ArchiveTune (tidak ada sumbernya di repo ini): PCM yang lewat diukur saat normalisasi aktif, hasilnya disimpan per lagu dan dipakai untuk normalisasi pada pemutaran berikutnya; sebelum ada hasil ukur, estimasi metadata YouTube tetap dipakai
+- Mode hi-res/lossless dan jalur bit-perfect/DAC - penanda kualitas stream di Detail Lagu (Hi-Res Lossless / Lossless / Tinggi / Standar). YouTube Music hanya menyajikan audio lossy (Opus/AAC, maks 48 kHz), jadi lossless sejati hanya dari file lokal (FLAC/ALAC). Belum ada jalur bit-perfect/DAC khusus
+- Equalizer + EQ sistem + spatial audio lebih dalam - sudah ada di basis (EQ parametrik + preset + audio processor Android), tidak diubah
+- Tempo, pitch, dan kecepatan putar - sudah ada di basis (preset tempo/pitch + SonicAudioProcessor), tidak diubah
+- Crossfade antarlagu - sudah ada di basis, tidak diubah
 
 ## Khas Audici (Baru/Rencana)
 

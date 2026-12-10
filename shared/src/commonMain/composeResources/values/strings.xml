@@ -229,6 +229,10 @@
     <string name="loudness">Loudness</string>
     <!-- Translators: Label for loudness value in the song details. %1$s is the loudness value. -->
     <string name="loudness_value">%1$s dB</string>
+    <!-- Translators: Label for the EBU R128 loudness measured during playback, in the song details. -->
+    <string name="loudness_measured">Measured loudness (R128)</string>
+    <!-- Translators: Measured loudness value in the song details. %1$s is the loudness in LUFS. -->
+    <string name="loudness_lufs_value">%1$s LUFS</string>
     <!-- Translators: Label for volume in the multiple app screens. -->
     <string name="volume">Volume</string>
     <!-- Translators: Label for file size in the Home and browse screens and song details. -->
@@ -499,6 +503,14 @@
     <string name="audio_quality_high">High</string>
     <!-- Translators: Option or section label for audio quality low in the settings. -->
     <string name="audio_quality_low">Low</string>
+    <!-- Translators: Stream quality in the song details: lossless audio above 48 kHz. -->
+    <string name="stream_quality_hires_lossless">Hi-Res Lossless</string>
+    <!-- Translators: Stream quality in the song details: lossless audio. -->
+    <string name="stream_quality_lossless">Lossless</string>
+    <!-- Translators: Stream quality in the song details: the best lossy stream available. -->
+    <string name="stream_quality_high">High</string>
+    <!-- Translators: Stream quality in the song details: a standard lossy stream. -->
+    <string name="stream_quality_standard">Standard</string>
     <!-- Translators: Name of the player’s upcoming-track queue. -->
     <string name="queue">Queue</string>
     <!-- Translators: Small header above the queue title at the top of the classic player. -->
