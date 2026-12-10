@@ -162,11 +162,15 @@ object AndroidListenTogetherManager {
     }
 
     private fun createManager(context: Context): ListenTogetherManager {
-        if (Settings.shared.listenTogetherUsername.isBlank()) {
+        // Nama bawaan room: nama akun bila sudah masuk; belum masuk pakai
+        // Audicie + angka acak kecil biar tidak bentrok antar tamu.
+        // Nama lama "Pengguna Android"/"Android user" ikut diganti.
+        val savedUsername = Settings.shared.listenTogetherUsername
+        if (savedUsername.isBlank() || savedUsername == "Pengguna Android" || savedUsername == "Android user") {
             Settings.shared.listenTogetherUsername =
                 Settings.shared.accountName.ifBlank { Settings.shared.accountChannelHandle }.ifBlank {
                     Settings.shared.accountEmail.substringBefore('@').ifBlank {
-                        context.getString(R.string.listen_together_android_user)
+                        context.getString(R.string.listen_together_android_user) + " " + (10..99).random()
                     }
                 }
         }

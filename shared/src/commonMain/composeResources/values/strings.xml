@@ -2459,7 +2459,7 @@
     <!-- Translators: Label for users in the AuDuo. -->
     <string name="listen_together_users">Users</string>
     <!-- Translators: Label for android user in the AuDuo. -->
-    <string name="listen_together_android_user">Android user</string>
+    <string name="listen_together_android_user">Audicie</string>
     <!-- Translators: Label for blocked by host in the AuDuo. -->
     <string name="listen_together_blocked_by_host">Blocked by host</string>
     <!-- Translators: AuDuo server option for a user-supplied server. -->

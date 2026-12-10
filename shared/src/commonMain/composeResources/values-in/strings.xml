@@ -664,7 +664,7 @@
     <string name="listen_together_add_queue_title">Tambahkan %1$s?</string>
     <string name="listen_together_share_logs">Bagikan log AuDuo</string>
     <string name="listen_together_users">Pengguna</string>
-    <string name="listen_together_android_user">Pengguna Android</string>
+    <string name="listen_together_android_user">Audicie</string>
     <string name="listen_together_blocked_by_host">Diblokir oleh host</string>
     <string name="listen_together_log_host_changed">Host telah berubah</string>
     <string name="listen_together_log_join_rejected">Permintaan gabung ditolak</string>

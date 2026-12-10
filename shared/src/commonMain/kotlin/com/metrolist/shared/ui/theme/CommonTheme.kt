@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import coil3.BitmapImage
 import coil3.SingletonImageLoader
@@ -297,13 +298,16 @@ fun ColorScheme.pureBlack() =
         surfaceVariant = Color.Black,
     )
 
-// Audici dark identity: near-black base, containers keep a hint of the seed tint.
+// Audici dark identity: near-black base, but background and surface carry
+// a soft tint of the seed (song artwork) so Beranda and the other main
+// pages follow the playing song like the player does. The tint stays
+// subtle: text contrast is untouched and the green identity remains.
 fun ColorScheme.audiciDark() =
     copy(
-        background = Color(0xFF050505),
-        surface = Color(0xFF0A0A0A),
-        surfaceDim = Color(0xFF050505),
-        surfaceContainerLowest = Color(0xFF050505),
+        background = lerp(Color(0xFF050505), surfaceContainer, 0.38f),
+        surface = lerp(Color(0xFF0A0A0A), surfaceContainer, 0.48f),
+        surfaceDim = lerp(Color(0xFF050505), surfaceDim, 0.35f),
+        surfaceContainerLowest = lerp(Color(0xFF050505), surfaceContainerLowest, 0.4f),
     )
 
 expect class ThemeColorExtractor() {
