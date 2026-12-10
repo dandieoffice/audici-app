@@ -10,6 +10,11 @@ teks max 1000 karakter; relay memberi stempel pengirim + waktu server lalu
 meneruskan ke semua anggota yang mendukung chat (termasuk pengirim). Riwayat
 chat tidak disimpan; anggota yang baru gabung tidak menerima pesan lama.
 Klien lama yang tidak kenal tipe ini tidak pernah dikirimi pesan chat.
+Voice signaling ("voice_offer"/"voice_answer"/"voice_ice", fitur
+"voice_signaling"): diteruskan hanya ke target_user_id di room yang sama,
+from_user_id distempel pengirim; data buram (SDP / kandidat ICE JSON),
+maks 32 KB. "voice_state": disebar ke anggota lain (bukan pengirim) dengan
+user_id distempel pengirim. Audio tidak lewat relay (P2P WebRTC).
 Endpoint rencana: wss://mysika.my.id/audici/relay
 """
 import asyncio
@@ -37,10 +42,11 @@ RECONNECT_GRACE_S = float(os.getenv("AUDICI_RECONNECT_GRACE_S", "60"))
 JOIN_TIMEOUT_S = 120.0
 BUFFER_TIMEOUT_S = 15.0
 RATE_LIMIT = (60, 10.0)              # 60 pesan / 10 detik per koneksi
-SERVER_VERSION = "audici-relay/1.1"  # 1.1: chat teks room
+SERVER_VERSION = "audici-relay/1.2"  # 1.1: chat teks room, 1.2: voice signaling
 FEATURES = ["request_id", "origin_tag", "drift_report", "desync_canary",
             "suggestion_ack", "replace_queue", "host_sequence", "track_revision",
-            "room_chat"]
+            "room_chat", "voice_signaling"]
+MAX_VOICE_SIGNAL_BYTES = 32 * 1024   # sama dengan MAX_VOICE_SIGNAL_BYTES klien
 ROOM_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # tanpa I,L,O,0,1
 
 # --- protobuf minimal (mengikuti ProtoWriter/ProtoFields klien) ---
@@ -290,6 +296,10 @@ SCHEMAS = {
     "suggestion_submitted": {1: ("suggestion_id", "s"), 2: ("track_info", "t")},
     "chat_message": {1: ("message_id", "s"), 2: ("from_user_id", "s"),
                      3: ("from_username", "s"), 4: ("text", "s"), 5: ("sent_at_ms", "l")},
+    "voice_offer": {1: ("from_user_id", "s"), 2: ("target_user_id", "s"), 3: ("data", "s")},
+    "voice_answer": {1: ("from_user_id", "s"), 2: ("target_user_id", "s"), 3: ("data", "s")},
+    "voice_ice": {1: ("from_user_id", "s"), 2: ("target_user_id", "s"), 3: ("data", "s")},
+    "voice_state": {1: ("user_id", "s"), 2: ("mic_enabled", "b")},
 }
 PAYLOADLESS = {"leave_room", "request_sync", "ack"}
 KNOWN_TYPES = set(SCHEMAS) | PAYLOADLESS | {"playback_action", "sync_playback"}
@@ -510,7 +520,7 @@ def queue_wire_size(queue):
 
 def new_room_code():
     for _ in range(100):
-        code = "".join(secrets.choice(ROOM_ALPHABET) for _ in range(6))
+        code = "".join(secrets.choice(ROOM_ALPHABET) for _ in range(8))  # UI klien: ROOM_CODE_LENGTH=8
         if code not in ROOMS:
             return code
     return None
@@ -858,6 +868,31 @@ async def handle(conn: Conn, msg_type, payload, request_id):
                          "from_user_id": user_id, "from_username": member.username,
                          "text": text, "sent_at_ms": now_ms()},
                         only_feature="room_chat")
+        return
+
+    if msg_type in ("voice_offer", "voice_answer", "voice_ice"):
+        target_id = payload.get("target_user_id") or ""
+        data = payload.get("data") or ""
+        if not target_id.strip() or not data.strip() or len(data.encode()) > MAX_VOICE_SIGNAL_BYTES:
+            return await conn.error("invalid_payload", "Invalid voice signal", request_id)
+        target = room.members.get(target_id)
+        # target hilang/putus/tidak dukung voice: buang diam-diam (balapan ICE
+        # saat peer keluar tidak boleh memunculkan error di klien pengirim)
+        if target is None or target.user_id == user_id or target.conn is None:
+            return
+        if "voice_signaling" not in target.conn.features:
+            return
+        try:
+            await target.conn.send(msg_type, {"from_user_id": user_id,
+                                              "target_user_id": target_id, "data": data})
+        except Exception:
+            pass
+        return
+
+    if msg_type == "voice_state":
+        await broadcast(room, "voice_state",
+                        {"user_id": user_id, "mic_enabled": bool(payload.get("mic_enabled"))},
+                        exclude_user_id=user_id, only_feature="voice_signaling")
         return
 
     if msg_type == "suggest_track":
