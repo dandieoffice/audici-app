@@ -1,0 +1,56 @@
+name: Audici Build
+
+# Build APK Audici (release belum ditandatangani; penandatanganan rilis
+# dilakukan terpisah dengan keystore Audici di luar CI, pola yang sama
+# seperti proyek BBM/GrowTrack pemilik repo).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'androidApp/**'
+      - 'shared/**'
+      - 'listenTogetherProto/**'
+      - 'opusDecoder/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/audici-build.yml'
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK components
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build release APK (unsigned)
+        run: ./gradlew :androidApp:assembleRelease --no-daemon --max-workers=4
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: audici-apk-unsigned
+          path: androidApp/build/outputs/apk/release/*.apk
+          if-no-files-found: error
