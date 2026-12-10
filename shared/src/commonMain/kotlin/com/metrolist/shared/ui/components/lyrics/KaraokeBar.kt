@@ -249,10 +249,7 @@ fun KaraokeBar(
             Column(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier =
-                    Modifier
-                        .padding(top = 6.dp)
-                        .heightIn(max = 430.dp)
-                        .verticalScroll(rememberScrollState()),
+Modifier.padding(top = 6.dp),
             ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Mic suara berdua wajib ada di layar karaoke, satu keadaan
