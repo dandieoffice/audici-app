@@ -81,7 +81,7 @@ internal class MacOsPhysicalKeyCapture : PlatformPhysicalKeyCapture {
                         }
                     }
                 },
-                "Metrolist macOS shortcut key capture",
+                "Audici macOS shortcut key capture",
             ).apply {
                 isDaemon = true
                 start()

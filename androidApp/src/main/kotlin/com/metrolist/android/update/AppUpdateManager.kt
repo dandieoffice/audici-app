@@ -405,8 +405,8 @@ object AppUpdateManager {
                 check(asset.size in 1..MAX_APK_BYTES) { "Invalid update size" }
                 val updateDir = File(context.cacheDir, "updates").apply { mkdirs() }
                 updateDir.listFiles()?.forEach(File::delete)
-                val partial = File(updateDir, "Metrolist-${release.version}.apk.part")
-                val output = File(updateDir, "Metrolist-${release.version}.apk")
+                val partial = File(updateDir, "Audici-${release.version}.apk.part")
+                val output = File(updateDir, "Audici-${release.version}.apk")
                 val request =
                     Request
                         .Builder()
@@ -492,7 +492,7 @@ object AppUpdateManager {
         return if (crashRecovery && method == UpdateInstallMethod.SHIZUKU) UpdateInstallMethod.SYSTEM else method
     }
 
-    /** Switches the install method after the user grants root or Shizuku access, then claims Metrolist as its own installer. */
+    /** Switches the install method after the user grants root or Shizuku access, then claims Audici as its own installer. */
     suspend fun selectInstallMethod(
         context: Context,
         method: UpdateInstallMethod,
@@ -506,7 +506,7 @@ object AppUpdateManager {
         return access
     }
 
-    /** True when an update can install with no prompt: through root or Shizuku, or on Android 12+ when Metrolist may install apps and owns its updates. */
+    /** True when an update can install with no prompt: through root or Shizuku, or on Android 12+ when Audici may install apps and owns its updates. */
     fun canInstallWithoutPrompt(context: Context): Boolean =
         when (installMethod()) {
             UpdateInstallMethod.ROOT -> {
@@ -1057,9 +1057,9 @@ private const val CHECK_INTERVAL_MILLIS = 60 * 60 * 1_000L
 private const val CACHE_SOURCE = "github-releases-metrolist-v1"
 private val PREFERRED_APK_NAMES =
     listOf(
-        "Metrolist.apk",
-        "Metrolist-Android-release.apk",
+        "Audici.apk",
+        "Audici-Android-release.apk",
         "androidApp-release.apk",
-        "nightly-Metrolist-Android-release.apk",
+        "nightly-Audici-Android-release.apk",
     )
 private val BLOCKED_APK_MARKERS = listOf("debug", "unsigned", "unaligned", "test", "benchmark")

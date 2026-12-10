@@ -1,5 +1,5 @@
 /*
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -148,7 +148,7 @@ class LyricsTranslationClient(
     ) {
         if (!isOpenCodeGoRequest(provider, url)) return
         header("x-opencode-session", openCodeSessionId)
-        header("User-Agent", "Metrolist")
+        header("User-Agent", "Audici")
     }
 
     suspend fun translateLyricsLines(
@@ -600,7 +600,7 @@ class LyricsTranslationClient(
             applyHeaders = {
                 if (apiKey.isNotBlank()) header("Authorization", "Bearer ${apiKey.trim()}")
                 header("HTTP-Referer", "https://github.com/MetrolistGroup/Metrolist")
-                header("X-Title", "Metrolist")
+                header("X-Title", "Audici")
                 applyOpenCodeGoHeaders(provider, url)
             },
         )

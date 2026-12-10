@@ -1,5 +1,5 @@
 /**
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  *
  * Desktop LAN discovery via JmDNS.
@@ -118,7 +118,7 @@ actual class DeviceDiscoveryController actual constructor(
         session =
             MdnsDiscoverySession(
                 addresses = ::desktopDeviceConnectDiscoveryAddresses,
-                create = { JmDNS.create(it, "Metrolist-${instanceName(it)}") },
+                create = { JmDNS.create(it, "Audici-${instanceName(it)}") },
                 configure = { jmDns ->
                     instances += jmDns
                     registration?.invoke(jmDns)

@@ -1,5 +1,5 @@
 /*
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -34,7 +34,7 @@ class DeviceDiscoveryIpv6InteropTest {
         val failures = ConcurrentLinkedQueue<String>()
         val controller = DeviceDiscoveryController(Unit, onError = { message, _ -> failures += message })
         val type = "${DeviceConnectManager.SERVICE_TYPE}local."
-        val peer = JmDNS.create(ipv6, "Metrolist-ipv6-peer-${UUID.randomUUID()}")
+        val peer = JmDNS.create(ipv6, "Audici-ipv6-peer-${UUID.randomUUID()}")
         try {
             peer.addServiceListener(
                 type,

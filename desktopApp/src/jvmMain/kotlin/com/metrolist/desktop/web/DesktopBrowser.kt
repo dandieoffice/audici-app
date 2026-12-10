@@ -27,7 +27,7 @@ internal data class BrowserCookie(
 )
 
 /**
- * The browser features Metrolist's sign-in and scraping flows use. wry serves X11, Windows and macOS; under native
+ * The browser features Audici's sign-in and scraping flows use. wry serves X11, Windows and macOS; under native
  * Wayland, where wry cannot attach to a window, a WebKitGTK view embedded in the Tao window does.
  */
 internal interface DesktopBrowser {

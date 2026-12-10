@@ -1,5 +1,5 @@
 /**
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  *
  * LAN service discovery (mDNS/NSD). The platform actual uses Android NsdManager /

@@ -1,5 +1,5 @@
 /**
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -41,7 +41,7 @@ import java.security.MessageDigest
 object DesktopUpdateManager {
     private const val API_BASE = "https://api.github.com/repos/MetrolistGroup/Metrolist"
     internal const val RELEASES_URL = "$API_BASE/releases?per_page=50"
-    private const val REGISTRY_PATH = "Software\\Metrolist\\Desktop"
+    private const val REGISTRY_PATH = "Software\\Audici\\Desktop"
     private const val MAX_MANAGER_BYTES = 128L * 1024 * 1024
 
     private val client = sharedOkHttpClient
@@ -144,7 +144,7 @@ object DesktopUpdateManager {
         withContext(Dispatchers.IO) {
             mutableDownloadProgress.value = null
             runCatching {
-                val root = checkNotNull(installationRoot()) { "Metrolist installation was not found" }.root
+                val root = checkNotNull(installationRoot()) { "Audici installation was not found" }.root
                 val release = getRelease("$API_BASE/releases/tags/v$version")
                 val errorMsg = getString(Res.string.update_not_published_stable)
                 check(release.tagName == "v$version" && release.canInstall(registeredInstallation = true)) { errorMsg }
@@ -198,7 +198,7 @@ object DesktopUpdateManager {
                 .url(url)
                 .header("Accept", "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", "2026-03-10")
-                .header("User-Agent", "Metrolist-Desktop/${BuildConfig.APP_VERSION}")
+                .header("User-Agent", "Audici-Desktop/${BuildConfig.APP_VERSION}")
                 .build()
         return client.newCall(request).execute().use { response ->
             check(response.isSuccessful) { "GitHub returned ${response.code}" }
@@ -215,7 +215,7 @@ object DesktopUpdateManager {
             Request
                 .Builder()
                 .url(asset.downloadUrl)
-                .header("User-Agent", "Metrolist-Desktop/${BuildConfig.APP_VERSION}")
+                .header("User-Agent", "Audici-Desktop/${BuildConfig.APP_VERSION}")
                 .build()
         val call = client.newCall(request)
         activeDownload = call
@@ -256,9 +256,9 @@ object DesktopUpdateManager {
                 )
             val marker = json.decodeFromString<DesktopInstallMarker>(Files.readString(root.resolve("manager/install.json")))
             check(marker.schema == 1 && marker.appId == "com.metrolist.desktop" && marker.version == registeredVersion) {
-                "Metrolist installation metadata is invalid"
+                "Audici installation metadata is invalid"
             }
-            check(Files.isRegularFile(root.resolve("app/Metrolist.exe"))) { "Metrolist installation is incomplete" }
+            check(Files.isRegularFile(root.resolve("app/Metrolist.exe"))) { "Audici installation is incomplete" }
             check(
                 isRunningRegisteredDesktop(
                     root,

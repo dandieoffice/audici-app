@@ -10,14 +10,14 @@ class LinuxCredentialSelectionTest {
     @Test
     fun headerOnlyDefaultCannotHideSavedAccountsInAnotherCollection() {
         val stored = LinuxCredentialRecord("innerTubeCookie=SAPISID=saved\nlastFmSession=saved-lastfm", 1, "/login/1")
-        val truncated = LinuxCredentialRecord("#Metrolist desktop secrets\n", 2, "/default/1")
+        val truncated = LinuxCredentialRecord("#Audici desktop secrets\n", 2, "/default/1")
         assertEquals(stored, selectLinuxCredentialRecord(listOf(truncated, stored)))
         assertEquals(stored, selectLinuxCredentialRecord(listOf(stored, truncated)))
     }
 
     @Test
     fun storedPayloadSurvivesProvidersThatKeepOnlyTheFirstLine() {
-        val payload = "#Metrolist desktop secrets\ninnerTubeCookie=SAPISID=saved\nlastFmSession=saved-lastfm\n"
+        val payload = "#Audici desktop secrets\ninnerTubeCookie=SAPISID=saved\nlastFmSession=saved-lastfm\n"
         val firstLineOnly = encodeLinuxCredentialPayload(payload).substringBefore('\n')
         assertEquals(payload, parseLinuxCredentialRecord(firstLineOnly, 1, "/login/1")?.payload)
         assertEquals(payload, parseLinuxCredentialRecord(payload, 1, "/login/1")?.payload)
@@ -71,7 +71,7 @@ class LinuxCredentialSelectionTest {
 
     @Test
     fun headerOnlyDefaultWaitsForLockedPopulatedLoginEvenWhenDefaultIsNewer() {
-        val header = LinuxCredentialRecord("#Metrolist desktop secrets\n", 3, "/default/1")
+        val header = LinuxCredentialRecord("#Audici desktop secrets\n", 3, "/default/1")
         val login = LinuxCredentialRecord("innerTubeCookie=SAPISID=saved", 1, "/login/1")
         val locked = listOf(LinuxLockedCredentialItem(login.modified, login.path))
         assertEquals(LinuxCredentialSelection.Unlock, resolveLinuxCredentialSelection(listOf(header), locked, true, false))
@@ -101,7 +101,7 @@ class LinuxCredentialSelectionTest {
         val item = LinuxLockedCredentialItem(login.modified, login.path)
         for (current in listOf(
             LinuxCredentialRecord("innerTubeCookie=SAPISID=old", 1, "/default/1"),
-            LinuxCredentialRecord("#Metrolist desktop secrets\n", 4, "/default/1"),
+            LinuxCredentialRecord("#Audici desktop secrets\n", 4, "/default/1"),
         )) {
             val lockedItems = mutableListOf<LinuxLockedCredentialItem>()
             assertNull(loadLinuxCredentialSecret<LinuxCredentialRecord>(item, false, lockedItems) { null })

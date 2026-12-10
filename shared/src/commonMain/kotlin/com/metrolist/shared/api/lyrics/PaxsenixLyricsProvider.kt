@@ -1,5 +1,5 @@
 /*
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -151,7 +151,7 @@ class PaxsenixLyricsProvider(
                 .prepareGet("https://lyrics.paxsenix.org/apple-music/lyrics") {
                     expectMissingLyrics()
                     parameter("id", id)
-                    header("User-Agent", "Metrolist")
+                    header("User-Agent", "Audici")
                 }.readLyricsText(MAX_LYRICS_RESPONSE_BYTES)
                 ?: return null
 

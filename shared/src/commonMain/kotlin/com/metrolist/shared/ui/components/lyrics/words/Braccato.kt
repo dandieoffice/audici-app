@@ -1,5 +1,5 @@
 /*
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  *
  * Word animation are replicated and ported from Braccato (https://github.com/better-lyrics/braccato, MIT).

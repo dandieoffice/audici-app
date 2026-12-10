@@ -32,7 +32,7 @@ internal class MdnsDiscoverySession<A, T : Closeable>(
     private val resourceLocks = ConcurrentHashMap<T, Any>()
     private var renewal: ScheduledFuture<*>? = null
     private val group =
-        object : ThreadGroup("Metrolist-mDNS") {
+        object : ThreadGroup("Audici-mDNS") {
             override fun uncaughtException(
                 thread: Thread,
                 error: Throwable,
@@ -43,7 +43,7 @@ internal class MdnsDiscoverySession<A, T : Closeable>(
         }
     private val executor: ScheduledExecutorService =
         Executors.newSingleThreadScheduledExecutor { task ->
-            Thread(group, task, "Metrolist-mDNS-owner").apply { isDaemon = true }
+            Thread(group, task, "Audici-mDNS-owner").apply { isDaemon = true }
         }
 
     fun start(waitUntilStarted: Boolean = false) {
@@ -116,7 +116,7 @@ internal class MdnsDiscoverySession<A, T : Closeable>(
                             resourceLocks.remove(resource)
                         }
                     }
-                Thread(group, task, "Metrolist-mDNS-close").apply { isDaemon = true }.start()
+                Thread(group, task, "Audici-mDNS-close").apply { isDaemon = true }.start()
                 resource to task
             }
         var failure: Throwable? = null

@@ -58,7 +58,7 @@ internal fun wrappedHomeCardPending(today: LocalDate): Boolean =
 internal fun wrappedHomeCardDue(today: LocalDate): Boolean = wrappedHomeCardPending(today) && today.day >= 3
 
 /**
- * A December Home card announcing this year's Metrolist Wrapped. Tapping opens the recap; swiping it away
+ * A December Home card announcing this year's Audici Wrapped. Tapping opens the recap; swiping it away
  * retires it for the year and reports where Wrapped stays available through [onDismissed].
  */
 @Composable

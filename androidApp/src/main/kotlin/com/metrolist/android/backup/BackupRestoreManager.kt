@@ -1,5 +1,5 @@
 /*
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -340,7 +340,7 @@ class BackupRestoreManager(
                     } ?: error("Could not open backup")
 
                     if (!foundDb && !foundSettings && !foundLegacySettings && aliasJson == null) {
-                        error("Backup does not contain Metrolist data")
+                        error("Backup does not contain Audici data")
                     }
                     check(!stagedWal.exists() || foundDb) { "Backup WAL has no database" }
                     manifest?.requireSupportedFormat()

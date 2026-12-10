@@ -1,5 +1,5 @@
 /*
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -235,7 +235,7 @@ internal fun migratePublicSecrets(
         publicProperties.remove(key)
         removedPublic = true
     }
-    if (removedPublic) atomicStore(settingsFile, publicProperties, "Metrolist desktop settings")
+    if (removedPublic) atomicStore(settingsFile, publicProperties, "Audici desktop settings")
 }
 
 internal class DesktopFileSettings(
@@ -553,7 +553,7 @@ internal class DesktopFileSettings(
                 if (publicRevision == persistedPublicRevision) return
                 (publicProperties.clone() as Properties) to publicRevision
             }
-        atomicStore(settingsFile, snapshot, "Metrolist desktop settings", deferAccessDenied = true)
+        atomicStore(settingsFile, snapshot, "Audici desktop settings", deferAccessDenied = true)
         synchronized(this) { persistedPublicRevision = revision }
     }
 
@@ -632,7 +632,7 @@ private fun migrateLegacyPreferences(
         publicProperties.setProperty(AUTO_CACHE_DEFAULT_MIGRATION, true.toString())
     }
 
-    atomicStore(settingsFile, publicProperties, "Metrolist desktop settings", deferAccessDenied = true)
+    atomicStore(settingsFile, publicProperties, "Audici desktop settings", deferAccessDenied = true)
 }
 
 internal interface SecretStore {
@@ -682,7 +682,7 @@ internal class UnavailableSecretStore(
 
     init {
         System.err.println(
-            "Metrolist secure credential storage is unavailable; using an owner-only local fallback: ${cause.javaClass.simpleName}",
+            "Audici secure credential storage is unavailable; using an owner-only local fallback: ${cause.javaClass.simpleName}",
         )
     }
 
@@ -713,7 +713,7 @@ internal class UnavailableSecretStore(
                 runCatching { MacOsKeychainSecretStore(legacyFile) }
                     .getOrElse {
                         throw IllegalStateException(
-                            "Metrolist could not persist credentials while macOS Keychain is unavailable",
+                            "Audici could not persist credentials while macOS Keychain is unavailable",
                             it,
                         )
                     }
@@ -723,7 +723,7 @@ internal class UnavailableSecretStore(
         }
         ensureFileExists(legacyFile)
         restrictToOwner(legacyFile, false)
-        atomicStore(legacyFile, properties, "Metrolist desktop secrets")
+        atomicStore(legacyFile, properties, "Audici desktop secrets")
         restrictToOwner(legacyFile, false)
     }
 
@@ -798,7 +798,7 @@ internal class LinuxSecretServiceStore(
             recording.change()
             if (changes == pending) return
             try {
-                atomicStore(legacyFile, changes, "Metrolist pending desktop secrets")
+                atomicStore(legacyFile, changes, "Audici pending desktop secrets")
             } catch (error: Exception) {
                 credentialWarning("Credential save to pending file failed type=${error.javaClass.simpleName}")
                 throw error
@@ -821,7 +821,7 @@ internal class LinuxSecretServiceStore(
                 val tool =
                     secretToolPath ?: findSecretTool() ?: run {
                         credentialWarning(
-                            "Metrolist cannot read the Linux keyring: install secret-tool; recovery will retry automatically",
+                            "Audici cannot read the Linux keyring: install secret-tool; recovery will retry automatically",
                         )
                         return false
                     }
@@ -834,7 +834,7 @@ internal class LinuxSecretServiceStore(
                             if (pending.isNotEmpty()) {
                                 operation = "save"
                                 val journal = (pending.clone() as Properties).apply { putAll(recovered) }
-                                atomicStore(legacyFile, journal, "Metrolist pending desktop secrets")
+                                atomicStore(legacyFile, journal, "Audici pending desktop secrets")
                                 pending = journal
                             }
                             properties.clear()
@@ -850,10 +850,10 @@ internal class LinuxSecretServiceStore(
                                     .apply {
                                         putAll(recovered)
                                         if (isEmpty()) setProperty(CLEAR_KEY, "true")
-                                    }.store(output, "Metrolist desktop secrets")
+                                    }.store(output, "Audici desktop secrets")
                                 output.toString(StandardCharsets.UTF_8)
                             }
-                        val result = runCommand(listOf(tool, "store", "--label=Metrolist Desktop Secrets") + attributes, payload)
+                        val result = runCommand(listOf(tool, "store", "--label=Audici Desktop Secrets") + attributes, payload)
                         if (result.exit != 0) credentialWarning("Credential keyring save failed exit=${result.exit}")
                         check(result.exit == 0) { "Secret Service write failed (${result.exit})" }
                         operation = "verify"
@@ -1100,7 +1100,7 @@ internal class MacOsKeychainSecretStore(
     override fun flush() {
         val payload =
             ByteArrayOutputStream().use { output ->
-                properties.store(output, "Metrolist desktop secrets")
+                properties.store(output, "Audici desktop secrets")
                 output.toString(StandardCharsets.UTF_8)
             }
         atomicWrite(file, encrypt(payload.toByteArray(StandardCharsets.UTF_8)))
@@ -1231,7 +1231,7 @@ internal class WindowsEncryptedSecretStore(
     override fun flush() {
         val payload =
             ByteArrayOutputStream().use { output ->
-                properties.store(output, "Metrolist desktop secrets")
+                properties.store(output, "Audici desktop secrets")
                 output.toByteArray()
             }
         atomicWrite(file, encrypt(payload))
@@ -1478,7 +1478,7 @@ private fun atomicWrite(
             try {
                 replace(staged, file.toPath())
             } catch (e: AccessDeniedException) {
-                System.err.println("Metrolist desktop settings replacement deferred: ${e.message}")
+                System.err.println("Audici desktop settings replacement deferred: ${e.message}")
             }
         } else {
             Files.deleteIfExists(pendingFile(file).toPath())

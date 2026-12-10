@@ -1,5 +1,5 @@
 /*
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -777,7 +777,7 @@ internal class DesktopVideoLifecycle(
         val syncStr = "${stats.avSyncOffsetMs} ms (PTS: ${stats.videoPtsMs} ms, Audio: ${stats.audioClockMs} ms)"
 
         val sb = StringBuilder()
-        sb.appendLine("=== Metrolist Video Stats for Nerds ===")
+        sb.appendLine("=== Audici Video Stats for Nerds ===")
         sb.appendLine("Video ID: ${stats.videoId.ifBlank { "N/A" }}")
         sb.appendLine("Track: ${track?.title ?: "Unknown"} - $artistNames")
         if (stats.counterpartSource.isNotBlank()) {

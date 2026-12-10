@@ -1,5 +1,5 @@
 /*
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -174,7 +174,7 @@ class AiModelCatalog(
                         timeout { requestTimeoutMillis = 20_000 }
                         if (preset.id == "OpenRouter" || url.contains("openrouter.ai")) {
                             header("HTTP-Referer", "https://github.com/MetrolistGroup/Metrolist")
-                            header("X-Title", "Metrolist")
+                            header("X-Title", "Audici")
                         }
                         if (apiKey.isNotBlank()) {
                             when (preset.protocol) {

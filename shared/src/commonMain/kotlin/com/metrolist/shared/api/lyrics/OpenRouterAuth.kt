@@ -1,5 +1,5 @@
 /*
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -44,7 +44,7 @@ class OpenRouterAuth(
             .apply {
                 parameters.append("code_challenge", challenge)
                 parameters.append("code_challenge_method", "S256")
-                parameters.append("key_label", "Metrolist")
+                parameters.append("key_label", "Audici")
             }.buildString()
     }
 

@@ -1,5 +1,5 @@
 /**
- * Metrolist Project (C) 2026
+ * Audici Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -213,7 +213,7 @@ fun PlaybackProgressSlider(
                 }
 
                 SliderStyle.WAVY, SliderStyle.LINEAR_WAVY -> {
-                    // Ported from Metrolist's WavySlider: spring amplitude and 8dp round thumb.
+                    // Ported from Audici's WavySlider: spring amplitude and 8dp round thumb.
                     val amplitude by animateFloatAsState(
                         targetValue = if (isPlaying) 1f else 0f,
                         animationSpec = if (animate) ProgressIndicatorDefaults.ProgressAnimationSpec else snap(),
