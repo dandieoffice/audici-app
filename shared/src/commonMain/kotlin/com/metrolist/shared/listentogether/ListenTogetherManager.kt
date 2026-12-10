@@ -977,6 +977,40 @@ class ListenTogetherManager(
         }
     }
 
+    /** Urut ulang antrean bareng, tersinkron ke partner lewat relay. */
+    fun moveRoomQueueItem(fromIndex: Int, toIndex: Int): Boolean {
+        if (!_isInRoom.value) return false
+        val queue = _roomState.value?.queue.orEmpty().toMutableList()
+        if (fromIndex !in queue.indices || toIndex !in queue.indices || fromIndex == toIndex) return false
+        queue.add(toIndex, queue.removeAt(fromIndex))
+        return publishRoomQueue(queue)
+    }
+
+    /** Hapus lagu dari antrean bareng, tersinkron ke partner lewat relay. */
+    fun removeRoomQueueItem(index: Int): Boolean {
+        if (!_isInRoom.value) return false
+        val queue = _roomState.value?.queue.orEmpty().toMutableList()
+        if (index !in queue.indices) return false
+        queue.removeAt(index)
+        return publishRoomQueue(queue)
+    }
+
+    private fun publishRoomQueue(queue: List<TrackInfo>): Boolean {
+        _roomState.value = _roomState.value?.copy(queue = queue)
+        scope.launch {
+            applyCanonicalQueue(queue)
+            sendPlaybackAction(
+                PlaybackActionPayload(
+                    PlaybackActions.SYNC_QUEUE,
+                    trackId = playback.currentSong.value?.id,
+                    queue = queue,
+                    queueTitle = _roomState.value?.queueTitle,
+                ),
+            )
+        }
+        return true
+    }
+
     /**
      * Sends one floating room reaction. The icon shows locally right away as
      * unconfirmed; it only counts as delivered when the relay echoes it
