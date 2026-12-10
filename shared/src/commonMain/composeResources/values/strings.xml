@@ -2633,6 +2633,10 @@
     <string name="recognize_nearby_music">Recognize nearby music</string>
     <!-- Translators: General recommendation badge or section label. -->
     <string name="recommended">Recommended</string>
+    <!-- Translators: Loading note for search recommendations. -->
+    <string name="search_recommendations_loading">Preparing recommendations for you</string>
+    <!-- Translators: Failure note for search recommendations. -->
+    <string name="search_recommendations_failed">Recommendations could not be loaded yet. Please try again later.</string>
     <!-- Translators: Imperative action label for refresh in the Home screen. -->
     <string name="refresh">Refresh</string>
     <string name="no_new_playlist_suggestions">No new playlist suggestions</string>

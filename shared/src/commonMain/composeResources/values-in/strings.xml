@@ -697,6 +697,8 @@
     <string name="recognition_too_many_requests">Terlalu banyak permintaan pengenalan</string>
     <string name="recognize_nearby_music">Kenali musik disekitar</string>
     <string name="recommended">Rekomendasi</string>
+    <string name="search_recommendations_loading">Menyiapkan rekomendasi buat kamu</string>
+    <string name="search_recommendations_failed">Rekomendasi belum bisa dimuat. Coba lagi nanti, ya.</string>
     <string name="refresh">Muat ulang</string>
     <string name="refreshing">Memuat ulang</string>
     <string name="remove">Hapus</string>

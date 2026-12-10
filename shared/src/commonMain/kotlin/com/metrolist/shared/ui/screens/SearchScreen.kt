@@ -132,6 +132,7 @@ fun SearchScreen(
     showSearchBar: Boolean = true,
     searchBarEndPadding: Dp = 0.dp,
     onAlbumPlay: ((AlbumItem) -> Unit)? = null,
+    recommendations: SearchRecommendations? = null,
 ) {
     val query = uiState.query
     val isQuerySubmitted = uiState.isQuerySubmitted
@@ -211,6 +212,7 @@ fun SearchScreen(
                     onShuffleClick = onShuffleClick,
                     onMixClick = onMixClick,
                     itemContainer = itemContainer,
+                    recommendations = recommendations,
                     contentPadding = contentPadding,
                     modifier = Modifier.weight(1f),
                     onAlbumPlay = onAlbumPlay,

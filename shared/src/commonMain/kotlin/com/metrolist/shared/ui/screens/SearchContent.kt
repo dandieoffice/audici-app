@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -106,6 +108,7 @@ import com.metrolist.shared.generated.resources.search_online_failed
 import com.metrolist.shared.generated.resources.song_type
 import com.metrolist.shared.generated.resources.youtube_request_failed
 import com.metrolist.shared.model.AlbumItem
+import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.EpisodeItem
@@ -125,6 +128,9 @@ import com.metrolist.shared.settings.ArtistNameAliases
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.displayTitle
+import com.metrolist.shared.ui.components.AudiciEntrance
+import com.metrolist.shared.ui.components.GenreCard
+import com.metrolist.shared.ui.components.SectionTitle
 import com.metrolist.shared.ui.components.AlbumPlayButton
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.ArtistSubtitle
@@ -142,6 +148,7 @@ import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.squareArtworkSlot
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
@@ -180,6 +187,10 @@ data class SearchContentText(
     val search: String,
     val suggestions: String,
     val recommended: String,
+    val moodsAndGenres: String,
+    val newReleases: String,
+    val recommendationsLoading: String,
+    val recommendationsFailed: String,
     val recentSearches: String,
     val recentFromSearches: String,
     val clear: String,
@@ -229,6 +240,21 @@ data class SearchContentText(
     val save: String,
 )
 
+/**
+ * Rekomendasi saat kolom cari kosong, diambil dari data Beranda yang sudah
+ * dimuat aplikasi (pilihan cepat, lagu trending, rilisan album, suasana dan
+ * genre), bukan sumber baru.
+ */
+data class SearchRecommendations(
+    val songs: List<SongItem> = emptyList(),
+    val albums: List<AlbumItem> = emptyList(),
+    val moods: List<BrowseItem> = emptyList(),
+    val isLoading: Boolean = false,
+    val hasError: Boolean = false,
+) {
+    val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && moods.isEmpty()
+}
+
 @Composable
 fun SearchContent(
     uiState: SearchUiState,
@@ -257,6 +283,7 @@ fun SearchContent(
     onMixClick: (YTItem) -> Unit = {},
     itemContainer: @Composable (YTItem, @Composable () -> Unit) -> Unit = { _, content -> content() },
     onAlbumPlay: ((AlbumItem) -> Unit)? = null,
+    recommendations: SearchRecommendations? = null,
 ) {
     val query = uiState.query
     val isQuerySubmitted = uiState.isQuerySubmitted
@@ -303,6 +330,7 @@ fun SearchContent(
                             onClearHistory = onClearHistory,
                             onRemoveRecentItem = onRemoveRecentItem,
                             onClearRecentItems = onClearRecentItems,
+                            recommendations = recommendations,
                             text = text,
                             bottomContentPadding = contentPadding.calculateBottomPadding(),
                             isWide = isWide,
@@ -370,6 +398,7 @@ private fun SearchEmptyState(
     onClearHistory: () -> Unit,
     onRemoveRecentItem: (YTItem) -> Unit,
     onClearRecentItems: () -> Unit,
+    recommendations: SearchRecommendations?,
     text: SearchContentText,
     bottomContentPadding: Dp = 0.dp,
     isWide: Boolean = false,
@@ -517,7 +546,7 @@ private fun SearchEmptyState(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
                                     Icon(
-                                        MetrolistIcons.Outlined.History,
+                                        AudiciIcons.History,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(24.dp),
@@ -547,7 +576,7 @@ private fun SearchEmptyState(
                     }
                 }
             }
-        } else if (recentSearchItems.isEmpty()) {
+        } else if (recentSearchItems.isEmpty() && recommendations == null) {
             item {
                 Box(
                     modifier = Modifier.fillParentMaxSize(),
@@ -562,6 +591,176 @@ private fun SearchEmptyState(
                     )
                 }
             }
+        }
+
+        if (recommendations != null) {
+            item(key = "search_recommendations") {
+                SearchRecommendationsSection(
+                    recommendations = recommendations,
+                    text = text,
+                    isWide = isWide,
+                    onItemClick = onRecentItemClick,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchRecommendationsSection(
+    recommendations: SearchRecommendations,
+    text: SearchContentText,
+    isWide: Boolean,
+    onItemClick: (YTItem) -> Unit,
+) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            if (recommendations.isEmpty) {
+                AudiciEntrance {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                    RoundedCornerShape(24.dp),
+                                ).padding(20.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        if (recommendations.isLoading) {
+                            ContainedLoadingIndicator()
+                        } else {
+                            Box(
+                                Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    AudiciIcons.Search,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text =
+                                if (recommendations.isLoading) {
+                                    text.recommendationsLoading
+                                } else {
+                                    text.recommendationsFailed
+                                },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+            if (recommendations.songs.isNotEmpty()) {
+                AudiciEntrance(delayMillis = 0) {
+                    Column {
+                        SectionTitle(
+                            title = text.recommended,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            isWide = isWide,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        RecommendationRow(
+                            items = recommendations.songs,
+                            text = text,
+                            isWide = isWide,
+                            onItemClick = onItemClick,
+                        )
+                    }
+                }
+            }
+            if (recommendations.albums.isNotEmpty()) {
+                AudiciEntrance(delayMillis = 90) {
+                    Column {
+                        SectionTitle(
+                            title = text.newReleases,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            isWide = isWide,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        RecommendationRow(
+                            items = recommendations.albums,
+                            text = text,
+                            isWide = isWide,
+                            onItemClick = onItemClick,
+                        )
+                    }
+                }
+            }
+            if (recommendations.moods.isNotEmpty()) {
+                AudiciEntrance(delayMillis = 180) {
+                    Column {
+                        SectionTitle(
+                            title = text.moodsAndGenres,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            isWide = isWide,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            maxItemsInEachRow = 2,
+                        ) {
+                            recommendations.moods.forEach { mood ->
+                                GenreCard(
+                                    title = mood.title,
+                                    onClick = { onItemClick(mood) },
+                                    shape = RoundedCornerShape(20.dp),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecommendationRow(
+    items: List<YTItem>,
+    text: SearchContentText,
+    isWide: Boolean,
+    onItemClick: (YTItem) -> Unit,
+) {
+    val rowState = rememberLazyListState()
+    val rowFling = rememberGalleryFlingBehavior()
+    LazyRow(
+        state = rowState,
+        flingBehavior = rowFling.forLazyRow(),
+        modifier = Modifier.focusGroup().focusRestorer().carouselScroll(rowState, rowFling),
+        horizontalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+    ) {
+        items(items.take(12), key = { it.id }) { item ->
+            RecentSearchItemCard(
+                item = item,
+                text = text,
+                onClick = { onItemClick(item) },
+                onLongClickLabel = text.moreOptions,
+                onLongClick = {},
+                isWide = isWide,
+            )
         }
     }
 }
@@ -578,10 +777,18 @@ private fun RecentSectionTitle(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        Box(
+            Modifier
+                .width(4.dp)
+                .height(26.dp)
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.primary),
+        )
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMediumEmphasized,
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         if (clearing) {
@@ -592,7 +799,7 @@ private fun RecentSectionTitle(
         } else {
             IconButton(onClick = onClearClick, shapes = IconButtonDefaults.shapes()) {
                 Icon(
-                    imageVector = MetrolistIcons.Default.Close,
+                    imageVector = AudiciIcons.Close,
                     contentDescription = text.clearSection(title),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

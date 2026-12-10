@@ -75,6 +75,8 @@ import com.metrolist.shared.generated.resources.recap
 import com.metrolist.shared.generated.resources.recent_from_searches
 import com.metrolist.shared.generated.resources.recent_searches
 import com.metrolist.shared.generated.resources.recognize_music
+import com.metrolist.shared.generated.resources.search_recommendations_loading
+import com.metrolist.shared.generated.resources.search_recommendations_failed
 import com.metrolist.shared.generated.resources.recommended
 import com.metrolist.shared.generated.resources.remove_from_recent_question
 import com.metrolist.shared.generated.resources.remove_recent_search_action
@@ -313,6 +315,10 @@ fun searchContentText() =
         search = stringResource(Res.string.search),
         suggestions = stringResource(Res.string.suggestions),
         recommended = stringResource(Res.string.recommended),
+        moodsAndGenres = stringResource(Res.string.mood_and_genres),
+        newReleases = stringResource(Res.string.new_releases),
+        recommendationsLoading = stringResource(Res.string.search_recommendations_loading),
+        recommendationsFailed = stringResource(Res.string.search_recommendations_failed),
         recentSearches = stringResource(Res.string.recent_searches),
         recentFromSearches = stringResource(Res.string.recent_from_searches),
         clear = stringResource(Res.string.clear),
