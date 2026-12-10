@@ -122,19 +122,31 @@ class SongDownloadManager(
             DownloadService.start(context)
         }
 
-    fun cancel(song: SongItem) =
-        workerScope.launch {
-            queueRestored.await()
-            synchronized(queueLock) {
-                cancellationRevision++
-                writeQueue(cancelDownloadQueue(readQueue(), song))
-                activeDownloads[song.id]?.control?.cancel()
-            }
-            showAggregateNotification(force = true)
-        }
+    fun cancel(song: SongItem) = cancel(song, excludeSmart = true)
 
-    suspend fun removeDownload(song: SongItem): Boolean {
-        cancel(song).join()
+    private fun cancel(
+        song: SongItem,
+        excludeSmart: Boolean,
+    ) = workerScope.launch {
+        // User membatalkan sendiri: unduhan pintar lagu ini tidak diantrekan ulang diam-diam.
+        if (excludeSmart) SmartDownloads.forget(song.id, exclude = true)
+        queueRestored.await()
+        synchronized(queueLock) {
+            cancellationRevision++
+            writeQueue(cancelDownloadQueue(readQueue(), song))
+            activeDownloads[song.id]?.control?.cancel()
+        }
+        showAggregateNotification(force = true)
+    }
+
+    suspend fun removeDownload(
+        song: SongItem,
+        smartCleanup: Boolean = false,
+    ): Boolean {
+        // Penghapusan manual dihormati unduhan pintar; bersih-bersih otomatis
+        // dari SmartDownloads sendiri tidak masuk daftar pengecualian.
+        if (!smartCleanup) SmartDownloads.forget(song.id, exclude = true)
+        cancel(song, excludeSmart = false).join()
         persistence.flush()
         return audioCacheManager.removeDownload(song.id)
     }
@@ -145,7 +157,9 @@ class SongDownloadManager(
         }
         cancelAll().join()
         persistence.flush()
-        return audioCacheManager.clearDownloads()
+        val cleared = audioCacheManager.clearDownloads()
+        if (cleared) SmartDownloads.forgetAll()
+        return cleared
     }
 
     suspend fun download(song: SongItem): Boolean =

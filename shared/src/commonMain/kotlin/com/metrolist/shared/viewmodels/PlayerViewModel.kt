@@ -372,6 +372,20 @@ class PlayerViewModel(
                     )
             }.launchIn(viewModelScope)
 
+        // Menyalakan Terjemahan Indonesia di tengah lagu (menu lirik,
+        // kartu karaoke, atau Pengaturan) langsung menerjemahkan lagu
+        // yang sedang tampil, tanpa menunggu lagu berikutnya.
+        viewModelScope.launch {
+            snapshotFlow { Settings.shared.lyricsIndonesianTranslation }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { enabled ->
+                    if (enabled && _uiState.value.lyrics.isNotEmpty()) {
+                        setManualLyricsTranslation(enabled = true)
+                    }
+                }
+        }
+
         val artworkVisible = platform.artworkVisible.stateIn(viewModelScope, SharingStarted.Eagerly, false)
         viewModelScope.launch {
             combine(

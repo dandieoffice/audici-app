@@ -192,3 +192,27 @@ mengisinya nanti, urut dari yang paling aman:
 3. Kredensial statis yang ditulis ke `TURN_SERVERS` hanya untuk build
    pribadi, jangan pernah di-commit ke repo publik: siapa pun bisa
    memakai relay itu atas biaya pemiliknya.
+
+## Antrean bareng + reaksi melayang (audici-relay/1.4)
+
+- Antrean bareng: `suggest_track` partner distempel `suggested_by` nama
+  pengusul oleh relay dan nama itu ikut di antrean kanonis room, jadi
+  kedua sisi melihat siapa yang menambahkan tiap lagu. Saat host
+  menerbitkan ulang antrean lokalnya tanpa nama penambah, relay
+  mempertahankan `suggested_by` lama per lagu (klien baru juga mengingat
+  atribusi ini sendiri). Usulan yang sama yang masih menunggu
+  mengembalikan ID usulan yang sudah ada, bukan error. Usulan dari host
+  sendiri langsung masuk antrean. Usulan saat host putus disimpan dan
+  diteruskan begitu host kembali, host sementara terpilih, atau host
+  berpindah. Di room berdua klien host menyetujui usulan partner
+  otomatis; room lebih ramai mengikuti pengaturan host.
+- Reaksi melayang: pesan baru `room_reaction` (fitur `room_reactions`).
+  Field: 1 `reaction_id`, 2 `from_user_id`, 3 `from_username`, 4 `kind`,
+  5 `sent_at_ms`. Klien kirim hanya `kind` (`heart`, `star`, `music`,
+  `headphones` - ikon vektor, tanpa emoji) plus `reaction_id`; relay
+  mengisi pengirim + jam server lalu broadcast hanya ke anggota yang
+  mengiklankan `room_reactions`, termasuk pengirim sebagai konfirmasi.
+  Klien lama tidak pernah dikirimi reaksi; reaksi ke relay lama hanya
+  mendapat error yang diabaikan klien (room tetap jalan). Sama seperti
+  chat dan voice, skema `.proto` upstream belum punya pesan ini, jadi
+  kedua codec mengodekannya manual di wire format yang sama.

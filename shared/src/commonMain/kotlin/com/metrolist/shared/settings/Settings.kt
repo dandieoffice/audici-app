@@ -148,10 +148,15 @@ import com.metrolist.shared.constants.LikedSongsOrderCustomizedKey
 import com.metrolist.shared.constants.LikedSongsRecencyJsonKey
 import com.metrolist.shared.constants.ListenBrainzApiUrlKey
 import com.metrolist.shared.constants.ListenTogetherEnabledKey
+import com.metrolist.shared.constants.ListenTogetherFavoritePartnerNameKey
+import com.metrolist.shared.constants.ListenTogetherFavoritePartnerRoomCodeKey
+import com.metrolist.shared.constants.ListenTogetherLastPartnerNameKey
+import com.metrolist.shared.constants.ListenTogetherLastPartnerRoomCodeKey
 import com.metrolist.shared.constants.ListenTogetherServerMetadataKey
 import com.metrolist.shared.constants.LoudnessLevelKey
 import com.metrolist.shared.constants.LyricsActiveByRealTimingKey
 import com.metrolist.shared.constants.LyricsAlwaysShowBackgroundLinesKey
+import com.metrolist.shared.constants.LyricsIndonesianTranslationKey
 import com.metrolist.shared.constants.LyricsNeutralColorKey
 import com.metrolist.shared.constants.LyricsOpenRouterOAuthKey
 import com.metrolist.shared.constants.LyricsOpenRouterOAuthSessionKey
@@ -217,6 +222,10 @@ import com.metrolist.shared.constants.SleepTimerDefaultFinishCurrentSongKey
 import com.metrolist.shared.constants.SleepTimerDefaultMinutesKey
 import com.metrolist.shared.constants.SliderTrackThicknessDpKey
 import com.metrolist.shared.constants.SlimNavBarKey
+import com.metrolist.shared.constants.SmartDownloadsEnabledKey
+import com.metrolist.shared.constants.SmartDownloadsJsonKey
+import com.metrolist.shared.constants.SmartDownloadsLastSyncKey
+import com.metrolist.shared.constants.SmartDownloadsLimitMbKey
 import com.metrolist.shared.constants.SongShareLinkKey
 import com.metrolist.shared.constants.SonosphereEnabledKey
 import com.metrolist.shared.constants.SonosphereTokenKey
@@ -579,7 +588,18 @@ class Settings(
     var preferWordSyncedLyrics by preference(PreferWordSyncedLyricsKey, true)
     var canvasContentOrder by preference(CanvasContentOrderKey, "YOUTUBE_MUSIC_VIDEO,SPOTIFY_CANVAS,APPLE_MUSIC")
     var canvasEnabledSources by preference(CanvasEnabledSourcesKey, "")
-    var lyricsShowTranslations by preference(false)
+    var lyricsShowTranslations by preference(true)
+
+    // Terjemahan Indonesia gratis tanpa kunci (Google Translate keyless di
+    // LyricsTranslationClient). Aktif bawaan; mematikan ini mengembalikan
+    // jalur terjemahan AI manual seperti sebelumnya.
+    var lyricsIndonesianTranslation by preference(LyricsIndonesianTranslationKey, true)
+
+    fun setLyricsIndonesianTranslation(enabled: Boolean) {
+        lyricsIndonesianTranslation = enabled
+        lyricsShowTranslations = enabled
+    }
+
     var lyricsAiTranslationEnabled by preference(false)
     var lyricsAiProvider by preference("OpenRouter")
     var lyricsAiApiKey by preference("")
@@ -682,6 +702,13 @@ class Settings(
     // Bersih cache otomatis: cache lagu lama yang tidak diputar dibuang
     // berkala sampai di bawah batas. Unduhan tidak pernah disentuh.
     var autoCleanCache by preference(true)
+    // Unduhan pintar: lagu yang sering diputar otomatis tersimpan buat
+    // offline, yang jarang diputar bersih sendiri. Hanya lagu yang dicatat
+    // di smartDownloadsJson yang boleh dibuang; unduhan manual tidak pernah.
+    var smartDownloadsEnabled by preference(SmartDownloadsEnabledKey, false)
+    var smartDownloadsLimitMb by preference(SmartDownloadsLimitMbKey, 512)
+    var smartDownloadsJson by preference(SmartDownloadsJsonKey, "")
+    var smartDownloadsLastSync by preference(SmartDownloadsLastSyncKey, 0L)
     var maxImageCacheSize by preference(512)
     var audioCacheLocation by preference("INTERNAL")
     var downloadLocation by preference("INTERNAL")
@@ -787,6 +814,10 @@ class Settings(
     var listenTogetherAutoApproveSongSuggestions by preference(false)
     var listenTogetherSyncHostVolume by preference(true)
     var listenTogetherBlockedUsers by preference("")
+    var listenTogetherFavoritePartnerName by preference(ListenTogetherFavoritePartnerNameKey, "")
+    var listenTogetherFavoritePartnerRoomCode by preference(ListenTogetherFavoritePartnerRoomCodeKey, "")
+    var listenTogetherLastPartnerName by preference(ListenTogetherLastPartnerNameKey, "")
+    var listenTogetherLastPartnerRoomCode by preference(ListenTogetherLastPartnerRoomCodeKey, "")
 
     var deviceConnectEnabled by preference(false)
     var deviceConnectDeviceId by preference("")

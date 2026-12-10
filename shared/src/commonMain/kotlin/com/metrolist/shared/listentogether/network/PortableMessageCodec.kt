@@ -244,6 +244,10 @@ class PortableMessageCodec(
                 VoiceStatePayload(f.string(1), f.bool(2))
             }
 
+            MessageTypes.ROOM_REACTION -> {
+                RoomReactionPayload(f.string(1), f.string(2), f.string(3), f.string(4), f.long(5))
+            }
+
             else -> {
                 error("Payload not supported: $msgType")
             }
@@ -372,6 +376,14 @@ class PortableMessageCodec(
                 is VoiceStatePayload -> {
                     string(1, payload.userId)
                     bool(2, payload.micEnabled)
+                }
+
+                is RoomReactionPayload -> {
+                    string(1, payload.reactionId)
+                    string(2, payload.fromUserId)
+                    string(3, payload.fromUsername)
+                    string(4, payload.kind)
+                    long(5, payload.sentAtMs)
                 }
 
                 is RoomCreatedPayload -> {

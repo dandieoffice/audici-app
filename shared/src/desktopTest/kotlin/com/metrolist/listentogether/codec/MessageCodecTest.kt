@@ -29,6 +29,8 @@ import com.metrolist.shared.listentogether.network.ReconnectedPayload
 import com.metrolist.shared.listentogether.network.RejectJoinPayload
 import com.metrolist.shared.listentogether.network.RejectSuggestionPayload
 import com.metrolist.shared.listentogether.network.RoomCreatedPayload
+import com.metrolist.shared.listentogether.network.RoomReactionPayload
+import com.metrolist.shared.listentogether.network.RoomReactions
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.ServerCapabilities
 import com.metrolist.shared.listentogether.network.ServerRestartingPayload
@@ -267,6 +269,10 @@ class MessageCodecTest {
                 MessageTypes.VOICE_ICE to VoiceSignalPayload("", "guest-id", "{\"candidate\":\"candidate:1\"}"),
                 MessageTypes.VOICE_STATE to VoiceStatePayload("guest-id", true),
                 MessageTypes.VOICE_STATE to VoiceStatePayload("guest-id", false),
+                MessageTypes.ROOM_REACTION to
+                    RoomReactionPayload("r1", "guest-id", "Guest", RoomReactions.HEART, 1_700_000_000_000L),
+                MessageTypes.ROOM_REACTION to
+                    RoomReactionPayload(reactionId = "r2", kind = RoomReactions.MUSIC),
             )
 
         cases.forEach { (messageType, payload) ->

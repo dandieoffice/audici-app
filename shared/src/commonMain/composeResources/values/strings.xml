@@ -583,6 +583,14 @@
     <string name="auto_clean_cache_desc">Old cached songs that are not played are removed regularly to stay within the limit. Downloads, account, and history are never touched.</string>
     <string name="clean_cache_now">Clean cache now</string>
     <string name="clean_cache_now_desc">Remove song and cover cache now. Downloads stay safe.</string>
+    <string name="smart_downloads">Smart downloads</string>
+    <string name="smart_downloads_desc">Songs you play often are saved automatically for offline listening. Smart downloads that are rarely played are removed on their own. Downloads you saved yourself, your account, and your history are never touched. New smart downloads only start on Wi-Fi.</string>
+    <string name="smart_downloads_limit">Smart downloads limit</string>
+    <string name="now_playing_card">Now playing card</string>
+    <string name="now_playing_card_desc">Share a picture card of the song that is playing</string>
+    <string name="now_playing_card_saved">Card saved to Pictures/Audici</string>
+    <string name="now_playing_card_save_failed">Could not save the card</string>
+    <string name="now_playing_card_failed">Could not create the card</string>
     <!-- Translators: Option or section label for location in the storage settings. -->
     <string name="song_cache_location">Song cache location</string>
     <!-- Translators: Option or section label for location internal in the storage settings. -->
@@ -1739,6 +1747,27 @@
     <string name="listen_together_end_session">End session</string>
     <!-- Translators: Imperative action label for leave in the AuDuo. -->
     <string name="listen_together_leave">Leave</string>
+    <string name="listen_together_queue_title">Shared queue</string>
+    <string name="listen_together_queue_empty">The queue is empty. Add a song for the two of you.</string>
+    <string name="listen_together_queue_add">Add song</string>
+    <string name="listen_together_queue_added_by">Added by %1$s</string>
+    <string name="listen_together_queue_more">+%1$d more songs</string>
+    <string name="listen_together_queue_search_hint">Search songs for the queue</string>
+    <string name="listen_together_duo_playlist_name">Duo Playlist</string>
+    <string name="listen_together_duo_playlist_desc">Songs listened to together in AuDuo, saved automatically</string>
+    <string name="listen_together_reactions_title">Send a reaction</string>
+    <string name="listen_together_reaction_heart">Heart reaction</string>
+    <string name="listen_together_reaction_star">Star reaction</string>
+    <string name="listen_together_reaction_music">Music reaction</string>
+    <string name="listen_together_reaction_headphones">Headphones reaction</string>
+    <string name="listen_together_favorite_partner">Favorite partner</string>
+    <string name="listen_together_last_partner">Last partner</string>
+    <string name="listen_together_quick_join">Quick join</string>
+    <string name="listen_together_create_and_invite">Create room and invite</string>
+    <string name="listen_together_make_favorite">Make %1$s your favorite partner</string>
+    <string name="listen_together_is_favorite">Favorite partner</string>
+    <string name="listen_together_remove_favorite">Remove favorite partner</string>
+    <string name="listen_together_favorite_room_code">Last room code: %1$s</string>
     <string name="listen_together_chat_title">Room chat</string>
     <string name="listen_together_chat_placeholder">Message the room…</string>
     <string name="listen_together_chat_send">Send</string>
@@ -3435,7 +3464,7 @@
     <!-- Translators: Label for auto approval suggestions in the AuDuo. -->
     <string name="listen_together_auto_approval_suggestions">Auto-approve song suggestions</string>
     <!-- Translators: Supporting text beneath the auto approval suggestions option in the AuDuo. -->
-    <string name="listen_together_auto_approval_suggestions_desc">Automatically approve and queue song suggestions from guests</string>
+    <string name="listen_together_auto_approval_suggestions_desc">Automatically approve and queue song suggestions from guests. In a two-person AuDuo room, your partner's songs always join the shared queue right away</string>
     <!-- Translators: Label for sync volume in the AuDuo. -->
     <string name="listen_together_sync_volume">Sync host volume</string>
     <!-- Translators: Supporting text beneath the sync volume option in the AuDuo. -->
@@ -3731,6 +3760,10 @@
     <string name="account_logout_message">You will be signed out of your YouTube Music account on this device. Downloaded and local content will remain available.</string>
     <!-- Translators: Imperative action label for sign in in the account menu. -->
     <string name="account_sign_in">Sign in</string>
+    <!-- Translators: Heading inviting the user to sign in, shown in the account menu when signed out. -->
+    <string name="account_sign_in_title">Sign in to Audici</string>
+    <!-- Translators: Short benefit line under the sign-in heading in the account menu when signed out. -->
+    <string name="account_sign_in_hint">Your library, playlists, and history stay in sync</string>
     <string name="account_keyring_required">Audici needs access to your system keyring to restore your account. Unlock the keyring. Audici will retry automatically.</string>
     <string name="account_linux_keyring_required">Audici needs a system keyring to restore your account. Install libsecret-tools or your distribution's package that provides secret-tool, and make sure your keyring is running and unlocked. Audici will retry automatically.</string>
     <!-- Translators: Error message about logout WebView in the account menu. -->
@@ -5604,6 +5637,20 @@
     <string name="karaoke_sync_hint">Aligns your partner voice with the lyrics by shifting music slightly. Turn off for normal chat.</string>
     <string name="karaoke_collapse">Collapse karaoke settings</string>
     <string name="karaoke_expand">Expand karaoke settings</string>
+    <string name="karaoke_pitch">Key</string>
+    <string name="karaoke_pitch_value">%1$s semitones</string>
+    <string name="karaoke_pitch_lower">Lower key</string>
+    <string name="karaoke_pitch_raise">Raise key</string>
+    <string name="karaoke_pitch_reset">Reset key</string>
+    <string name="karaoke_tempo">Tempo</string>
+    <string name="karaoke_tempo_value">%1$sx</string>
+    <string name="karaoke_tempo_slower">Slower tempo</string>
+    <string name="karaoke_tempo_faster">Faster tempo</string>
+    <string name="karaoke_tempo_reset">Reset tempo</string>
+    <string name="lyrics_indonesian_translation">Indonesian translation</string>
+    <string name="lyrics_indonesian_translation_description">Shows an Indonesian translation under foreign lyric lines. Free, no account or key needed.</string>
+    <string name="share_lyrics_card">Share lyrics card</string>
+    <string name="share_lyrics_card_description">Make a card from the current lyric line</string>
     <string name="listen_together_voice_mic_off">Mic off</string>
     <string name="listen_together_voice_unavailable">Voice chat is not available in this build yet.</string>
     <string name="listen_together_voice_mic_permission_denied">Microphone permission is needed to talk in the room.</string>

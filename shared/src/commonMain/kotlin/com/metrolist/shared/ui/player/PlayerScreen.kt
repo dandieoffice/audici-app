@@ -196,6 +196,8 @@ import com.metrolist.shared.generated.resources.repeat
 import com.metrolist.shared.generated.resources.seek_feedback_description
 import com.metrolist.shared.generated.resources.seek_feedback_seconds
 import com.metrolist.shared.generated.resources.share
+import com.metrolist.shared.generated.resources.share_lyrics_card
+import com.metrolist.shared.generated.resources.share_lyrics_card_description
 import com.metrolist.shared.generated.resources.sleep_timer
 import com.metrolist.shared.generated.resources.small_album_art
 import com.metrolist.shared.generated.resources.song
@@ -1300,11 +1302,17 @@ fun PlayerScreen(
                 )
             // Without the TV drag handle, the bottom controls with the moved actions fit the plain peek height.
             val usesCompactQueuePeek = playerActionsAtBottom && !isTv
+            // Di dalam room AuDuo pil mic (Bisukan) tampil di atas baris ikon
+            // bar bawah. Tanpa tambahan tinggi ini pil mic mendorong baris
+            // ikon keluar dari peek sheet, jadi tombol titik tiga menu
+            // pemutar hilang terpotong di bawah layar.
+            val inAuDuoRoom = platform.isInAuDuoRoom()
+            val auDuoMicPillHeight = if (inAuDuoRoom && !useLandscapeLayout) 48.dp else 0.dp
             val queuePeekHeight =
                 when {
                     useLandscapeLayout -> 0.dp
-                    usesCompactQueuePeek -> QueuePeekHeight + navigationBarBottomPadding
-                    else -> QueuePeekHeight + 16.dp + navigationBarBottomPadding
+                    usesCompactQueuePeek -> QueuePeekHeight + auDuoMicPillHeight + navigationBarBottomPadding
+                    else -> QueuePeekHeight + 16.dp + auDuoMicPillHeight + navigationBarBottomPadding
                 }
             val queueSheetState =
                 rememberBottomSheetState(
@@ -1362,6 +1370,9 @@ fun PlayerScreen(
             }
             // Karaoke selalu ada di menu titik tiga pemutar sebagai jalur tambahan
             // selain tombol karaoke di bar bawah, memakai state karaoke yang sama.
+            // Bagikan kartu lirik memakai dialog kartu yang sama dengan
+            // pilihan baris lirik, diisi baris yang sedang jalan.
+            val shareLyricsCard = platform.lyricsShareAction(viewModel)
             // Phone landscape has no room above the controls, so cast and the audio/video switch move into the player menu.
             val landscapeMenuActions =
                 buildList {
@@ -1381,6 +1392,38 @@ fun PlayerScreen(
                             // Menu tetap terbuka supaya centang dan warna hijau
                             // status aktif langsung kelihatan berubah.
                             onClick = { viewModel.toggleKaraoke() },
+                        ),
+                    )
+                    if (shareLyricsCard != null && uiState.lyrics.any { it.text.isNotBlank() }) {
+                        add(
+                            PlayerMenuAction(
+                                icon = MetrolistIcons.Default.Lyrics,
+                                title = stringResource(Res.string.share_lyrics_card),
+                                description = stringResource(Res.string.share_lyrics_card_description),
+                                onClick = {
+                                    showPlayerMenu = false
+                                    val positionMs = viewModel.currentPositionMs()
+                                    val lines = uiState.lyrics.filter { it.text.isNotBlank() }
+                                    val activeIndex =
+                                        lines.indexOfLast { it.time <= positionMs }.coerceAtLeast(0)
+                                    val cardText =
+                                        lines
+                                            .drop(activeIndex)
+                                            .take(3)
+                                            .joinToString("\n") { it.text.trim() }
+                                    if (cardText.isNotBlank()) shareLyricsCard(cardText)
+                                },
+                            ),
+                        )
+                    }
+                    add(
+                        PlayerMenuAction(
+                            icon = MetrolistIcons.AutoMirrored.Rounded.QueueMusic,
+                            title = stringResource(Res.string.queue),
+                            onClick = {
+                                showPlayerMenu = false
+                                openQueueSheet()
+                            },
                         ),
                     )
                     if (useLandscapeLayout && !isTv && !landscapeQueueVisible) {
@@ -3003,7 +3046,11 @@ fun PlayerScreen(
                                     Spacer(
                                         modifier =
                                             Modifier.height(
-                                                if (usesCompactQueuePeek) QueuePeekHeight else QueuePeekHeight + 32.dp,
+                                                if (usesCompactQueuePeek) {
+                                                    QueuePeekHeight + auDuoMicPillHeight
+                                                } else {
+                                                    QueuePeekHeight + 32.dp + auDuoMicPillHeight
+                                                },
                                             ),
                                     )
                                 }

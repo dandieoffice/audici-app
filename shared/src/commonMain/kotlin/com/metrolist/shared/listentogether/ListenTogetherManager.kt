@@ -37,6 +37,8 @@ import com.metrolist.shared.listentogether.network.RejectJoinPayload
 import com.metrolist.shared.listentogether.network.RejectSuggestionPayload
 import com.metrolist.shared.listentogether.network.RejectionReasons
 import com.metrolist.shared.listentogether.network.RoomCreatedPayload
+import com.metrolist.shared.listentogether.network.RoomReactionPayload
+import com.metrolist.shared.listentogether.network.RoomReactions
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.ServerCapabilities
 import com.metrolist.shared.listentogether.network.ServerClock
@@ -195,6 +197,9 @@ class ListenTogetherManager(
         const val PLAYER_OBSERVER_INTERVAL_MS = 800L
         const val MAX_CHAT_MESSAGES_KEPT = 100
         const val CHAT_CONFIRM_TIMEOUT_MS = 12_000L
+        const val MAX_REACTIONS_KEPT = 24
+        const val REACTION_LIFETIME_MS = 3_200L
+        const val REACTION_MIN_INTERVAL_MS = 250L
 
         // A cold resolve waits for a PO token and can exceed 10 s; a load failure still ends the wait early.
         const val READY_TIMEOUT_MS = 30_000L
@@ -322,6 +327,18 @@ class ListenTogetherManager(
     val submittedSuggestions: StateFlow<Map<String, TrackInfo>> = _submittedSuggestions.asStateFlow()
     private val _chatMessages = MutableStateFlow<List<ListenTogetherChatMessage>>(emptyList())
     val chatMessages: StateFlow<List<ListenTogetherChatMessage>> = _chatMessages.asStateFlow()
+    private val _reactions = MutableStateFlow<List<AuDuoReaction>>(emptyList())
+
+    /** Floating room reactions, newest last; each prunes itself after its animation. */
+    val reactions: StateFlow<List<AuDuoReaction>> = _reactions.asStateFlow()
+    private val _favoritePartner = MutableStateFlow(readStoredPartner(favorite = true))
+
+    /** Partner the user pinned as favorite, if any. */
+    val favoritePartner: StateFlow<AuDuoPartner?> = _favoritePartner.asStateFlow()
+    private val _lastPartner = MutableStateFlow(readStoredPartner(favorite = false))
+
+    /** Most recent partner seen in a room, remembered automatically. */
+    val lastPartner: StateFlow<AuDuoPartner?> = _lastPartner.asStateFlow()
     private val _pendingJoinRequests = MutableStateFlow<List<ListenTogetherJoinRequest>>(emptyList())
     val pendingJoinRequests: StateFlow<List<ListenTogetherJoinRequest>> = _pendingJoinRequests.asStateFlow()
     private val autoApprovingSuggestions = mutableMapOf<String, ListenTogetherSuggestion>()
@@ -343,6 +360,10 @@ class ListenTogetherManager(
     val peerVoiceMic: StateFlow<Map<String, Boolean>> = _peerVoiceMic.asStateFlow()
     private val _voiceSignalingAvailable = MutableStateFlow(false)
     val voiceSignalingAvailable: StateFlow<Boolean> = _voiceSignalingAvailable.asStateFlow()
+    private val _roomReactionsAvailable = MutableStateFlow(false)
+
+    /** True only when the connected relay advertised floating room reactions. */
+    val roomReactionsAvailable: StateFlow<Boolean> = _roomReactionsAvailable.asStateFlow()
 
     /** Keadaan panggilan suara gaya call; IDLE bila tidak ada mesin suara. */
     val voiceCallState: StateFlow<AuDuoVoiceCallState> =
@@ -460,6 +481,14 @@ class ListenTogetherManager(
     private val suggestionRequests = mutableMapOf<Long, String>()
     private val suggestionDecisionRequests = mutableMapOf<Long, String>()
     private val outgoingSuggestions = mutableMapOf<String, PendingSuggestion>()
+
+    // Who added each queued track, by track ID. The host republishes its
+    // local queue as plain SongItems, which carry no attribution, so every
+    // suggestedBy seen on the wire is remembered here and stamped back onto
+    // the queue the host publishes; without this the partner's name vanished
+    // from the shared queue one publish after their song was approved.
+    private val queueSuggestedBy = mutableMapOf<String, String>()
+    private var lastReactionSentAtMs = 0L
     private val suggestionSendMutex = Mutex()
     private var hostSequence = 0L
 
@@ -497,6 +526,7 @@ class ListenTogetherManager(
         startHostObserver()
         startGuestRecoveryObserver()
         startDuoPlayRecorder()
+        startPartnerMemory()
         scope.launch {
             delay(500.milliseconds)
             if (hasPersistedSession && !sessionReconnectSuppressed) {
@@ -586,6 +616,8 @@ class ListenTogetherManager(
                     serverFeatures = serverCapabilities.features.toSet()
                     _voiceSignalingAvailable.value =
                         ProtocolFeatures.VOICE_SIGNALING in serverFeatures
+                    _roomReactionsAvailable.value =
+                        ProtocolFeatures.ROOM_REACTIONS in serverFeatures
                     socket = session
                     reconnectJob?.cancel()
                     reconnectJob = null
@@ -912,10 +944,198 @@ class ListenTogetherManager(
 
     fun suggestTrack(track: TrackInfo) {
         if (_role.value != ListenTogetherRoomRole.GUEST || !_isInRoom.value) return
+        rememberSuggestedBy(track.id, _username.value)
         // The server deduplicates pending suggestions and returns the existing ID, so a decision lost
         // in transit never blocks suggesting the track again.
         synchronized(participationLock) { outgoingSuggestions.getOrPut(track.id) { PendingSuggestion(track) } }
         sendPendingSuggestions()
+    }
+
+    /**
+     * Adds a track to the shared room queue from either side of the room.
+     * The host appends to its own queue, which the host observer publishes
+     * to the room; a guest suggests the track, which a duo room approves
+     * immediately (see handleSuggestion). Either way the track carries the
+     * adder's name so both sides can see who added it. Returns false when
+     * not in a room.
+     */
+    fun addTrackToRoomQueue(song: SongItem): Boolean {
+        if (!_isInRoom.value) return false
+        return when (_role.value) {
+            ListenTogetherRoomRole.HOST -> {
+                rememberSuggestedBy(song.id, _username.value)
+                scope.launch { playback.addToQueueFromRemote(song) }
+                true
+            }
+
+            ListenTogetherRoomRole.GUEST -> {
+                suggestTrack(song)
+                true
+            }
+
+            ListenTogetherRoomRole.NONE -> false
+        }
+    }
+
+    /**
+     * Sends one floating room reaction. The icon shows locally right away as
+     * unconfirmed; it only counts as delivered when the relay echoes it
+     * back, and an old relay that rejects the message removes it again.
+     * Returns false when not in a room, the kind is unknown, or reactions
+     * are being sent faster than [REACTION_MIN_INTERVAL_MS].
+     */
+    fun sendReaction(kind: String): Boolean {
+        if (!_isInRoom.value || !_roomAuthenticated.value || kind !in RoomReactions.all) return false
+        val now = wallClockMs()
+        if (now - lastReactionSentAtMs < REACTION_MIN_INTERVAL_MS) return false
+        lastReactionSentAtMs = now
+        val reactionId = "$now-${Random.nextLong().toString(radix = 16)}"
+        addReaction(
+            AuDuoReaction(
+                reactionId = reactionId,
+                fromUserId = _userId.value.orEmpty(),
+                fromUsername = _username.value,
+                kind = kind,
+                sentAtMs = now,
+                confirmed = false,
+            ),
+        )
+        launchSend(MessageTypes.ROOM_REACTION, RoomReactionPayload(reactionId = reactionId, kind = kind))
+        return true
+    }
+
+    private fun addReaction(reaction: AuDuoReaction) {
+        _reactions.update { current -> (current + reaction).takeLast(MAX_REACTIONS_KEPT) }
+        scope.launch {
+            delay(REACTION_LIFETIME_MS.milliseconds)
+            _reactions.update { current -> current.filterNot { it.reactionId == reaction.reactionId } }
+        }
+    }
+
+    private fun handleRoomReaction(payload: RoomReactionPayload) {
+        if (!_isInRoom.value || payload.kind !in RoomReactions.all) return
+        val existing = _reactions.value.firstOrNull { it.reactionId == payload.reactionId }
+        if (existing != null) {
+            // Relay echo of our own reaction: the delivery confirmation.
+            if (!existing.confirmed) {
+                _reactions.update { current ->
+                    current.map { reaction ->
+                        if (reaction.reactionId == payload.reactionId) {
+                            reaction.copy(
+                                fromUserId = payload.fromUserId.ifBlank { reaction.fromUserId },
+                                fromUsername = payload.fromUsername.ifBlank { reaction.fromUsername },
+                                sentAtMs = payload.sentAtMs.takeIf { it > 0 } ?: reaction.sentAtMs,
+                                confirmed = true,
+                            )
+                        } else {
+                            reaction
+                        }
+                    }
+                }
+            }
+            return
+        }
+        if (payload.fromUserId.isBlank() || payload.fromUserId == _userId.value) return
+        addReaction(
+            AuDuoReaction(
+                reactionId = payload.reactionId.ifBlank { "${payload.sentAtMs}-${payload.fromUserId}" },
+                fromUserId = payload.fromUserId,
+                fromUsername = payload.fromUsername,
+                kind = payload.kind,
+                sentAtMs = payload.sentAtMs,
+            ),
+        )
+    }
+
+    /** Pins [username] as the favorite partner with the room code last shared with them. */
+    fun setFavoritePartner(
+        username: String,
+        roomCode: String,
+    ) {
+        val partner = AuDuoPartner(username.trim(), sanitizeRoomCode(roomCode))
+        if (partner.username.isBlank() || partner.roomCode.isBlank()) return
+        _favoritePartner.value = partner
+        Settings.shared.listenTogetherFavoritePartnerName = partner.username
+        Settings.shared.listenTogetherFavoritePartnerRoomCode = partner.roomCode
+    }
+
+    fun clearFavoritePartner() {
+        _favoritePartner.value = null
+        Settings.shared.listenTogetherFavoritePartnerName = ""
+        Settings.shared.listenTogetherFavoritePartnerRoomCode = ""
+    }
+
+    /** One-tap rejoin of the room last shared with [partner], without typing the code. */
+    fun quickJoinPartner(partner: AuDuoPartner): Boolean = joinRoom(partner.roomCode)
+
+    private fun readStoredPartner(favorite: Boolean): AuDuoPartner? {
+        val username =
+            if (favorite) {
+                Settings.shared.listenTogetherFavoritePartnerName
+            } else {
+                Settings.shared.listenTogetherLastPartnerName
+            }.trim()
+        val roomCode =
+            sanitizeRoomCode(
+                if (favorite) {
+                    Settings.shared.listenTogetherFavoritePartnerRoomCode
+                } else {
+                    Settings.shared.listenTogetherLastPartnerRoomCode
+                },
+            )
+        return AuDuoPartner(username, roomCode).takeIf { it.username.isNotBlank() && it.roomCode.isNotBlank() }
+    }
+
+    /**
+     * Remembers the most recent room partner automatically, so the favorite
+     * card can offer one-tap rejoin even before the user pins anyone. The
+     * favorite's room code follows the same partner into newer rooms.
+     */
+    private fun startPartnerMemory() {
+        scope.launch {
+            combine(_roomState, _userId) { state, selfUserId -> state to selfUserId }
+                .collect { (state, selfUserId) ->
+                    if (state == null || selfUserId == null) return@collect
+                    val partner =
+                        state.users.firstOrNull { it.userId != selfUserId && it.username.isNotBlank() }
+                            ?: return@collect
+                    val remembered = AuDuoPartner(partner.username.trim(), sanitizeRoomCode(state.roomCode))
+                    if (remembered.roomCode.isBlank()) return@collect
+                    if (_lastPartner.value != remembered) {
+                        _lastPartner.value = remembered
+                        Settings.shared.listenTogetherLastPartnerName = remembered.username
+                        Settings.shared.listenTogetherLastPartnerRoomCode = remembered.roomCode
+                    }
+                    val favorite = _favoritePartner.value
+                    if (favorite != null && favorite.username == remembered.username &&
+                        favorite.roomCode != remembered.roomCode
+                    ) {
+                        setFavoritePartner(remembered.username, remembered.roomCode)
+                    }
+                }
+        }
+    }
+
+    private fun rememberSuggestedBy(
+        trackId: String,
+        username: String?,
+    ) {
+        val name = username?.trim().orEmpty()
+        if (trackId.isBlank() || name.isBlank()) return
+        synchronized(participationLock) {
+            if (queueSuggestedBy[trackId] != name) {
+                queueSuggestedBy[trackId] = name
+                // The cached upcoming queue was built without this name.
+                upcomingQueueInput = null
+            }
+        }
+    }
+
+    private fun rememberQueueAttribution(
+        queue: List<TrackInfo>,
+        fallbackUsername: String? = null,
+    ) {
+        queue.forEach { track -> rememberSuggestedBy(track.id, track.suggestedBy ?: fallbackUsername) }
     }
 
     /**
@@ -1133,6 +1353,7 @@ class ListenTogetherManager(
             cleanupRoom(clearSession = true)
             serverFeatures = emptySet()
             _voiceSignalingAvailable.value = false
+            _roomReactionsAvailable.value = false
             requestTypes.clear()
             outstandingPings.clear()
             restartDelayMs = null
@@ -1917,6 +2138,10 @@ class ListenTogetherManager(
                 handleChatMessage(payload as? ChatMessagePayload ?: return)
             }
 
+            MessageTypes.ROOM_REACTION -> {
+                handleRoomReaction(payload as? RoomReactionPayload ?: return)
+            }
+
             MessageTypes.ROOM_CREATED -> {
                 handleRoomCreated(payload as? RoomCreatedPayload ?: return)
             }
@@ -1988,6 +2213,7 @@ class ListenTogetherManager(
 
             MessageTypes.SUGGESTION_APPROVED -> {
                 if (payload is SuggestionApprovedPayload) {
+                    rememberSuggestedBy(payload.trackInfo.id, payload.trackInfo.suggestedBy)
                     val autoApproved = synchronized(participationLock) { autoApprovingSuggestions.remove(payload.suggestionId) }
                     if (autoApproved != null && _role.value == ListenTogetherRoomRole.HOST && _isInRoom.value) {
                         _events.emit(ListenTogetherEvent.SuggestionAutoApproved(autoApproved))
@@ -2031,6 +2257,15 @@ class ListenTogetherManager(
                         emitNotice(ListenTogetherText.SUGGESTION_SUBMITTED)
                         return
                     }
+                }
+                if (requestType == MessageTypes.ROOM_REACTION) {
+                    // Relay lama belum kenal room_reaction: buang reaksi lokal
+                    // yang belum terkonfirmasi, room tetap jalan.
+                    log(ListenTogetherLogLevel.WARNING, "Room reaction rejected: ${error.code}")
+                    _reactions.update { current ->
+                        current.filterNot { !it.confirmed && it.fromUserId == _userId.value }
+                    }
+                    return
                 }
                 if (requestType == MessageTypes.CHAT_MESSAGE) {
                     // Chat ditolak server (relay lama belum kenal chat_message, pesan
@@ -2153,6 +2388,7 @@ class ListenTogetherManager(
             MessageTypes.SERVER_CAPABILITIES -> {
                 val capabilities = payload as? ServerCapabilities ?: return
                 _voiceSignalingAvailable.value = ProtocolFeatures.VOICE_SIGNALING in capabilities.features
+                _roomReactionsAvailable.value = ProtocolFeatures.ROOM_REACTIONS in capabilities.features
                 if (capabilities.supportsProtobuf) {
                     codec.compressionEnabled = capabilities.supportsCompression
                 } else {
@@ -2232,6 +2468,8 @@ class ListenTogetherManager(
         resetHostObservation()
         revisionFilter.reset()
         _chatMessages.value = emptyList()
+        rememberQueueAttribution(currentUpcomingTrackInfo(), fallbackUsername = _username.value)
+        playback.currentSong.value?.let { rememberSuggestedBy(it.id, _username.value) }
         _roomState.value =
             RoomState(
                 roomCode = payload.roomCode,
@@ -2276,6 +2514,17 @@ class ListenTogetherManager(
         _roomAuthenticated.value = true
         revisionFilter.reset(payload.state.revision)
         _chatMessages.value = emptyList()
+        rememberQueueAttribution(
+            payload.state.queue,
+            fallbackUsername = payload.state.users.firstOrNull { it.userId == payload.state.hostId }?.username,
+        )
+        payload.state.currentTrack?.let { track ->
+            rememberSuggestedBy(
+                track.id,
+                track.suggestedBy
+                    ?: payload.state.users.firstOrNull { it.userId == payload.state.hostId }?.username,
+            )
+        }
         _roomState.value = payload.state
         persistSession(isHost = false)
         markRoomActive()
@@ -2324,6 +2573,8 @@ class ListenTogetherManager(
     }
 
     private suspend fun handlePlaybackAction(payload: PlaybackActionPayload) {
+        rememberQueueAttribution(payload.queue.orEmpty())
+        payload.trackInfo?.let { rememberSuggestedBy(it.id, it.suggestedBy) }
         if (hasOlderRevisionTimestamp(payload.revision, payload.serverTime)) return
         if (!revisionFilter.accept(payload.revision)) {
             log(ListenTogetherLogLevel.DEBUG, "Stale playback revision ignored")
@@ -2453,6 +2704,8 @@ class ListenTogetherManager(
     }
 
     private suspend fun handleSyncState(payload: SyncStatePayload) {
+        rememberQueueAttribution(payload.queue.orEmpty())
+        payload.currentTrack?.let { rememberSuggestedBy(it.id, it.suggestedBy) }
         if (hasOlderRevisionTimestamp(payload.revision, payload.lastUpdate)) return
         if (!revisionFilter.accept(payload.revision)) return
         _roomState.value =
@@ -2554,6 +2807,11 @@ class ListenTogetherManager(
             authenticatedConnectionGeneration = connectionGeneration
             _roomAuthenticated.value = true
             revisionFilter.reset(payload.state.revision)
+            rememberQueueAttribution(
+                payload.state.queue,
+                fallbackUsername = payload.state.users.firstOrNull { it.userId == payload.state.hostId }?.username,
+            )
+            payload.state.currentTrack?.let { track -> rememberSuggestedBy(track.id, track.suggestedBy) }
             _roomState.value = payload.state
             persistSession(payload.isHost)
             markRoomActive()
@@ -2641,6 +2899,7 @@ class ListenTogetherManager(
 
     private fun handleSuggestion(payload: SuggestionReceivedPayload) {
         if (_role.value != ListenTogetherRoomRole.HOST) return
+        rememberSuggestedBy(payload.trackInfo.id, payload.trackInfo.suggestedBy ?: payload.fromUsername)
         val suggestion =
             ListenTogetherSuggestion(
                 payload.suggestionId,
@@ -2649,7 +2908,11 @@ class ListenTogetherManager(
                 payload.trackInfo,
             )
         _pendingSuggestions.value = _pendingSuggestions.value.filterNot { it.id == payload.suggestionId } + suggestion
-        if (_autoApproveSongSuggestions.value) {
+        // Antrean bareng AuDuo: di room berdua, lagu partner langsung masuk
+        // antrean tanpa menunggu persetujuan host. Room yang lebih ramai
+        // tetap memakai pengaturan persetujuan otomatis host.
+        val duoRoom = (_roomState.value?.users?.size ?: 0) <= 2
+        if (_autoApproveSongSuggestions.value || duoRoom) {
             synchronized(participationLock) { autoApprovingSuggestions[payload.suggestionId] = suggestion }
             sendSuggestionApproval(payload.suggestionId)
         }
@@ -3138,6 +3401,8 @@ class ListenTogetherManager(
         _pendingSuggestions.value = emptyList()
         _submittedSuggestions.value = emptyMap()
         _chatMessages.value = emptyList()
+        _reactions.value = emptyList()
+        synchronized(participationLock) { queueSuggestedBy.clear() }
         synchronized(participationLock) {
             outgoingSuggestions.clear()
             suggestionRequests.clear()
@@ -3414,6 +3679,7 @@ class ListenTogetherManager(
             album = album?.name,
             duration = (duration ?: 0L) * 1_000L,
             thumbnail = thumbnail,
+            suggestedBy = synchronized(participationLock) { queueSuggestedBy[id] },
         )
 
     private fun TrackInfo.toSongItem(): SongItem = trackInfoToSongItem(omitNonPositiveDuration = true)

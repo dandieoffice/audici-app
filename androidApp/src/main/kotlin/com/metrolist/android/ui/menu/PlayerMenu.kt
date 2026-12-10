@@ -64,6 +64,7 @@ import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.playback.launchSystemEqualizer
 import com.metrolist.android.ui.component.rememberMetroEqProfilePicker
 import com.metrolist.android.ui.download.rememberDownloadPermissionGate
+import com.metrolist.android.ui.player.NowPlayingCardDialog
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_download
@@ -79,6 +80,8 @@ import com.metrolist.shared.generated.resources.music_video_quality_resolution
 import com.metrolist.shared.generated.resources.music_video_resolution
 import com.metrolist.shared.generated.resources.music_video_resolution_current
 import com.metrolist.shared.generated.resources.music_video_resolution_desc
+import com.metrolist.shared.generated.resources.now_playing_card
+import com.metrolist.shared.generated.resources.now_playing_card_desc
 import com.metrolist.shared.generated.resources.percent_symbol
 import com.metrolist.shared.generated.resources.playback_speed
 import com.metrolist.shared.generated.resources.queued_song
@@ -195,6 +198,16 @@ fun PlayerMenu(
     var showEqualizer by remember { mutableStateOf(false) }
     val playerSession = LocalPlayerSession.current
     var showSleepTimer by remember { mutableStateOf(false) }
+    var showNowPlayingCard by remember { mutableStateOf(false) }
+    if (showNowPlayingCard && currentSong != null) {
+        NowPlayingCardDialog(
+            songId = currentSong.id,
+            title = songTitle,
+            artist = artistName,
+            artworkUrl = thumbnail,
+            onDismiss = { showNowPlayingCard = false },
+        )
+    }
     if (playerSession != null) {
         PopupVisibility(visible = showSleepTimer) {
             val timerState by playerSession.sleepTimerState.collectAsState()
@@ -558,22 +571,32 @@ fun PlayerMenu(
                                 )
                             }
 
-                            if (Settings.shared.listenTogetherEnabled) {
-                                item {
-                                    PlayerMenuActionGroup(
-                                        actions =
-                                            listOf(
+                            item {
+                                PlayerMenuActionGroup(
+                                    actions =
+                                        buildList {
+                                            if (Settings.shared.listenTogetherEnabled) {
+                                                add(
+                                                    PlayerMenuAction(
+                                                        icon = MetrolistIcons.Default.Groups,
+                                                        title = stringResource(Res.string.listen_together),
+                                                        onClick = {
+                                                            onDismiss()
+                                                            onNavigateToListenTogether()
+                                                        },
+                                                    ),
+                                                )
+                                            }
+                                            add(
                                                 PlayerMenuAction(
-                                                    icon = MetrolistIcons.Default.Groups,
-                                                    title = stringResource(Res.string.listen_together),
-                                                    onClick = {
-                                                        onDismiss()
-                                                        onNavigateToListenTogether()
-                                                    },
+                                                    icon = MetrolistIcons.Outlined.Image,
+                                                    title = stringResource(Res.string.now_playing_card),
+                                                    description = stringResource(Res.string.now_playing_card_desc),
+                                                    onClick = { showNowPlayingCard = true },
                                                 ),
-                                            ),
-                                    )
-                                }
+                                            )
+                                        },
+                                )
                             }
 
                             item {

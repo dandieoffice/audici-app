@@ -17,6 +17,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import android.net.Uri
 import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
@@ -293,6 +294,21 @@ internal fun openAppPendingIntent(
         context,
         requestCode,
         Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+/** Tombol AuDuo di widget: langsung membuka halaman AuDuo/room lewat deep link yang sudah ada. */
+internal fun openAuDuoPendingIntent(
+    context: Context,
+    requestCode: Int,
+): PendingIntent =
+    PendingIntent.getActivity(
+        context,
+        requestCode,
+        Intent(Intent.ACTION_VIEW, Uri.parse("audici://auduo")).apply {
+            setPackage(context.packageName)
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 

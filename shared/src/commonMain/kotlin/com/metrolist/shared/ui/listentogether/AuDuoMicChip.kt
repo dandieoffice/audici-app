@@ -2,6 +2,8 @@ package com.metrolist.shared.ui.listentogether
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -58,43 +60,56 @@ fun AuDuoMicChip(
                 else -> Res.string.listen_together_voice_unmute
             },
         )
-    FilterChip(
-        selected = micEnabled,
-        onClick = onToggleMic,
-        modifier = modifier,
-        shape = CircleShape,
-        colors =
-            FilterChipDefaults.filterChipColors(
-                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ),
-        label = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(9.dp)
-                            .clip(CircleShape)
-                            .background(
-                                when {
-                                    partnerSpeaking -> Color(0xFF2ECC71)
-                                    callState == AuDuoVoiceCallState.CONNECTED -> Color(0xFF2ECC71)
-                                    callState == AuDuoVoiceCallState.CONNECTING -> Color(0xFFF5C542)
-                                    callState == AuDuoVoiceCallState.FAILED -> MaterialTheme.colorScheme.error
-                                    else -> MaterialTheme.colorScheme.outline
-                                },
-                            ),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(label, modifier = Modifier.padding(vertical = 2.dp))
-            }
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = MetrolistIcons.Rounded.Mic,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
+    // Chip mic, tombol reaksi, dan reaksi melayang satu paket: tampil sama
+    // di pemutar, kartu karaoke, dan halaman Ruangan.
+    Box(modifier = modifier) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = micEnabled,
+                onClick = onToggleMic,
+                shape = CircleShape,
+                colors =
+                    FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
+                label = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
+                                            partnerSpeaking -> Color(0xFF2ECC71)
+                                            callState == AuDuoVoiceCallState.CONNECTED -> Color(0xFF2ECC71)
+                                            callState == AuDuoVoiceCallState.CONNECTING -> Color(0xFFF5C542)
+                                            callState == AuDuoVoiceCallState.FAILED -> MaterialTheme.colorScheme.error
+                                            else -> MaterialTheme.colorScheme.outline
+                                        },
+                                    ),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(label, modifier = Modifier.padding(vertical = 2.dp))
+                    }
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MetrolistIcons.Rounded.Mic,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
             )
-        },
-    )
+            AuDuoReactionBar(manager = manager)
+        }
+        AuDuoFloatingReactions(
+            manager = manager,
+            modifier = Modifier.matchParentSize(),
+        )
+    }
 }

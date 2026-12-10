@@ -11,7 +11,9 @@ const val MIN_DUO_PLAY_MS = 30_000L
  * every [RoomState] it sees; listening time only accumulates while the room
  * is playing, so pauses and time between sparse guest updates are not
  * counted. A track is reported once, when it ends, the room is left, or
- * another track or room takes over.
+ * another track or room takes over. Only tracks heard with at least one
+ * partner present count: a host alone in the room is solo listening, not
+ * Duo, and partners who join mid-track are remembered for that track.
  */
 class DuoPlayTracker {
     private var currentTrackId: String? = null
@@ -42,17 +44,14 @@ class DuoPlayTracker {
                 currentAlbum = track.album
                 currentThumbnailUrl = track.thumbnail
                 currentDurationMs = track.duration
-                currentPartners =
-                    state.users
-                        .map { it.username.trim() }
-                        .filter { it.isNotBlank() && it != ownUsername.trim() }
-                        .distinct()
+                currentPartners = partnerNames(state, ownUsername)
                 startedAtMs = nowMs
                 accumulatedMs = 0L
                 lastSeenMs = nowMs.takeIf { state.isPlaying }
             }
             return finished
         }
+        currentPartners = (currentPartners + partnerNames(state, ownUsername)).distinct()
         if (state.isPlaying) {
             lastSeenMs?.let { accumulatedMs += (nowMs - it).coerceAtLeast(0L) }
             lastSeenMs = nowMs
@@ -62,12 +61,21 @@ class DuoPlayTracker {
         return null
     }
 
+    private fun partnerNames(
+        state: RoomState,
+        ownUsername: String,
+    ): List<String> =
+        state.users
+            .map { it.username.trim() }
+            .filter { it.isNotBlank() && it != ownUsername.trim() }
+            .distinct()
+
     private fun finish(): DuoPlayRecord? {
         val trackId = currentTrackId ?: return null
         val playTimeMs =
             if (currentDurationMs > 0) minOf(accumulatedMs, currentDurationMs) else accumulatedMs
         val record =
-            if (accumulatedMs >= MIN_DUO_PLAY_MS) {
+            if (accumulatedMs >= MIN_DUO_PLAY_MS && currentPartners.isNotEmpty()) {
                 DuoPlayRecord(
                     songId = trackId,
                     title = currentTitle,

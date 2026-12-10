@@ -72,6 +72,8 @@ import com.metrolist.shared.generated.resources.account_logout_confirm
 import com.metrolist.shared.generated.resources.account_logout_message
 import com.metrolist.shared.generated.resources.account_menu_title
 import com.metrolist.shared.generated.resources.account_sign_in
+import com.metrolist.shared.generated.resources.account_sign_in_hint
+import com.metrolist.shared.generated.resources.account_sign_in_title
 import com.metrolist.shared.generated.resources.audici_stands_with_palestine
 import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.recap
@@ -84,7 +86,6 @@ import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.generated.resources.switch_youtube_channel
 import com.metrolist.shared.ui.components.AlertDialog
-import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.utils.rememberCopyAppDiagnostics
@@ -527,9 +528,15 @@ private fun AccountMenuHero(
         if (isSignedIn) {
             accountName?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.account_user_icon)
         } else {
-            stringResource(Res.string.account_sign_in)
+            stringResource(Res.string.account_sign_in_title)
         }
-    val subtitle = accountSubtitle?.takeIf { isSignedIn && it.isNotBlank() }
+    // Belum masuk: ajakan masuk yang jelas manfaatnya, bukan sekadar label.
+    val subtitle =
+        if (isSignedIn) {
+            accountSubtitle?.takeIf { it.isNotBlank() }
+        } else {
+            stringResource(Res.string.account_sign_in_hint)
+        }
     val avatarAction = stringResource(if (isSignedIn) Res.string.switch_youtube_channel else Res.string.account_sign_in)
     val avatarDescription = stringResource(Res.string.account_user_icon)
 
@@ -561,21 +568,12 @@ private fun AccountMenuHero(
                     },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.fillMaxSize().clip(avatarShape).background(colorScheme.primary))
-            if (isSignedIn && !accountImageUrl.isNullOrBlank()) {
-                AsyncImage(
-                    url = accountImageUrl,
-                    modifier = Modifier.size(46.dp).clip(avatarShape),
-                    shape = avatarShape,
-                )
-            } else {
-                Icon(
-                    AudiciIcons.Profile,
-                    contentDescription = null,
-                    tint = colorScheme.onPrimary,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
+            // Foto akun bila sudah masuk; selain itu monogram ADS, sama
+            // seperti avatar header Beranda.
+            AudiciAvatar(
+                imageUrl = accountImageUrl.takeIf { isSignedIn },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -592,10 +590,14 @@ private fun AccountMenuHero(
                     it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    // Ajakan masuk boleh dua baris supaya utuh; handle akun tetap satu baris.
+                    maxLines = if (isSignedIn) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        if (!isSignedIn) {
+            AccountMenuChevron()
         }
         if (isSignedIn) {
             IconButton(

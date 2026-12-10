@@ -119,6 +119,13 @@ class AndroidPlayerPlatform(
     }
 
     @Composable
+    override fun isInAuDuoRoom(): Boolean {
+        val manager = listenTogetherManager ?: return false
+        val isInRoom by manager.isInRoom.collectAsState()
+        return isInRoom
+    }
+
+    @Composable
     override fun AuDuoVoiceMicControl(modifier: Modifier) {
         val manager = listenTogetherManager ?: return
         val isInRoom by manager.isInRoom.collectAsState()

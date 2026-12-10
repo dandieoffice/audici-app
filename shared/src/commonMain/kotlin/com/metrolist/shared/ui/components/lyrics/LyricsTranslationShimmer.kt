@@ -29,7 +29,9 @@ internal fun rememberTranslationShimmer(enabled: Boolean): State<Float>? {
     val motionScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     val reducedMotion = rememberReducedMotion()
     val visible by rememberLyricsAnimationVisibility().collectAsState(false)
-    if (!enabled || !visible || !Settings.shared.lyricsAiTranslationEnabled || motionScale <= 0f || reducedMotion ||
+    if (!enabled || !visible ||
+        !(Settings.shared.lyricsAiTranslationEnabled || Settings.shared.lyricsIndonesianTranslation) ||
+        motionScale <= 0f || reducedMotion ||
         LyricsAnimationStyle.fromString(Settings.shared.lyricsAnimationStyle) == LyricsAnimationStyle.NONE
     ) {
         return null

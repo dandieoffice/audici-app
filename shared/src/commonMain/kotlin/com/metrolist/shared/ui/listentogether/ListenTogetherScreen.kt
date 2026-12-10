@@ -211,6 +211,7 @@ import com.metrolist.shared.generated.resources.listen_together_now_playing
 import com.metrolist.shared.generated.resources.listen_together_participants
 import com.metrolist.shared.generated.resources.listen_together_pending_suggestions
 import com.metrolist.shared.generated.resources.listen_together_pending_users
+import com.metrolist.shared.generated.resources.listen_together_queue_added_by
 import com.metrolist.shared.generated.resources.listen_together_queue_too_large
 import com.metrolist.shared.generated.resources.listen_together_reconnect_hint
 import com.metrolist.shared.generated.resources.listen_together_reconnect
@@ -282,6 +283,7 @@ import com.metrolist.shared.generated.resources.scrobble_connecting
 import com.metrolist.shared.generated.resources.listen_together_connection_failed
 import com.metrolist.shared.generated.resources.server_logs
 import com.metrolist.shared.generated.resources.server_logs_desc
+import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.settings_listen_together_overview
 import com.metrolist.shared.generated.resources.settings_room_address_summary
@@ -293,6 +295,7 @@ import com.metrolist.shared.generated.resources.unblock
 import com.metrolist.shared.generated.resources.username
 import com.metrolist.shared.generated.resources.username_to_block
 import com.metrolist.shared.listentogether.ListenTogetherChatMessage
+import com.metrolist.shared.listentogether.AuDuoPartner
 import com.metrolist.shared.listentogether.AuDuoVoiceCallState
 import com.metrolist.shared.listentogether.ListenTogetherChatStatus
 import com.metrolist.shared.listentogether.ListenTogetherConnectionState
@@ -388,8 +391,20 @@ fun ListenTogetherScreen(
     var invitationHandled by remember(manager, initialRoomCode) { mutableStateOf(false) }
     var usernameError by remember { mutableStateOf<String?>(null) }
     var roomCodeError by remember { mutableStateOf<String?>(null) }
+    var inviteCopyPending by remember(manager) { mutableStateOf(false) }
     val usernameRequired = stringResource(Res.string.listen_together_username_required)
     val invalidRoomCode = stringResource(Res.string.invalid_room_code)
+    val copyLinkLabel = stringResource(Res.string.listen_together_copy_link)
+
+    // Buat room dan undang partner favorit: begitu room jadi, tautan undang
+    // langsung disalin supaya tinggal ditempel ke chat partner.
+    LaunchedEffect(isInRoom, roomState?.roomCode, inviteCopyPending) {
+        val code = roomState?.roomCode
+        if (inviteCopyPending && isInRoom && code != null) {
+            inviteCopyPending = false
+            onCopyText(copyLinkLabel, manager.roomLink() ?: ShareUrls.party(code, false))
+        }
+    }
 
     ListenTogetherEvents(manager, onEventMessage)
 
@@ -409,6 +424,7 @@ fun ListenTogetherScreen(
         )
     } else {
         ListenTogetherCreateJoinScreen(
+            manager = manager,
             username = username,
             roomCode = roomCode,
             initialJoinMode = !initialRoomCode.isNullOrBlank(),
@@ -443,6 +459,20 @@ fun ListenTogetherScreen(
                     manager.joinRoom(roomCode)
                 } else {
                     roomCodeError = invalidRoomCode
+                }
+            },
+            onQuickJoinPartner = { partner ->
+                if (username.isBlank()) {
+                    usernameError = usernameRequired
+                } else {
+                    manager.quickJoinPartner(partner)
+                }
+            },
+            onCreateAndInvitePartner = {
+                if (username.isBlank()) {
+                    usernameError = usernameRequired
+                } else if (manager.createRoom()) {
+                    inviteCopyPending = true
                 }
             },
             onNavigateBack = onNavigateBack,
@@ -988,6 +1018,7 @@ fun ListenTogetherLogsScreen(
 
 @Composable
 private fun ListenTogetherCreateJoinScreen(
+    manager: ListenTogetherManager,
     username: String,
     roomCode: String,
     initialJoinMode: Boolean,
@@ -1004,6 +1035,8 @@ private fun ListenTogetherCreateJoinScreen(
     onRoomCodeChange: (String) -> Unit,
     onCreateRoom: () -> Unit,
     onJoinRoom: () -> Unit,
+    onQuickJoinPartner: (AuDuoPartner) -> Unit,
+    onCreateAndInvitePartner: () -> Unit,
     onNavigateBack: (() -> Unit)?,
     onNavigateToSettings: () -> Unit,
     bottomInset: Dp,
@@ -1076,6 +1109,14 @@ private fun ListenTogetherCreateJoinScreen(
                 }
             }
             val formItems: LazyListScope.() -> Unit = {
+                item {
+                    AuDuoFavoritePartnerCard(
+                        manager = manager,
+                        enabled = enabled,
+                        onQuickJoin = onQuickJoinPartner,
+                        onCreateAndInvite = onCreateAndInvitePartner,
+                    )
+                }
                 if (joinMode) {
                     item {
                         TabHeading(
@@ -1776,6 +1817,38 @@ private fun ListenTogetherRoomScreen(
                 val link = manager.roomLink(useParty = false) ?: ShareUrls.party(roomState.roomCode, false)
                 onCopyText(copyLinkLabel, link)
             }
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.padding(end = 4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (connectionState == ListenTogetherConnectionState.CONNECTED) {
+                                        Color(0xFF22C55E)
+                                    } else {
+                                        MaterialTheme.colorScheme.outline
+                                    },
+                                ),
+                    )
+                    Text(
+                        text = status,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            }
             IconButton(
                 onClick = {
                     if (isShiftPressed) {
@@ -1833,11 +1906,20 @@ private fun ListenTogetherRoomScreen(
                     bottom = 24.dp + bottomInset,
                 )
 
+            // Kode ruangan paling atas, mencolok, gampang disalin/dibagikan
+            // buat undang partner. Urutan Ruangan: kode + undang, peserta,
+            // lagu, suara, obrolan, pengaturan, akhiri sesi.
             val codeItems: LazyListScope.() -> Unit = {
                 item {
                     RoomCodeCard(
                         roomCode = roomState.roomCode,
                         onCopyCode = { onCopyText(copyCodeLabel, roomState.roomCode) },
+                        onCopyLink = {
+                            onCopyText(
+                                copyLinkLabel,
+                                manager.roomLink() ?: ShareUrls.party(roomState.roomCode, false),
+                            )
+                        },
                     )
                 }
             }
@@ -1875,6 +1957,13 @@ private fun ListenTogetherRoomScreen(
                             onKick = manager::kickUser,
                             onBlock = manager::blockUser,
                         )
+                        users.firstOrNull { it.userId != currentUserId }?.let { partner ->
+                            AuDuoFavoritePartnerToggle(
+                                manager = manager,
+                                partnerUsername = partner.username,
+                                roomCode = roomState.roomCode,
+                            )
+                        }
                     }
                 }
                 if (isHost && pendingJoinRequests.isNotEmpty()) {
@@ -2015,7 +2104,7 @@ private fun ListenTogetherRoomScreen(
                     }
                 }
             }
-            val playerItems: LazyListScope.() -> Unit = {
+            val songItems: LazyListScope.() -> Unit = {
                 if (connectionState == ListenTogetherConnectionState.ERROR) {
                     item {
                         Column {
@@ -2024,14 +2113,6 @@ private fun ListenTogetherRoomScreen(
                                 onClick = manager::retryConnection,
                                 shapes = ButtonDefaults.shapes(),
                             ) { Text(stringResource(Res.string.retry)) }
-                        }
-                    }
-                }
-                submittedSuggestions.forEach { (id, track) ->
-                    item(key = id) {
-                        Column {
-                            Text(track.title, style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(Res.string.listen_together_suggestion_waiting))
                         }
                     }
                 }
@@ -2052,6 +2133,18 @@ private fun ListenTogetherRoomScreen(
                     }
                 }
                 item {
+                    AuDuoQueueSection(
+                        manager = manager,
+                        roomState = roomState,
+                        submittedSuggestions = submittedSuggestions,
+                    )
+                }
+                item {
+                    AuDuoReactionBar(manager = manager)
+                }
+            }
+            val voiceItems: LazyListScope.() -> Unit = {
+                item {
                     VoiceCallCard(
                         manager = manager,
                         micEnabled = micEnabled,
@@ -2069,6 +2162,8 @@ private fun ListenTogetherRoomScreen(
                         },
                     )
                 }
+            }
+            val leaveItems: LazyListScope.() -> Unit = {
                 item {
                     LeaveRoomButton(
                         isHost = isHost,
@@ -2090,8 +2185,10 @@ private fun ListenTogetherRoomScreen(
                             contentPadding = listPadding,
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
+                            codeItems()
                             peopleItems()
-                            playerItems()
+                            songItems()
+                            voiceItems()
                         }
                     },
                     secondPane = {
@@ -2101,8 +2198,8 @@ private fun ListenTogetherRoomScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             chatItems()
-                            codeItems()
                             settingsItems()
+                            leaveItems()
                         }
                     },
                     modifier = Modifier.fillMaxSize(),
@@ -2115,15 +2212,21 @@ private fun ListenTogetherRoomScreen(
                     contentPadding = listPadding,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    // Tata ulang Ruangan: anggota, lagu + suara gaya call,
-                    // obrolan, undang/kode, pengaturan. Kartu ramping.
-                    peopleItems()
-                    playerItems()
-                    chatItems()
+                    // Urutan Ruangan: kode + undang, peserta, lagu, suara,
+                    // obrolan, pengaturan, akhiri sesi. Kartu ramping.
                     codeItems()
+                    peopleItems()
+                    songItems()
+                    voiceItems()
+                    chatItems()
                     settingsItems()
+                    leaveItems()
                 }
             }
+            AuDuoFloatingReactions(
+                manager = manager,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
@@ -2136,13 +2239,13 @@ private fun NowPlayingCard(
     val progress = if (track.duration > 0) (positionMs.toFloat() / track.duration).coerceIn(0f, 1f) else 0f
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
                 text = stringResource(Res.string.listen_together_now_playing),
@@ -2152,7 +2255,7 @@ private fun NowPlayingCard(
             Text(
                 text = track.title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -2163,6 +2266,13 @@ private fun NowPlayingCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            track.suggestedBy?.takeIf { it.isNotBlank() }?.let { addedBy ->
+                Text(
+                    text = stringResource(Res.string.listen_together_queue_added_by, addedBy),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Box(
                 modifier =
@@ -2441,11 +2551,29 @@ private fun VoiceCallCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                FilterChip(
-                    selected = speakerEnabled,
+                FilledIconButton(
                     onClick = { manager.setVoiceSpeakerEnabled(!speakerEnabled) },
-                    label = {
-                        Text(
+                    modifier = Modifier.size(52.dp),
+                    shape = CircleShape,
+                    colors =
+                        IconButtonDefaults.filledIconButtonColors(
+                            containerColor =
+                                if (speakerEnabled) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                },
+                            contentColor =
+                                if (speakerEnabled) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                        ),
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription =
                             stringResource(
                                 if (speakerEnabled) {
                                     Res.string.listen_together_voice_speaker
@@ -2453,17 +2581,9 @@ private fun VoiceCallCard(
                                     Res.string.listen_together_voice_earpiece
                                 },
                             ),
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = MetrolistIcons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                    shape = CircleShape,
-                )
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
             if (micEnabled || callState != AuDuoVoiceCallState.IDLE) {
                 TextButton(
@@ -2498,27 +2618,24 @@ private fun LeaveRoomButton(
     onClick: () -> Unit,
 ) {
     Box(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        ExpressiveButton(
+        TextButton(
             onClick = onClick,
-            modifier = Modifier.widthIn(min = 200.dp),
-            colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            shapes = ButtonDefaults.shapes(),
         ) {
             Icon(
                 imageVector = MetrolistIcons.AutoMirrored.Outlined.Logout,
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
             Text(
                 text = stringResource(if (isHost) Res.string.listen_together_end_session else Res.string.listen_together_leave),
-                maxLines = 2,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -2597,35 +2714,68 @@ private fun SettingsNavigationCard(onClick: () -> Unit) {
 private fun RoomCodeCard(
     roomCode: String,
     onCopyCode: () -> Unit,
+    onCopyLink: () -> Unit,
 ) {
+    // Kartu kode paling atas dan mencolok: kode besar hijau Audici,
+    // Salin kode dan Bagikan berdampingan, kartu tetap ringkas.
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                stringResource(Res.string.listen_together_room_code),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = roomCode.chunked(4).joinToString(" "),
-                style = MaterialTheme.typography.headlineLarge,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 3.sp,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                softWrap = false,
-            )
-            ExpressiveOutlinedButton(onClick = onCopyCode) {
-                Text(stringResource(Res.string.listen_together_copy_code))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(Res.string.listen_together_room_code),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = roomCode.chunked(4).joinToString(" "),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 3.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onCopyCode,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.ContentCopy,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(stringResource(Res.string.listen_together_copy_code))
+                }
+                OutlinedButton(
+                    onClick = onCopyLink,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.Share,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(stringResource(Res.string.share))
+                }
             }
         }
     }

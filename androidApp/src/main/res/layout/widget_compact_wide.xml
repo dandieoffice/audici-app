@@ -85,6 +85,34 @@
             </LinearLayout>
 
             <FrameLayout
+                android:id="@+id/widget_auduo_container"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:clickable="true"
+                android:contentDescription="@string/listen_together"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/widget_auduo_background"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/widget_circle_bg"
+                    android:tint="@color/widget_secondary_container" />
+
+                <ImageView
+                    android:id="@+id/widget_auduo_button"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_widget_auduo"
+                    android:tint="@color/widget_on_secondary_container" />
+            </FrameLayout>
+
+            <FrameLayout
                 android:layout_width="124dp"
                 android:layout_height="match_parent"
                 android:paddingTop="4dp"

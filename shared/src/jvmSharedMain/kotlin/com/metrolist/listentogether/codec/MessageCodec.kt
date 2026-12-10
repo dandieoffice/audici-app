@@ -35,6 +35,7 @@ import com.metrolist.shared.listentogether.network.ReconnectPayload
 import com.metrolist.shared.listentogether.network.ReconnectedPayload
 import com.metrolist.shared.listentogether.network.RejectJoinPayload
 import com.metrolist.shared.listentogether.network.RejectSuggestionPayload
+import com.metrolist.shared.listentogether.network.RoomReactionPayload
 import com.metrolist.shared.listentogether.network.RoomCreatedPayload
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.ServerCapabilities
@@ -92,15 +93,16 @@ class MessageCodec(
         var compressed = false
 
         if (payload != null) {
-            // Chat and voice payloads have no generated protobuf type yet: the
-            // pinned metroproto submodule revision does not include
-            // ChatMessagePayload, VoiceSignalPayload, or VoiceStatePayload.
+            // Chat, voice, and reaction payloads have no generated protobuf
+            // type yet: the pinned metroproto submodule revision does not
+            // include ChatMessagePayload, VoiceSignalPayload,
+            // VoiceStatePayload, or RoomReactionPayload.
             // They are encoded by hand on the same wire format (see
             // docs/02-RELAY.md for the exact .proto additions). Replace these
             // branches with generated Listentogether types once the schema
             // gains them, keeping the field numbers unchanged.
             payloadBytes =
-                toChatPayloadBytes(payload) ?: toVoicePayloadBytes(payload)
+                toChatPayloadBytes(payload) ?: toVoicePayloadBytes(payload) ?: toReactionPayloadBytes(payload)
                     ?: toProtoMessage(payload).toByteArray()
             require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "AuDuo payload exceeds the size limit" }
 
@@ -765,6 +767,10 @@ class MessageCodec(
                 decodeVoiceState(payloadBytes)
             }
 
+            MessageTypes.ROOM_REACTION -> {
+                decodeRoomReaction(payloadBytes)
+            }
+
             else -> {
                 throw IllegalArgumentException("Unsupported AuDuo message type: $msgType")
             }
@@ -875,6 +881,48 @@ class MessageCodec(
             }
         }
         return VoiceStatePayload(userId, micEnabled)
+    }
+
+    // Hand-rolled protobuf wire encoding for the room reaction payload,
+    // matching the PortableMessageCodec field-for-field.
+    private fun toReactionPayloadBytes(payload: Any): ByteArray? =
+        when (payload) {
+            is RoomReactionPayload -> encodeRoomReaction(payload)
+            else -> null
+        }
+
+    private fun encodeRoomReaction(payload: RoomReactionPayload): ByteArray {
+        val output = ByteArrayOutputStream()
+        val coded = CodedOutputStream.newInstance(output)
+        if (payload.reactionId.isNotEmpty()) coded.writeString(1, payload.reactionId)
+        if (payload.fromUserId.isNotEmpty()) coded.writeString(2, payload.fromUserId)
+        if (payload.fromUsername.isNotEmpty()) coded.writeString(3, payload.fromUsername)
+        if (payload.kind.isNotEmpty()) coded.writeString(4, payload.kind)
+        if (payload.sentAtMs != 0L) coded.writeInt64(5, payload.sentAtMs)
+        coded.flush()
+        return output.toByteArray()
+    }
+
+    private fun decodeRoomReaction(payloadBytes: ByteArray): RoomReactionPayload {
+        val input = CodedInputStream.newInstance(payloadBytes)
+        var reactionId = ""
+        var fromUserId = ""
+        var fromUsername = ""
+        var kind = ""
+        var sentAtMs = 0L
+        while (true) {
+            val tag = input.readTag()
+            if (tag == 0) break
+            when (WireFormat.getTagFieldNumber(tag)) {
+                1 -> reactionId = input.readStringRequireUtf8()
+                2 -> fromUserId = input.readStringRequireUtf8()
+                3 -> fromUsername = input.readStringRequireUtf8()
+                4 -> kind = input.readStringRequireUtf8()
+                5 -> sentAtMs = input.readInt64()
+                else -> if (!input.skipField(tag)) break
+            }
+        }
+        return RoomReactionPayload(reactionId, fromUserId, fromUsername, kind, sentAtMs)
     }
 
     private fun decodePlaybackAction(payloadBytes: ByteArray): PlaybackActionPayload {

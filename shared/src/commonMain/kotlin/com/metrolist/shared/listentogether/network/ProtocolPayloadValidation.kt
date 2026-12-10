@@ -29,6 +29,10 @@ internal fun validatePlaybackPayload(payload: Any?) {
         is VoiceStatePayload -> {
             require(payload.userId.isNotBlank()) { "Voice state has no user" }
         }
+        is RoomReactionPayload -> {
+            require(payload.kind in RoomReactions.all) { "Unknown room reaction" }
+            require(payload.sentAtMs >= 0L) { "Invalid room reaction timestamp" }
+        }
     }
 }
 
@@ -78,6 +82,7 @@ internal fun payloadMatchesMessageType(
         MessageTypes.SUGGESTION_SUBMITTED -> payload is SuggestionSubmittedPayload
         MessageTypes.VOICE_OFFER, MessageTypes.VOICE_ANSWER, MessageTypes.VOICE_ICE -> payload is VoiceSignalPayload
         MessageTypes.VOICE_STATE -> payload is VoiceStatePayload
+        MessageTypes.ROOM_REACTION -> payload is RoomReactionPayload
         else -> false
     }
 
@@ -128,6 +133,7 @@ internal val knownMessageTypes =
         MessageTypes.VOICE_ANSWER,
         MessageTypes.VOICE_ICE,
         MessageTypes.VOICE_STATE,
+        MessageTypes.ROOM_REACTION,
     )
 
 internal val payloadlessMessageTypes = setOf(MessageTypes.LEAVE_ROOM, MessageTypes.REQUEST_SYNC, MessageTypes.ACK)

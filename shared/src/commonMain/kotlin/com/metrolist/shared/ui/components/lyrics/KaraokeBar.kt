@@ -29,6 +29,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -61,13 +63,30 @@ import com.metrolist.shared.generated.resources.karaoke_partner
 import com.metrolist.shared.generated.resources.karaoke_strength_percent
 import com.metrolist.shared.generated.resources.karaoke_turn_alternating
 import com.metrolist.shared.generated.resources.karaoke_turn_label
+import com.metrolist.shared.generated.resources.karaoke_pitch
+import com.metrolist.shared.generated.resources.karaoke_pitch_lower
+import com.metrolist.shared.generated.resources.karaoke_pitch_raise
+import com.metrolist.shared.generated.resources.karaoke_pitch_reset
+import com.metrolist.shared.generated.resources.karaoke_pitch_value
+import com.metrolist.shared.generated.resources.karaoke_tempo
+import com.metrolist.shared.generated.resources.karaoke_tempo_faster
+import com.metrolist.shared.generated.resources.karaoke_tempo_reset
+import com.metrolist.shared.generated.resources.karaoke_tempo_slower
+import com.metrolist.shared.generated.resources.karaoke_tempo_value
 import com.metrolist.shared.generated.resources.karaoke_turn_together
 import com.metrolist.shared.generated.resources.karaoke_vocal_suppression
 import com.metrolist.shared.generated.resources.karaoke_you
+import com.metrolist.shared.generated.resources.lyrics_indonesian_translation
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.AudiciIcons
+import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.player.LocalPlayerPlatform
 import com.metrolist.shared.ui.theme.LocalSongAccent
+import com.metrolist.shared.utils.formatPlaybackPitch
+import com.metrolist.shared.utils.formatPlaybackSpeed
+import com.metrolist.shared.utils.playbackPitchToSemitones
+import com.metrolist.shared.utils.semitonesToPlaybackPitch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -97,6 +116,8 @@ fun KaraokeBar(
     modifier: Modifier = Modifier,
 ) {
     if (!Settings.shared.karaokeEnabled) return
+    val controller = LocalPlaybackController.current
+    val playbackState by controller.state.collectAsState()
     val strength = Settings.shared.karaokeStrength
     val songAccent = LocalSongAccent.current
     val pattern = Settings.shared.karaokeTurnPattern
@@ -187,6 +208,62 @@ fun KaraokeBar(
                     color = KaraokeCardMuted,
                 )
             }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TurnChip(
+                    selected = Settings.shared.lyricsIndonesianTranslation,
+                    label = stringResource(Res.string.lyrics_indonesian_translation),
+                    onClick = {
+                        Settings.shared.setLyricsIndonesianTranslation(
+                            !Settings.shared.lyricsIndonesianTranslation,
+                        )
+                    },
+                )
+            }
+            // Naik-turun nada buat karaoke: semiton penuh, diterapkan ke
+            // pemutaran lewat PlaybackParameters dan tersimpan di preferensi
+            // oleh controller. Ketuk nilai untuk kembali ke nada asli.
+            val semitones = playbackPitchToSemitones(playbackState.playbackPitch).roundToInt()
+            StepperRow(
+                label = stringResource(Res.string.karaoke_pitch),
+                value = stringResource(Res.string.karaoke_pitch_value, formatPlaybackPitch(semitones.toFloat())),
+                decreaseDescription = stringResource(Res.string.karaoke_pitch_lower),
+                increaseDescription = stringResource(Res.string.karaoke_pitch_raise),
+                resetDescription = stringResource(Res.string.karaoke_pitch_reset),
+                decreaseEnabled = playbackState.isPitchProcessingAvailable && semitones > -6,
+                increaseEnabled = playbackState.isPitchProcessingAvailable && semitones < 6,
+                onDecrease = {
+                    controller.setPlaybackPitch(semitonesToPlaybackPitch((semitones - 1).toFloat()))
+                },
+                onIncrease = {
+                    controller.setPlaybackPitch(semitonesToPlaybackPitch((semitones + 1).toFloat()))
+                },
+                onReset = { controller.setPlaybackPitch(1f) },
+            )
+            StepperRow(
+                label = stringResource(Res.string.karaoke_tempo),
+                value = stringResource(Res.string.karaoke_tempo_value, formatPlaybackSpeed(playbackState.playbackSpeed)),
+                decreaseDescription = stringResource(Res.string.karaoke_tempo_slower),
+                increaseDescription = stringResource(Res.string.karaoke_tempo_faster),
+                resetDescription = stringResource(Res.string.karaoke_tempo_reset),
+                // Tempo dikunci saat ada partner AuDuo supaya tidak
+                // menggeser sinkronisasi ruangan; nada tetap bebas diubah.
+                decreaseEnabled = !hasPartner && playbackState.playbackSpeed > 0.5f,
+                increaseEnabled = !hasPartner && playbackState.playbackSpeed < 1.5f,
+                onDecrease = {
+                    controller.setPlaybackSpeed(
+                        ((playbackState.playbackSpeed - 0.05f) * 20).roundToInt() / 20f,
+                    )
+                },
+                onIncrease = {
+                    controller.setPlaybackSpeed(
+                        ((playbackState.playbackSpeed + 0.05f) * 20).roundToInt() / 20f,
+                    )
+                },
+                onReset = { controller.setPlaybackSpeed(1f) },
+            )
             Text(
                 text = stringResource(Res.string.lyrics_style),
                 style = MaterialTheme.typography.labelMedium,
@@ -276,6 +353,92 @@ fun KaraokeBar(
             }
             }
         }
+    }
+}
+
+@Composable
+private fun StepperRow(
+    label: String,
+    value: String,
+    decreaseDescription: String,
+    increaseDescription: String,
+    resetDescription: String,
+    decreaseEnabled: Boolean,
+    increaseEnabled: Boolean,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    onReset: () -> Unit,
+) {
+    val songAccent = LocalSongAccent.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = KaraokeCardMuted,
+            modifier = Modifier.weight(1f),
+        )
+        StepperButton(
+            icon = MetrolistIcons.Filled.Remove,
+            contentDescription = decreaseDescription,
+            enabled = decreaseEnabled,
+            onClick = onDecrease,
+        )
+        Surface(
+            shape = CircleShape,
+            color = Color(0xFF222822),
+            contentColor = KaraokeCardContent,
+            border = BorderStroke(1.dp, KaraokeCardBorder),
+            modifier =
+                Modifier
+                    .clip(CircleShape)
+                    .clickable(onClickLabel = resetDescription) { onReset() },
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                color = songAccent.accent,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp).widthIn(min = 76.dp),
+            )
+        }
+        StepperButton(
+            icon = MetrolistIcons.Filled.Add,
+            contentDescription = increaseDescription,
+            enabled = increaseEnabled,
+            onClick = onIncrease,
+        )
+    }
+}
+
+@Composable
+private fun StepperButton(
+    icon: ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val songAccent = LocalSongAccent.current
+    Box(
+        modifier =
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(
+                    if (enabled) songAccent.accent.copy(alpha = 0.18f) else Color(0xFF222822),
+                ).clickable(enabled = enabled, onClickLabel = contentDescription) { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = if (enabled) songAccent.accent else KaraokeCardMuted,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

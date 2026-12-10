@@ -42,6 +42,7 @@ import com.metrolist.android.playback.AudioCacheManager
 import com.metrolist.android.playback.DownloadService
 import com.metrolist.android.playback.MusicService
 import com.metrolist.android.playback.PlayerConnection
+import com.metrolist.android.playback.SmartDownloads
 import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.playlistimport.AndroidPlaylistImportNotifier
 import com.metrolist.android.quicksettings.MusicRecognizerTileService
@@ -504,6 +505,17 @@ class App :
             if (Settings.shared.autoCleanCache) {
                 runCatching { get<AudioCacheManager>().enforceCacheLimit() }
                     .onFailure { Timber.tag(TAG).w(it, "Auto cache clean failed") }
+            }
+        }
+        // Unduhan pintar berkala, pola yang sama dengan bersih cache otomatis:
+        // tiap aplikasi dibuka (dijeda di dalam SmartDownloads), lagu yang
+        // sering diputar tersimpan buat offline dan yang jarang bersih
+        // sendiri. Unduhan manual, akun, dan riwayat tidak disentuh.
+        get<CoroutineScope>().launch {
+            if (Settings.shared.smartDownloadsEnabled) {
+                runCatching {
+                    SmartDownloads.sync(get<MusicDatabase>(), get<SongDownloadManager>(), get<AudioCacheManager>())
+                }.onFailure { Timber.tag(TAG).w(it, "Smart downloads sync failed") }
             }
         }
         get<CoroutineScope>().launch {

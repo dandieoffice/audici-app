@@ -550,6 +550,12 @@ class MetrolistWidgetManager(
             views.setInt(R.id.widget_like_button, "setImageAlpha", if (controls.canLike) 255 else 97)
         }
         views.setOnClickPendingIntent(android.R.id.background, getOpenAppIntent())
+        // Tombol AuDuo hanya di layout yang ruangnya cukup; layout ramping
+        // (controls/compact) tetap fokus ke kontrol lagu.
+        if (layout == MusicWidgetLayout.PLAYER || layout == MusicWidgetLayout.WIDE || layout == MusicWidgetLayout.SQUARE) {
+            views.setContentDescription(R.id.widget_auduo_container, context.getString(R.string.listen_together))
+            views.setOnClickPendingIntent(R.id.widget_auduo_container, openAuDuoPendingIntent(context, 10))
+        }
     }
 
     private fun bindMusicColors(
@@ -560,6 +566,10 @@ class MetrolistWidgetManager(
         schemes: WidgetColorSchemes,
     ) {
         views.setWidgetTint(context, R.id.widget_surface_background, schemes, ::widgetSurfaceRole)
+        if (layout == MusicWidgetLayout.PLAYER || layout == MusicWidgetLayout.WIDE || layout == MusicWidgetLayout.SQUARE) {
+            views.setWidgetTint(context, R.id.widget_auduo_background, schemes) { it.secondaryContainer }
+            views.setWidgetTint(context, R.id.widget_auduo_button, schemes) { it.onSecondaryContainer }
+        }
 
         when (layout) {
             MusicWidgetLayout.CONTROLS -> {

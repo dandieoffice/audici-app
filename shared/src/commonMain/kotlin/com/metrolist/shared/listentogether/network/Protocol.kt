@@ -23,6 +23,7 @@ object MessageTypes {
     const val RECONNECT = "reconnect"
     const val SUGGEST_TRACK = "suggest_track"
     const val CHAT_MESSAGE = "chat_message"
+    const val ROOM_REACTION = "room_reaction"
     const val APPROVE_SUGGESTION = "approve_suggestion"
     const val REJECT_SUGGESTION = "reject_suggestion"
     const val CLIENT_CAPABILITIES = "client_capabilities"
@@ -70,6 +71,7 @@ object ProtocolFeatures {
     const val ROOM_CHAT = "room_chat"
     const val VOICE_SIGNALING = "voice_signaling"
     const val FAST_RECONNECT = "fast_reconnect"
+    const val ROOM_REACTIONS = "room_reactions"
 
     val supported =
         listOf(
@@ -85,6 +87,7 @@ object ProtocolFeatures {
             ROOM_CHAT,
             VOICE_SIGNALING,
             FAST_RECONNECT,
+            ROOM_REACTIONS,
         )
 }
 
@@ -414,6 +417,33 @@ data class VoiceSignalPayload(
     @SerialName("from_user_id") val fromUserId: String = "",
     @SerialName("target_user_id") val targetUserId: String,
     val data: String,
+)
+
+/**
+ * Floating room reaction. One message type both ways, like room chat: the
+ * sender sends [kind] with a client [reactionId], the relay stamps the
+ * sender identity and server time, then fans it out to every member that
+ * advertised the "room_reactions" feature, including the sender. The echo
+ * is the delivery confirmation; older clients never receive it. [kind] is
+ * one of [RoomReactions]; the UI renders it as a vector icon, never emoji.
+ * Field numbers match the hand-rolled codecs and the relay schema.
+ */
+object RoomReactions {
+    const val HEART = "heart"
+    const val STAR = "star"
+    const val MUSIC = "music"
+    const val HEADPHONES = "headphones"
+
+    val all = setOf(HEART, STAR, MUSIC, HEADPHONES)
+}
+
+@Serializable
+data class RoomReactionPayload(
+    @SerialName("reaction_id") val reactionId: String = "",
+    @SerialName("from_user_id") val fromUserId: String = "",
+    @SerialName("from_username") val fromUsername: String = "",
+    val kind: String,
+    @SerialName("sent_at_ms") val sentAtMs: Long = 0L,
 )
 
 /** Broadcast mic presence in the room. The relay fans this out to the room. */

@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.metrolist.android.playback.AudioCacheManager
+import com.metrolist.android.playback.SmartDownloads
 import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.ui.download.rememberDownloadPermissionGate
 import com.metrolist.shared.api.playlistSongs
@@ -112,7 +113,13 @@ internal fun rememberMediaDownloadAction(
         scope.launch {
             val removed =
                 removeMediaDownloads(ids) { id ->
-                    if (item is SongItem) downloadManager.removeDownload(item) else audioCacheManager.removeDownload(id)
+                    if (item is SongItem) {
+                        downloadManager.removeDownload(item)
+                    } else {
+                        // Penghapusan manual lewat album/playlist juga dihormati unduhan pintar.
+                        SmartDownloads.forget(id, exclude = true)
+                        audioCacheManager.removeDownload(id)
+                    }
                 }
             Toast
                 .makeText(

@@ -932,11 +932,16 @@ class LyricsRepository(
         onTranslationFailure: suspend (LyricsTranslationFailure) -> Unit = {},
     ): List<LyricsEntry> {
         if (entries.isEmpty()) return entries
-        val targetLanguage = lyricsTranslationTargetLanguage()
-        val translationStyle = Settings.shared.lyricsAiTranslationMode
+        // Mode sederhana Audici: terjemahan Indonesia gratis tanpa kunci.
+        // Saat aktif, provider/target/mode AI manual tidak dipakai supaya
+        // pengguna tidak perlu menyiapkan API key apa pun.
+        val indonesianTranslation = Settings.shared.lyricsIndonesianTranslation
+        val targetLanguage = if (indonesianTranslation) "id" else lyricsTranslationTargetLanguage()
+        val translationStyle = if (indonesianTranslation) "Literal" else Settings.shared.lyricsAiTranslationMode
         val remoteTranslationAllowed = allowRemoteTranslation && (isOnline() || isLoopbackAiEndpoint())
-        val aiTranslationEnabled = Settings.shared.lyricsAiTranslationEnabled
-        val aiTranslationAvailable = aiTranslationEnabled && (hasAiTranslationCredentials() || forceAiTranslation)
+        val aiTranslationEnabled = indonesianTranslation || Settings.shared.lyricsAiTranslationEnabled
+        val aiTranslationAvailable =
+            indonesianTranslation || (aiTranslationEnabled && (hasAiTranslationCredentials() || forceAiTranslation))
         val refreshAiTranslation = skipTranslationCache && aiTranslationAvailable && remoteTranslationAllowed && targetLanguage.isNotBlank()
         val userLyrics = getUserLyrics(videoId)
         val userEntries =
@@ -1018,8 +1023,11 @@ class LyricsRepository(
             } + backgroundSources.map { it.second }
         val sourceWordsPerLine = nonEmpty.map { (_, entry) -> translationSourceWords(entry) } + backgroundSources.map { null }
         val sourceHash = translationLines.joinToString("\n").hashCode().toString()
-        val skipLanguageDetection = forceAiTranslation || Settings.shared.lyricsAiActivationMode != "Automatic"
-        if (aiTranslationAvailable && remoteTranslationAllowed && targetLanguage.isNotBlank() &&
+        // Deteksi bahasa tetap jalan di mode Indonesia supaya baris yang
+        // sudah berbahasa Indonesia tidak ikut dikirim untuk diterjemahkan.
+        val skipLanguageDetection =
+            forceAiTranslation || (!indonesianTranslation && Settings.shared.lyricsAiActivationMode != "Automatic")
+        if (!indonesianTranslation && aiTranslationAvailable && remoteTranslationAllowed && targetLanguage.isNotBlank() &&
             (forceAiTranslation || Settings.shared.lyricsAiActivationMode != "Manual")
         ) {
             validateSavedAiModels()
@@ -1046,7 +1054,10 @@ class LyricsRepository(
             val aiResult =
                 if (cachedTranslation != null) {
                     cachedTranslation.result
-                } else if (!remoteTranslationAllowed || !aiTranslationAvailable || (activationMode == "Manual" && !forceAiTranslation)) {
+                } else if (
+                    !remoteTranslationAllowed || !aiTranslationAvailable ||
+                    (!indonesianTranslation && activationMode == "Manual" && !forceAiTranslation)
+                ) {
                     null
                 } else {
                     val lockKey = "$videoId|$targetLanguage|$translationStyle|$sourceHash|$configKey"
@@ -1103,7 +1114,14 @@ class LyricsRepository(
                                             ),
                                         )
                                     },
-                                    onTranslationFailure = onTranslationFailure,
+                                    // Kegagalan mode Indonesia tidak mengganggu:
+                                    // lirik asli tetap tampil, tanpa snackbar.
+                                    // Permintaan manual (force) tetap dilaporkan.
+                                    onTranslationFailure = { failure ->
+                                        if (!indonesianTranslation || forceAiTranslation) {
+                                            onTranslationFailure(failure)
+                                        }
+                                    },
                                 )
                             } finally {
                                 withContext(NonCancellable) { onTranslationProgress(LyricsTranslationProgress()) }
@@ -1378,6 +1396,7 @@ class LyricsRepository(
     // manual request bypasses this check so the setup error stays visible.
     private fun hasAiTranslationCredentials(): Boolean {
         val settings = Settings.shared
+        if (settings.lyricsIndonesianTranslation) return true
         val provider = settings.lyricsAiProvider
         if (provider == "DeepL") return settings.lyricsDeepLApiKey.isNotBlank()
         if (provider == "DeepL (keyless)" || provider == "Google Translate") return true
@@ -1404,8 +1423,10 @@ class LyricsRepository(
         onTranslationProgress: suspend (List<Int>) -> Unit,
         onTranslationFailure: suspend (LyricsTranslationFailure) -> Unit,
     ): LyricsAiResult? {
-        val provider = Settings.shared.lyricsAiProvider
-        val (apiKey, baseUrl) = Settings.shared.lyricsAiCredentials(provider)
+        val indonesianTranslation = Settings.shared.lyricsIndonesianTranslation
+        val provider = if (indonesianTranslation) "Google Translate" else Settings.shared.lyricsAiProvider
+        val (apiKey, baseUrl) =
+            if (indonesianTranslation) "" to "" else Settings.shared.lyricsAiCredentials(provider)
 
         suspend fun failed(
             stage: String,
@@ -1604,8 +1625,11 @@ class LyricsRepository(
         }
     }
 
-    internal fun buildTranslationConfigKey(): String =
-        listOf(
+    internal fun buildTranslationConfigKey(): String {
+        // Cache mode Indonesia terpisah dari konfigurasi AI manual, dan
+        // tidak memuat kredensial apa pun.
+        if (Settings.shared.lyricsIndonesianTranslation) return "audici-id-google-v1"
+        return listOf(
             AI_TRANSLATION_CACHE_VERSION,
             Settings.shared.lyricsAiProvider,
             Settings.shared.lyricsAiCredentials(Settings.shared.lyricsAiProvider).second,
@@ -1623,6 +1647,7 @@ class LyricsRepository(
                 key
             }
         }
+    }
 
     private fun isAlignedCachedResult(
         result: LyricsAiResult,

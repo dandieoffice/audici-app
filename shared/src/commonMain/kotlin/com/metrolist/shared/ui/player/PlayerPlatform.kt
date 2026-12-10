@@ -45,6 +45,15 @@ interface PlayerPlatform {
     fun hasKaraokePartner(): Boolean = false
 
     /**
+     * True while inside an AuDuo room, even alone. The portrait player
+     * reserves extra bottom-sheet peek height for the mic pill then, so
+     * the pill never pushes the icon row (including the overflow menu
+     * button) out of the collapsed sheet.
+     */
+    @Composable
+    fun isInAuDuoRoom(): Boolean = false
+
+    /**
      * Kontrol mic suara berdua AuDuo, tampil hanya di dalam room.
      * Satu keadaan dengan halaman Ruangan dan kartu karaoke.
      */

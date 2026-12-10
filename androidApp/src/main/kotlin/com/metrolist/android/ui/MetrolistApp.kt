@@ -155,8 +155,6 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationEventDispatcherOwnerHostDefaultKey
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.metrolist.android.App
 import com.metrolist.android.BuildConfig
 import com.metrolist.android.LocalListenTogetherManager
@@ -313,6 +311,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.TokenLoginScreen
 import com.metrolist.shared.ui.YouTubeSyncSnackbar
 import com.metrolist.shared.ui.components.AlertDialog
+import com.metrolist.shared.ui.components.AudiciAvatar
 import com.metrolist.shared.ui.components.BottomSheet
 import com.metrolist.shared.ui.components.DISMISSED_ANCHOR
 import com.metrolist.shared.ui.components.DynamicNotificationPill
@@ -395,7 +394,6 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
-import coil3.compose.AsyncImage as CoilAsyncImage
 import com.metrolist.android.ui.screens.settings.IntegrationsScreen as SettingsIntegrationsScreen
 
 private const val NAVIGATION_ROUTE_METADATA_KEY = "metrolist:route"
@@ -2122,57 +2120,21 @@ private fun TopBarProfileAvatar(
     accountThumbnail: String,
     hasPendingUpdate: Boolean,
 ) {
-    Box(modifier = Modifier.size(30.dp)) {
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.Center)
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (accountName.isNotEmpty() && accountThumbnail.isNotEmpty()) {
-                val context = LocalContext.current
-                val startupPresentation = LocalStartupPresentation.current
-                var avatarReady by remember(accountThumbnail) { mutableStateOf(false) }
-                var avatarLoaded by remember(accountThumbnail) { mutableStateOf(false) }
-                SideEffect { startupPresentation?.avatarReady = avatarReady }
-                val request =
-                    remember(context, accountThumbnail) {
-                        ImageRequest
-                            .Builder(context)
-                            .data(accountThumbnail)
-                            .crossfade(false)
-                            .build()
-                    }
-                if (!avatarLoaded) {
-                    Icon(
-                        MetrolistIcons.Outlined.AccountCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                CoilAsyncImage(
-                    model = request,
-                    contentDescription = stringResource(Res.string.profile),
-                    onSuccess = {
-                        avatarLoaded = true
-                        avatarReady = true
-                    },
-                    onError = { avatarReady = true },
-                    modifier = Modifier.fillMaxSize().clip(CircleShape),
-                )
-            } else {
-                Icon(
-                    MetrolistIcons.Outlined.AccountCircle,
-                    contentDescription = stringResource(Res.string.profile),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        }
+    // Foto akun bila sudah masuk; selain itu monogram ADS, sama seperti
+    // avatar lembar akun. Splash tetap menunggu foto selesai dimuat.
+    val imageUrl = accountThumbnail.takeIf { accountName.isNotEmpty() && it.isNotEmpty() }
+    val startupPresentation = LocalStartupPresentation.current
+    var avatarReady by remember(accountThumbnail) { mutableStateOf(imageUrl == null) }
+    SideEffect {
+        if (imageUrl != null) startupPresentation?.avatarReady = avatarReady
+    }
+    Box(modifier = Modifier.size(42.dp)) {
+        AudiciAvatar(
+            imageUrl = imageUrl,
+            contentDescription = stringResource(Res.string.profile),
+            onImageSettled = { avatarReady = true },
+            modifier = Modifier.align(Alignment.Center).size(38.dp),
+        )
         if (hasPendingUpdate) {
             Box(
                 modifier =

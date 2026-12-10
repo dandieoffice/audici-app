@@ -25,6 +25,18 @@ sementara supaya tamu tetap bisa mengendalikan putaran dan menyetujui
 permintaan gabung; host lama yang menyambung ulang dengan token yang sama
 mengambil alih lagi. Permintaan gabung saat host putus diantrekan, bukan
 ditolak. Semua memakai tipe pesan lama, klien 14.1.2 tetap kompatibel.
+Antrean bareng: usulan lagu partner ("suggest_track") distempel
+suggested_by nama pengusul dan antrean kanonis room selalu membawa nama
+itu, termasuk saat host menerbitkan ulang antrean lokalnya tanpa nama
+penambah (relay mempertahankan suggested_by lama per lagu). Usulan saat
+host putus disimpan dan diteruskan begitu host kembali / host sementara
+terpilih; usulan dari host sendiri langsung masuk antrean. Persetujuan
+di room berdua dilakukan klien host otomatis, relay tetap netral.
+Reaksi melayang ("room_reaction", fitur "room_reactions"): jenis reaksi
+terbatas (heart/star/music/headphones, ikon vektor di klien, tanpa
+emoji); relay memberi stempel pengirim + waktu server lalu menyebar ke
+anggota yang mendukung reaksi, termasuk pengirim sebagai konfirmasi.
+Klien lama tidak pernah dikirimi reaksi.
 Endpoint rencana: wss://mysika.my.id/audici/relay
 """
 import asyncio
@@ -54,12 +66,13 @@ CHAT_HISTORY_MAX = int(os.getenv("AUDICI_CHAT_HISTORY_MAX", "50"))
 JOIN_TIMEOUT_S = 120.0
 BUFFER_TIMEOUT_S = 15.0
 RATE_LIMIT = (60, 10.0)              # 60 pesan / 10 detik per koneksi
-SERVER_VERSION = "audici-relay/1.3"  # 1.1: chat, 1.2: voice, 1.3: sambung ulang cepat
+SERVER_VERSION = "audici-relay/1.4"  # 1.1: chat, 1.2: voice, 1.3: sambung ulang cepat, 1.4: reaksi + antrean bareng
 FEATURES = ["request_id", "origin_tag", "drift_report", "desync_canary",
             "suggestion_ack", "replace_queue", "host_sequence", "track_revision",
-            "room_chat", "voice_signaling", "fast_reconnect"]
+            "room_chat", "voice_signaling", "fast_reconnect", "room_reactions"]
 MAX_VOICE_SIGNAL_BYTES = 32 * 1024   # sama dengan MAX_VOICE_SIGNAL_BYTES klien
 ROOM_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # tanpa I,L,O,0,1
+REACTION_KINDS = {"heart", "star", "music", "headphones"}  # sama dengan RoomReactions klien
 
 # --- protobuf minimal (mengikuti ProtoWriter/ProtoFields klien) ---
 
@@ -312,6 +325,8 @@ SCHEMAS = {
     "voice_answer": {1: ("from_user_id", "s"), 2: ("target_user_id", "s"), 3: ("data", "s")},
     "voice_ice": {1: ("from_user_id", "s"), 2: ("target_user_id", "s"), 3: ("data", "s")},
     "voice_state": {1: ("user_id", "s"), 2: ("mic_enabled", "b")},
+    "room_reaction": {1: ("reaction_id", "s"), 2: ("from_user_id", "s"),
+                      3: ("from_username", "s"), 4: ("kind", "s"), 5: ("sent_at_ms", "l")},
 }
 PAYLOADLESS = {"leave_room", "request_sync", "ack"}
 KNOWN_TYPES = set(SCHEMAS) | PAYLOADLESS | {"playback_action", "sync_playback"}
@@ -586,6 +601,7 @@ async def remove_member(room: Room, user_id, notify=True):
         await broadcast(room, "host_changed",
                         {"new_host_id": new_host.user_id, "new_host_name": new_host.username})
         await deliver_pending_joins(room)
+        await deliver_pending_suggestions(room)
     await maybe_buffer_complete(room)
 
 
@@ -599,6 +615,48 @@ async def deliver_pending_joins(room: Room):
             await host.conn.send("join_request", {"user_id": pending_id, "username": username})
         except Exception:
             pass
+
+
+async def deliver_pending_suggestions(room: Room):
+    """Teruskan usulan lagu yang menunggu ke host yang sedang tersambung.
+
+    Usulan partner saat host putus dulu hilang begitu saja; sekarang
+    disimpan di room.suggestions dan dikirim ulang saat host kembali,
+    host sementara terpilih, atau host berpindah.
+    """
+    host = room.members.get(room.host_id)
+    if host is None or host.conn is None:
+        return
+    for suggestion_id, (from_user_id, track) in list(room.suggestions.items()):
+        if from_user_id == room.host_id:
+            continue
+        sender = room.members.get(from_user_id)
+        try:
+            await host.conn.send("suggestion_received",
+                                 {"suggestion_id": suggestion_id, "from_user_id": from_user_id,
+                                  "from_username": sender.username if sender else track.get("suggested_by") or "",
+                                  "track_info": track})
+        except Exception:
+            pass
+
+
+async def approve_suggestion(room: Room, suggestion_id, origin_user_id):
+    """Masukkan usulan ke antrean kanonis dan siarkan ke seluruh room."""
+    entry = room.suggestions.pop(suggestion_id, None)
+    if entry is None:
+        return False
+    _from_user_id, track = entry
+    room.queue = room.queue + [track]
+    room.revision += 1
+    room.last_update = now_ms()
+    await broadcast(room, "suggestion_approved",
+                    {"suggestion_id": suggestion_id, "track_info": track})
+    await broadcast(room, "sync_playback",
+                    {"action": "queue_add", "track_info": track, "queue": list(room.queue),
+                     "queue_title": room.queue_title, "volume": room.volume,
+                     "server_time": room.last_update, "revision": room.revision,
+                     "origin_user_id": origin_user_id})
+    return True
 
 
 async def promote_interim_host(room: Room):
@@ -623,6 +681,7 @@ async def promote_interim_host(room: Room):
     await broadcast(room, "host_changed",
                     {"new_host_id": new_host.user_id, "new_host_name": new_host.username})
     await deliver_pending_joins(room)
+    await deliver_pending_suggestions(room)
     await maybe_buffer_complete(room)
 
 
@@ -683,9 +742,35 @@ async def buffer_timeout(room: Room, track_id, revision):
         await broadcast(room, "buffer_complete", {"track_id": track_id})
 
 
+def _with_attribution(room: Room, queue):
+    """Pertahankan suggested_by lama bila antrean baru tidak membawanya.
+
+    Host menerbitkan ulang antrean lokalnya sebagai lagu polos; tanpa ini
+    nama partner yang menambahkan lagu hilang dari antrean bareng.
+    """
+    known = {}
+    for t in list(room.queue) + ([room.current_track] if room.current_track else []):
+        if t.get("suggested_by"):
+            known[t["id"]] = t["suggested_by"]
+    for _uid, t in room.suggestions.values():
+        if t.get("suggested_by"):
+            known[t["id"]] = t["suggested_by"]
+    out = []
+    for t in queue or []:
+        if not t.get("suggested_by") and t["id"] in known:
+            t = dict(t, suggested_by=known[t["id"]])
+        out.append(t)
+    return out
+
+
 def apply_playback(room: Room, p, origin_user_id):
     """Cermin ListenTogetherProtocolReducer klien + revision/server_time dari server."""
     action = p["action"]
+    if p.get("queue"):
+        p = dict(p, queue=_with_attribution(room, p["queue"]))
+    if p.get("track_info") and not p["track_info"].get("suggested_by"):
+        merged = _with_attribution(room, [p["track_info"]])
+        p = dict(p, track_info=merged[0])
     if action == "play":
         room.is_playing = True
         room.position = p["position"]
@@ -876,6 +961,7 @@ async def handle(conn: Conn, msg_type, payload, request_id):
                         break
         if member.user_id == room.host_id:
             await deliver_pending_joins(room)
+            await deliver_pending_suggestions(room)
         elif room.host_disconnected_at is not None and \
                 time.monotonic() - room.host_disconnected_at >= HOST_PROMOTE_DELAY_S:
             # Host sudah lama putus dan baru ada anggota tersambung lagi.
@@ -994,6 +1080,7 @@ async def handle(conn: Conn, msg_type, payload, request_id):
         await broadcast(room, "host_changed",
                         {"new_host_id": target.user_id, "new_host_name": target.username})
         await deliver_pending_joins(room)
+        await deliver_pending_suggestions(room)
         return
 
     if msg_type == "chat_message":
@@ -1038,45 +1125,60 @@ async def handle(conn: Conn, msg_type, payload, request_id):
                         exclude_user_id=user_id, only_feature="voice_signaling")
         return
 
+    if msg_type == "room_reaction":
+        kind = payload.get("kind") or ""
+        reaction_id = payload.get("reaction_id") or uuid.uuid4().hex
+        if kind not in REACTION_KINDS or len(reaction_id) > 128:
+            return await conn.error("invalid_payload", "Invalid room reaction", request_id)
+        member = room.members[user_id]
+        await broadcast(room, "room_reaction",
+                        {"reaction_id": reaction_id, "from_user_id": user_id,
+                         "from_username": member.username, "kind": kind,
+                         "sent_at_ms": now_ms()},
+                        only_feature="room_reactions")
+        return
+
     if msg_type == "suggest_track":
         track = payload.get("track_info")
         if not valid_track(track):
             return await conn.error("invalid_payload", "Invalid track info", request_id)
-        if any(t["id"] == track["id"] for _, t in room.suggestions.values()):
-            return await conn.error("duplicate_suggestion", "Track already suggested", request_id)
+        # Usulan lagu yang sama yang masih menunggu: kembalikan ID yang
+        # sudah ada, bukan error, supaya kiriman ulang sesudah reconnect
+        # tidak menghalangi partner mengusulkan lagi.
+        for existing_id, (_uid, existing_track) in room.suggestions.items():
+            if existing_track["id"] == track["id"]:
+                await conn.send("suggestion_submitted",
+                                {"suggestion_id": existing_id, "track_info": existing_track},
+                                request_id)
+                return
         suggestion_id = uuid.uuid4().hex
         track = dict(track, suggested_by=room.members[user_id].username)
         room.suggestions[suggestion_id] = (user_id, track)
         await conn.send("suggestion_submitted",
                         {"suggestion_id": suggestion_id, "track_info": track}, request_id)
-        host = room.members.get(room.host_id)
-        if host is not None and host.conn is not None and not is_host:
-            await host.conn.send("suggestion_received",
-                                 {"suggestion_id": suggestion_id, "from_user_id": user_id,
-                                  "from_username": room.members[user_id].username, "track_info": track})
+        if is_host:
+            # Host mengusulkan lagunya sendiri: langsung masuk antrean
+            # bareng, tidak menggantung menunggu persetujuan diri sendiri.
+            await approve_suggestion(room, suggestion_id, user_id)
+        else:
+            # Host putus: usulan tetap disimpan dan diteruskan saat host
+            # kembali (deliver_pending_suggestions).
+            await deliver_pending_suggestions(room)
         return
 
     if msg_type in ("approve_suggestion", "reject_suggestion"):
         if not is_host:
             return await conn.error("not_host", "Only the host can do that", request_id)
-        entry = room.suggestions.pop(payload.get("suggestion_id") or "", None)
-        if entry is None:
-            return await conn.error("suggestion_not_found", "Suggestion not found", request_id)
-        from_user_id, track = entry
+        suggestion_id = payload.get("suggestion_id") or ""
         if msg_type == "approve_suggestion":
-            room.queue = room.queue + [track]
-            room.revision += 1
-            room.last_update = now_ms()
-            await broadcast(room, "suggestion_approved",
-                            {"suggestion_id": payload["suggestion_id"], "track_info": track})
-            await broadcast(room, "sync_playback",
-                            {"action": "queue_add", "track_info": track, "queue": list(room.queue),
-                             "queue_title": room.queue_title, "volume": room.volume,
-                             "server_time": room.last_update, "revision": room.revision,
-                             "origin_user_id": user_id})
+            if not await approve_suggestion(room, suggestion_id, user_id):
+                return await conn.error("suggestion_not_found", "Suggestion not found", request_id)
         else:
+            entry = room.suggestions.pop(suggestion_id, None)
+            if entry is None:
+                return await conn.error("suggestion_not_found", "Suggestion not found", request_id)
             await broadcast(room, "suggestion_rejected",
-                            {"suggestion_id": payload["suggestion_id"],
+                            {"suggestion_id": suggestion_id,
                              "reason": payload.get("reason")})
         await conn.send("ack", None, request_id)
         return

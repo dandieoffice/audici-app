@@ -50,6 +50,8 @@ import com.metrolist.shared.generated.resources.edit_lyrics
 import com.metrolist.shared.generated.resources.lyrics_offset
 import com.metrolist.shared.generated.resources.lyrics_romanization_show_original
 import com.metrolist.shared.generated.resources.lyrics_romanize_title
+import com.metrolist.shared.generated.resources.lyrics_indonesian_translation
+import com.metrolist.shared.generated.resources.lyrics_indonesian_translation_description
 import com.metrolist.shared.generated.resources.lyrics_show_translations
 import com.metrolist.shared.generated.resources.no_provider_results_found
 import com.metrolist.shared.generated.resources.offset_ms
@@ -220,6 +222,30 @@ fun LyricsMenu(
             Material3MenuGroup(
                 items =
                     listOfNotNull(
+                        Material3MenuItemData(
+                            title = { Text(stringResource(Res.string.lyrics_indonesian_translation)) },
+                            description = {
+                                Text(stringResource(Res.string.lyrics_indonesian_translation_description))
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = MetrolistIcons.Outlined.Translate,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                val enabled = !Settings.shared.lyricsIndonesianTranslation
+                                Settings.shared.setLyricsIndonesianTranslation(enabled)
+                            },
+                            trailingContent = {
+                                ExpressiveSwitch(
+                                    checked = Settings.shared.lyricsIndonesianTranslation,
+                                    onCheckedChange = { enabled ->
+                                        Settings.shared.setLyricsIndonesianTranslation(enabled)
+                                    },
+                                )
+                            },
+                        ),
                         if (Settings.shared.lyricsAiTranslationEnabled || onNewAiTranslation != null) {
                             Material3MenuItemData(
                                 title = { Text(stringResource(Res.string.ai_translation_for_track)) },

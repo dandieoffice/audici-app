@@ -338,13 +338,19 @@ internal fun PlayerBottomControls(
                             .focusedPlayerBorder(CircleShape)
                             .navigationPopupSource()
                             .playerControlBlend(),
+                    // Menu pemutar wajib kelihatan jelas: lingkaran berlatar
+                    // pekat, bukan transparan menyatu dengan latar hitam.
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor =
-                                if (audiciLayout) Color.Transparent else playerInactiveControlContainerColor(),
+                                if (audiciLayout) {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                } else {
+                                    playerInactiveControlContainerColor()
+                                },
                             contentColor =
                                 if (audiciLayout) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                    MaterialTheme.colorScheme.onSurface
                                 } else {
                                     playerControlContentColor()
                                 },

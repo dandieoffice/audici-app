@@ -53,11 +53,13 @@ import coil3.annotation.ExperimentalCoilApi
 import coil3.imageLoader
 import com.metrolist.android.R
 import com.metrolist.android.playback.AudioCacheManager
+import com.metrolist.android.playback.SmartDownloads
 import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.ui.player.CanvasCache
 import com.metrolist.android.utils.launchSafely
 import com.metrolist.shared.api.artwork.AnimatedArtworkService
 import com.metrolist.shared.api.musicvideo.MusicVideoResolver
+import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.animated_artwork_cache
 import com.metrolist.shared.generated.resources.cache_size_warning_message
@@ -102,6 +104,9 @@ import com.metrolist.shared.generated.resources.ok
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.select_download_directory
 import com.metrolist.shared.generated.resources.settings_download_folder_summary
+import com.metrolist.shared.generated.resources.smart_downloads
+import com.metrolist.shared.generated.resources.smart_downloads_desc
+import com.metrolist.shared.generated.resources.smart_downloads_limit
 import com.metrolist.shared.generated.resources.song_cache
 import com.metrolist.shared.generated.resources.song_cache_directory
 import com.metrolist.shared.generated.resources.song_cache_location
@@ -157,6 +162,7 @@ fun StorageSettingsScreen(
     val coroutineScope = rememberCoroutineScope()
     val audioCacheManager: AudioCacheManager = koinInject()
     val songDownloadManager: SongDownloadManager = koinInject()
+    val database: MusicDatabase = koinInject()
     val musicVideoResolver: MusicVideoResolver = koinInject()
     val animatedArtworkService: AnimatedArtworkService = koinInject()
 
@@ -207,6 +213,8 @@ fun StorageSettingsScreen(
     var musicVideoCacheEntries by remember { mutableIntStateOf(0) }
     var maxSongCacheSize by remember { mutableIntStateOf(Settings.shared.maxSongCacheSize) }
     var autoCleanCache by remember { mutableStateOf(Settings.shared.autoCleanCache) }
+    var smartDownloadsEnabled by remember { mutableStateOf(Settings.shared.smartDownloadsEnabled) }
+    var smartDownloadsLimitMb by remember { mutableIntStateOf(Settings.shared.smartDownloadsLimitMb) }
     var cleanCacheNowDialog by remember { mutableStateOf(false) }
     var maxImageCacheSize by remember { mutableIntStateOf(Settings.shared.maxImageCacheSize) }
     var maxAnimatedCoverCacheSize by remember { mutableIntStateOf(Settings.shared.animatedArtworkCacheSize) }
@@ -723,6 +731,63 @@ fun StorageSettingsScreen(
                         isFirst = true,
                         isLast = false,
                     )
+                    SettingsSubScreenItemRow(
+                        item =
+                            switchSettingsItem(
+                                title = stringResource(Res.string.smart_downloads),
+                                description = stringResource(Res.string.smart_downloads_desc),
+                                checked = smartDownloadsEnabled,
+                                onCheckedChange = { enabled ->
+                                    smartDownloadsEnabled = enabled
+                                    Settings.shared.smartDownloadsEnabled = enabled
+                                    if (enabled) {
+                                        launchStorageOperation {
+                                            SmartDownloads.sync(
+                                                database,
+                                                songDownloadManager,
+                                                audioCacheManager,
+                                                force = true,
+                                            )
+                                            refreshStorageSizes()
+                                        }
+                                    }
+                                },
+                            ),
+                        isFirst = false,
+                        isLast = false,
+                    )
+                    if (smartDownloadsEnabled) {
+                        val smartLimitValues = SongCacheLimitsMb.filter { it > 0 }
+                        CacheSliderCard(
+                            revision = cacheSliderRevision,
+                            title = stringResource(Res.string.smart_downloads_limit),
+                            subtitle = formatFileSize(smartDownloadsLimitMb * 1024 * 1024L),
+                            value =
+                                smartLimitValues
+                                    .indexOf(smartDownloadsLimitMb)
+                                    .takeIf { it >= 0 }
+                                    ?.toFloat()
+                                    ?: smartLimitValues.indexOf(512).toFloat(),
+                            onValueChangeFinished = {
+                                val newValue = smartLimitValues[it.roundToInt()]
+                                Settings.shared.smartDownloadsLimitMb = newValue
+                                smartDownloadsLimitMb = newValue
+                                launchStorageOperation {
+                                    SmartDownloads.sync(
+                                        database,
+                                        songDownloadManager,
+                                        audioCacheManager,
+                                        force = true,
+                                    )
+                                    refreshStorageSizes()
+                                }
+                            },
+                            steps = smartLimitValues.size - 1,
+                            enabled = !isCalculatingSizes,
+                            isFirst = false,
+                            isLast = false,
+                        )
+                    }
                     val isCustomLocation = downloadLocation == AudioCacheManager.LOCATION_CUSTOM
                     SettingsSubScreenItemRow(
                         item =

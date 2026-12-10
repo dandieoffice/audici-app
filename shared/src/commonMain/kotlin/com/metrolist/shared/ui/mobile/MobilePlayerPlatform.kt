@@ -99,6 +99,12 @@ internal class MobilePlayerPlatform(
     }
 
     @Composable
+    override fun isInAuDuoRoom(): Boolean {
+        val inRoom by listenTogether.isInRoom.collectAsState()
+        return inRoom
+    }
+
+    @Composable
     override fun AuDuoVoiceMicControl(modifier: Modifier) {
         val inRoom by listenTogether.isInRoom.collectAsState()
         if (!inRoom) return

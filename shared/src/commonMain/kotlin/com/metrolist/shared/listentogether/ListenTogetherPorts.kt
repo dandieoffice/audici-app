@@ -159,6 +159,31 @@ data class ListenTogetherChatMessage(
     val status: ListenTogetherChatStatus = ListenTogetherChatStatus.SENT,
 )
 
+/**
+ * One floating room reaction as shown by the UI. [kind] is one of
+ * [com.metrolist.shared.listentogether.network.RoomReactions]. A reaction
+ * the user just sent starts unconfirmed and only becomes [confirmed] when
+ * the relay echoes it back, mirroring room chat delivery.
+ */
+data class AuDuoReaction(
+    val reactionId: String,
+    val fromUserId: String,
+    val fromUsername: String,
+    val kind: String,
+    val sentAtMs: Long,
+    val confirmed: Boolean = true,
+)
+
+/**
+ * A remembered AuDuo partner: display name plus the last room code shared
+ * with them, so one tap can rejoin that room or create a room to invite
+ * them without typing a code again.
+ */
+data class AuDuoPartner(
+    val username: String,
+    val roomCode: String,
+)
+
 data class ListenTogetherSuggestion(
     val id: String,
     val fromUserId: String,
