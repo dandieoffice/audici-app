@@ -65,6 +65,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_name
+import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.background_color
 import com.metrolist.shared.generated.resources.blurred_artwork
 import com.metrolist.shared.generated.resources.cancel
@@ -184,6 +185,7 @@ fun LyricsShareDialog(
     val renderMutex = remember { Mutex() }
     val logo = painterResource(Res.drawable.logo)
     val appName = stringResource(Res.string.app_name)
+    val tagline = stringResource(Res.string.audici_tagline)
     val direction = LocalLayoutDirection.current
     val storyBackgroundColor = MaterialTheme.colorScheme.surface
     val storyCardColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -241,6 +243,7 @@ fun LyricsShareDialog(
                                 storyTextColor = storyTextColor,
                                 storySecondaryColor = storySecondaryColor,
                                 shareUrl = shareUrl,
+                                tagline = tagline,
                             )
                         }
                     }
@@ -457,6 +460,7 @@ fun LyricsShareDialog(
                                                     storyTextColor = storyTextColor,
                                                     storySecondaryColor = storySecondaryColor,
                                                     shareUrl = shareUrl,
+                                                    tagline = tagline,
                                                 )
                                             }
                                         }

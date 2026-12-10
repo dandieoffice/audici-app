@@ -105,6 +105,7 @@ internal fun renderLyricsImage(
     storyTextColor: Color = style.textColor,
     storySecondaryColor: Color = style.secondaryColor,
     shareUrl: String? = null,
+    tagline: String = "",
 ): ImageBitmap {
     val bitmap = ImageBitmap(sizePx, if (story) sizePx * 16 / 9 else sizePx)
     val scale = sizePx / 340f
@@ -343,14 +344,14 @@ internal fun renderLyricsImage(
                 secondaryColor,
                 layout.lyricsWidth - (if (story) 62f else 52f) * contentScale,
             )
-            if (story && shareUrl != null) {
+            if (tagline.isNotBlank()) {
                 label(
-                    shareUrl,
-                    layout.padding + 44f * contentScale,
-                    footerTop + verticalOffset + 20f * contentScale,
-                    7f * contentScale,
+                    tagline,
+                    layout.padding + (if (story) 44f else 52f) * contentScale,
+                    footerTop + verticalOffset + (if (story) 20f else 26f) * contentScale,
+                    (if (story) 8f else 9f) * contentScale,
                     secondaryColor,
-                    layout.lyricsWidth - 62f * contentScale,
+                    layout.lyricsWidth - (if (story) 62f else 52f) * contentScale,
                     shrinkToFit = true,
                 )
             }
