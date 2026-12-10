@@ -199,6 +199,7 @@ class ListenTogetherManager(
         // A cold resolve waits for a PO token and can exceed 10 s; a load failure still ends the wait early.
         const val READY_TIMEOUT_MS = 30_000L
         const val BARRIER_TIMEOUT_MS = 8_000L
+        const val KARAOKE_SYNC_COMPENSATION_MS = 250L
         const val MAX_TRACKED_REQUESTS = 128
         const val SYNC_RETRY_DELAY_MS = 1_100L
         val BACKGROUND_REQUEST_TYPES =
@@ -2988,7 +2989,18 @@ class ListenTogetherManager(
         position: Long,
         effectiveAtServerTime: Long?,
         playing: Boolean,
-    ): Long = serverClock.positionAt(position, effectiveAtServerTime, playing, playback.durationMs.value)
+    ): Long {
+        val adjusted = serverClock.positionAt(position, effectiveAtServerTime, playing, playback.durationMs.value)
+        // Mode sinkron karaoke: suara partner sampai telat karena jaringan
+        // dan WebRTC. Musik sisi tamu digeser mundur sebesar kompensasi
+        // biar suara partner mendarat pas di lirik yang dia nyanyikan.
+        // Mati secara bawaan dan tidak dipakai buat ngobrol biasa.
+        return if (playing && Settings.shared.karaokeSyncEnabled) {
+            (adjusted - KARAOKE_SYNC_COMPENSATION_MS).coerceAtLeast(0L)
+        } else {
+            adjusted
+        }
+    }
 
     private fun startDrift(
         anchor: Long,

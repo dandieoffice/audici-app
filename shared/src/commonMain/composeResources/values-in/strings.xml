@@ -1688,6 +1688,8 @@
     <string name="listen_together_voice_mute">Bisukan</string>
     <string name="listen_together_voice_unmute">Nyalakan mic</string>
     <string name="karaoke_title">Karaoke</string>
+    <string name="karaoke_sync">Sinkron karaoke</string>
+    <string name="karaoke_sync_hint">Menyelaraskan suara partner ke lirik dengan menggeser musik sedikit. Matikan buat ngobrol biasa.</string>
     <string name="karaoke_collapse">Lipat pengaturan karaoke</string>
     <string name="karaoke_expand">Buka pengaturan karaoke</string>
     <string name="listen_together_voice_mic_off">Mic mati</string>

@@ -122,6 +122,7 @@ import com.metrolist.shared.constants.IosCustomFontNameKey
 import com.metrolist.shared.constants.IosCustomFontRevisionKey
 import com.metrolist.shared.constants.IosOnboardingCompleteKey
 import com.metrolist.shared.constants.KaraokeEnabledKey
+import com.metrolist.shared.constants.KaraokeSyncEnabledKey
 import com.metrolist.shared.constants.KaraokeStrengthKey
 import com.metrolist.shared.constants.KaraokeTurnPattern
 import com.metrolist.shared.constants.KaraokeTurnPatternKey
@@ -465,6 +466,7 @@ class Settings(
     var equalizerEnabled by preference(EqualizerEnabledKey, false)
     var audioBoostDb by preference(AudioBoostDbKey, 0f)
     var karaokeEnabled by preference(KaraokeEnabledKey, false)
+    var karaokeSyncEnabled by preference(KaraokeSyncEnabledKey, false)
     var karaokeStrength by preference(KaraokeStrengthKey, 0.8f)
     var karaokeTurnPattern by preference(KaraokeTurnPatternKey, KaraokeTurnPattern.ALTERNATING)
     var playerType by preference(PlayerType.MODERN)

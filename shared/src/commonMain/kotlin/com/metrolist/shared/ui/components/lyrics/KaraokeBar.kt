@@ -43,6 +43,8 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.karaoke_title
 import com.metrolist.shared.generated.resources.karaoke_collapse
 import com.metrolist.shared.generated.resources.karaoke_expand
+import com.metrolist.shared.generated.resources.karaoke_sync
+import com.metrolist.shared.generated.resources.karaoke_sync_hint
 import com.metrolist.shared.generated.resources.karaoke_partner
 import com.metrolist.shared.generated.resources.karaoke_strength_percent
 import com.metrolist.shared.generated.resources.karaoke_turn_alternating
@@ -157,6 +159,21 @@ fun KaraokeBar(
             // Mic suara berdua wajib ada di layar karaoke, satu keadaan
             // dengan pemutar dan halaman Ruangan.
             LocalPlayerPlatform.current.AuDuoVoiceMicControl()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TurnChip(
+                    selected = Settings.shared.karaokeSyncEnabled,
+                    label = stringResource(Res.string.karaoke_sync),
+                    onClick = { Settings.shared.karaokeSyncEnabled = !Settings.shared.karaokeSyncEnabled },
+                )
+                Text(
+                    text = stringResource(Res.string.karaoke_sync_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = KaraokeCardMuted,
+                )
+            }
             Slider(
                 value = strength,
                 onValueChange = { Settings.shared.karaokeStrength = it },

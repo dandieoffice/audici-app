@@ -186,6 +186,7 @@ val EqualizerEnabledKey = "equalizerEnabled"
 val AudioBoostDbKey = "audioBoostDb"
 
 val KaraokeEnabledKey = "karaokeEnabled"
+val KaraokeSyncEnabledKey = "karaokeSyncEnabled"
 val KaraokeStrengthKey = "karaokeStrength"
 val KaraokeTurnPatternKey = "karaokeTurnPattern"
 

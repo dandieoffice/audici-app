@@ -5590,6 +5590,8 @@
     <string name="listen_together_voice_mute">Mute</string>
     <string name="listen_together_voice_unmute">Unmute</string>
     <string name="karaoke_title">Karaoke</string>
+    <string name="karaoke_sync">Karaoke sync</string>
+    <string name="karaoke_sync_hint">Aligns your partner voice with the lyrics by shifting music slightly. Turn off for normal chat.</string>
     <string name="karaoke_collapse">Collapse karaoke settings</string>
     <string name="karaoke_expand">Expand karaoke settings</string>
     <string name="listen_together_voice_mic_off">Mic off</string>
