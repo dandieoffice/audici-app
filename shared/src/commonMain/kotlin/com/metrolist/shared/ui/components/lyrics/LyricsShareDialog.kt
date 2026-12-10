@@ -86,10 +86,8 @@ import com.metrolist.shared.generated.resources.lyrics_share_story_image
 import com.metrolist.shared.generated.resources.lyrics_share_story_style
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.lyrics_share_text
+import com.metrolist.shared.generated.resources.lyrics_share_text_size
 import com.metrolist.shared.generated.resources.song
-import com.metrolist.shared.generated.resources.lyrics
-import com.metrolist.shared.generated.resources.lyrics_share_text
-import com.metrolist.shared.generated.resources.song_size
 import com.metrolist.shared.generated.resources.player_background_style
 import com.metrolist.shared.generated.resources.preview
 import com.metrolist.shared.generated.resources.secondary_text_color
