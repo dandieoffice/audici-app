@@ -326,6 +326,7 @@ internal fun CommunitySection(
                 PlayerMenuAction(
                     icon =
                         when (link.kind) {
+                            AboutCommunityLinkKind.INSTAGRAM -> MetrolistIconsBrand.Instagram
                             AboutCommunityLinkKind.DISCORD -> MetrolistIconsBrand.Discord
                             AboutCommunityLinkKind.TELEGRAM -> MetrolistIconsBrand.Telegram
                             AboutCommunityLinkKind.REPOSITORY -> MetrolistIconsBrand.Github
@@ -349,6 +350,7 @@ fun AuthorInfoSheet(
     val roleLabel =
         when (contributor.role) {
             AboutContributorRole.CREATOR -> sharedStringResource(Res.string.credits_creator)
+            AboutContributorRole.UPSTREAM_CREATOR -> sharedStringResource(Res.string.credits_upstream_creator)
             AboutContributorRole.ANDROID_LEAD -> sharedStringResource(Res.string.credits_android_lead)
             AboutContributorRole.DESKTOP_LEAD -> sharedStringResource(Res.string.credits_desktop_lead)
             AboutContributorRole.DISCORD_RICH_PRESENCE -> sharedStringResource(Res.string.discord_rpc_title)
