@@ -104,19 +104,16 @@ internal data class LyricsImageLayout(
     val artworkSize = 64f * contentScale
     val artworkX = padding + (if (story) 18f else 0f) * contentScale
     val cardTop = if (story) 30f else 18f
-    val artworkTop =
-        if (story) {
-            maxOf(48f * contentScale, cardTop + 8f * contentScale)
-        } else {
-            maxOf(30f * contentScale, cardTop + 8f * contentScale)
-        }
-    val titleTop = if (story) 58f * contentScale else artworkTop + 6f * contentScale
-    val artistTop = if (story) 84f * contentScale else titleTop + 22f * contentScale
-    val lyricsTop = if (story) 138f * contentScale else artworkTop + artworkSize + 14f * contentScale
+    // Story: kartu tetap persegi sama kayak format persegi, yang panjang
+    // cuma latarnya dan kartu di tengah.
+    val artworkTop = cardTop + 18f * contentScale
+    val titleTop = artworkTop + 6f * contentScale
+    val artistTop = titleTop + 22f * contentScale
+    val lyricsTop = artworkTop + artworkSize + 14f * contentScale
     val footerHeight = 34f * contentScale
     val footerTop =
         if (story) {
-            544f
+            cardTop + 238f * contentScale
         } else {
             minOf(canvasHeight - 72f * contentScale, canvasHeight - cardTop - footerHeight)
         }
