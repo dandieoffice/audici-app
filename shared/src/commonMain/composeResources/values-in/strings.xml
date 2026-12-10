@@ -999,6 +999,8 @@
     <string name="listen_together_connected">Terhubung</string>
     <string name="listen_together_reconnecting">Menghubungkan ulang…</string>
     <string name="listen_together_disconnected">Terputus</string>
+    <string name="listen_together_reconnect_hint">Menyambung ulang ke room. Posisi, antrean dan chat kamu tersimpan.</string>
+    <string name="listen_together_host_disconnected">Host terputus. Room tetap jalan dan host bisa masuk lagi dengan kode yang sama.</string>
     <string name="listen_together_error">Kesalahan koneksi</string>
     <string name="listen_together_room_code">Kode ruangan</string>
     <string name="listen_together_logs">Log koneksi</string>

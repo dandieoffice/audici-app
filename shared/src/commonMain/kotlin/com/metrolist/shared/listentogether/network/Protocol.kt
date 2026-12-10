@@ -69,6 +69,7 @@ object ProtocolFeatures {
     const val TRACK_REVISION = "track_revision"
     const val ROOM_CHAT = "room_chat"
     const val VOICE_SIGNALING = "voice_signaling"
+    const val FAST_RECONNECT = "fast_reconnect"
 
     val supported =
         listOf(
@@ -83,6 +84,7 @@ object ProtocolFeatures {
             TRACK_REVISION,
             ROOM_CHAT,
             VOICE_SIGNALING,
+            FAST_RECONNECT,
         )
 }
 

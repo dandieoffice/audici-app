@@ -115,7 +115,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import com.metrolist.shared.listentogether.toSongItem as trackInfoToSongItem
 
 private fun defaultListenTogetherReconnectDelayMillis(attempt: Int): Long {
-    val base = (1_000L shl minOf(attempt - 1, 6)).coerceAtMost(60_000L)
+    // Cepat di awal (300 ms, 600 ms, 1,2 dtk, ...) supaya gangguan singkat
+    // pulih nyaris seketika, lalu melambat sampai 30 dtk. Total 15 percobaan
+    // sekitar 4 menit, sejalan masa tenggang relay 5 menit.
+    val base = (300L shl minOf(attempt - 1, 7)).coerceAtMost(30_000L)
     return base + Random.nextLong((base / 5).coerceAtLeast(1L))
 }
 
@@ -525,6 +528,8 @@ class ListenTogetherManager(
                     }
                     codec.compressionEnabled = serverCapabilities.supportsCompression
                     serverFeatures = serverCapabilities.features.toSet()
+                    _voiceSignalingAvailable.value =
+                        ProtocolFeatures.VOICE_SIGNALING in serverFeatures
                     socket = session
                     reconnectJob?.cancel()
                     reconnectJob = null
@@ -2111,6 +2116,11 @@ class ListenTogetherManager(
             sessionReconnectRejected = false
         }
         emitNotice(ListenTogetherText.RECONNECTED)
+        if (ProtocolFeatures.VOICE_SIGNALING in serverFeatures) {
+            // Relay menandai mic mati selama putus; laporkan status asli
+            // (menyala bila proses tidak mati, mati bila aplikasi baru dibuka).
+            broadcastVoiceState(_voiceMicEnabled.value)
+        }
         if (payload.isHost) {
             syncHostReconnectedPlayback(payload.state)
         } else {
