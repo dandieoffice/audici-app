@@ -182,6 +182,63 @@ object AudiciIcons {
                 ),
         )
     }
+
+    // Headphone untuk AuDuo: dengerin bareng dalam satu room.
+    val AuDuo: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.AuDuo",
+            paths =
+                listOf(
+                    "M4.5 16.5v-4a7.5 7.5 0 0 1 15 0v4",
+                    "M3.5 14.5h3.2v5.2H3.5Z",
+                    "M17.3 14.5h3.2v5.2h-3.2Z",
+                    "M12 19.7h.01",
+                ),
+        )
+    }
+
+    // Gelembung obrolan untuk chat room AuDuo.
+    val ChatRoom: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.ChatRoom",
+            paths =
+                listOf(
+                    "M6.5 3.5h11A2.5 2.5 0 0 1 20 6v7.5a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 4v-4h-1" +
+                        "A2.5 2.5 0 0 1 4 13.5V6a2.5 2.5 0 0 1 2.5-2.5Z",
+                    "M8.2 9.8h.01",
+                    "M12 9.8h.01",
+                    "M15.8 9.8h.01",
+                ),
+        )
+    }
+
+    // Gelombang suara untuk suara berdua di room.
+    val VoiceDuo: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.VoiceDuo",
+            paths =
+                listOf(
+                    "M4.5 10v4",
+                    "M8.5 7v10",
+                    "M12.5 4.5v15",
+                    "M16.5 7.5v9",
+                    "M20 10.5v3",
+                ),
+        )
+    }
+
+    // Garis naik untuk Recap.
+    val Recap: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Recap",
+            paths =
+                listOf(
+                    "M4 4v15.5h16",
+                    "m7 14.5 4-4.5 3.5 2.5L19 7.5",
+                    "M15.8 7.2H19v3.2",
+                ),
+        )
+    }
 }
 
 private fun audiciStrokeIcon(

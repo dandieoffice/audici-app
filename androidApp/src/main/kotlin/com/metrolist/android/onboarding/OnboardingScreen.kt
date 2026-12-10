@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.metrolist.android.extensions.findActivity
 import com.metrolist.android.locale.AppLocale
@@ -56,6 +56,7 @@ import com.metrolist.shared.generated.resources.settings_playback
 import com.metrolist.shared.generated.resources.side_menu_welcome
 import com.metrolist.shared.generated.resources.yes
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.MetrolistIconsBrand
 import com.metrolist.shared.ui.onboarding.OnboardingPage
@@ -172,13 +173,13 @@ internal fun OnboardingScreen(
                 },
             icon =
                 when (page) {
-                    OnboardingPage.WELCOME -> MetrolistIcons.Outlined.MusicNote
-                    OnboardingPage.MIGRATION -> MetrolistIcons.Outlined.LibraryMusic
+                    OnboardingPage.WELCOME -> AudiciIcons.Play
+                    OnboardingPage.MIGRATION -> AudiciIcons.Library
                     OnboardingPage.MIGRATION_COMPLETE -> MetrolistIcons.Filled.Check
                     OnboardingPage.CRASH_REPORTS -> MetrolistIcons.Outlined.Security
                     OnboardingPage.NOTIFICATIONS -> MetrolistIcons.Outlined.NotificationsNone
                     OnboardingPage.LANGUAGE_LYRICS -> MetrolistIcons.Outlined.Language
-                    OnboardingPage.PLAYBACK -> MetrolistIcons.Outlined.PlayArrow
+                    OnboardingPage.PLAYBACK -> AudiciIcons.Play
                     OnboardingPage.FINISH -> MetrolistIcons.Filled.Check
                 },
             step = index + 1,
@@ -348,7 +349,7 @@ internal fun OnboardingScreen(
     val content = pageContent(safePageIndex)
     val previousContent = if (safePageIndex > 0) pageContent(safePageIndex - 1) else null
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF050505)) {
         OnboardingContent(
             content = content,
             previousContent = previousContent,

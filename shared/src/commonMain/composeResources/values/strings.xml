@@ -3555,7 +3555,27 @@
     <!-- Temporary onboarding design lab -->
     <!-- Translators: Label for tagline in the onboarding. -->
     <!-- Translators: Supporting text beneath the welcome option in the onboarding. -->
-    <string name="onboarding_welcome_description">Set up privacy and system permissions before your first listen.</string>
+    <string name="onboarding_welcome_description">Listen together, sing along, and relive your favourite songs. A few quick setup steps come first.</string>
+    <!-- Translators: Heading for the AuDuo feature highlight in the onboarding. -->
+    <string name="onboarding_feature_auduo_title">AuDuo</string>
+    <!-- Translators: Supporting text for the AuDuo feature highlight in the onboarding. -->
+    <string name="onboarding_feature_auduo_description">Listen together in sync in one room, wherever you both are.</string>
+    <!-- Translators: Heading for the karaoke feature highlight in the onboarding. -->
+    <string name="onboarding_feature_karaoke_title">Karaoke</string>
+    <!-- Translators: Supporting text for the karaoke feature highlight in the onboarding. -->
+    <string name="onboarding_feature_karaoke_description">Soften the vocals and take turns singing with your friend.</string>
+    <!-- Translators: Heading for the room chat feature highlight in the onboarding. -->
+    <string name="onboarding_feature_chat_title">Room chat</string>
+    <!-- Translators: Supporting text for the room chat feature highlight in the onboarding. -->
+    <string name="onboarding_feature_chat_description">Chat right inside the room without switching apps.</string>
+    <!-- Translators: Heading for the voice together feature highlight in the onboarding. -->
+    <string name="onboarding_feature_voice_title">Voice together</string>
+    <!-- Translators: Supporting text for the voice together feature highlight in the onboarding. -->
+    <string name="onboarding_feature_voice_description">Talk by voice while the song keeps playing.</string>
+    <!-- Translators: Heading for the Recap feature highlight in the onboarding. -->
+    <string name="onboarding_feature_recap_title">Recap</string>
+    <!-- Translators: Supporting text for the Recap feature highlight in the onboarding. -->
+    <string name="onboarding_feature_recap_description">See a summary of your songs and listening moments together.</string>
     <string name="onboarding_welcome_privacy_description">Set up your privacy preferences before your first listen.</string>
     <!-- Translators: Heading for migration in the onboarding. -->
     <string name="onboarding_migration_title">Your v13 library is here</string>
