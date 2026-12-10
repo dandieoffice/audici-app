@@ -9,6 +9,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -17,6 +18,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -44,14 +46,21 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +68,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.components.focusOutline
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 val LocalFloatingNavBar = compositionLocalOf { false }
 
@@ -167,9 +178,81 @@ internal fun <T> AudiciNavigationDock(
         ) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = IndicatorInset)) {
                 val slotWidth = if (items.isEmpty()) 0.dp else maxWidth / items.size
+                val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                // Indeks visual pil: di RTL urutan tab terbalik di layar.
+                val visualIndex =
+                    if (selectedIndex < 0) {
+                        -1
+                    } else if (isRtl) {
+                        items.lastIndex - selectedIndex
+                    } else {
+                        selectedIndex
+                    }
+                // Geser di area tombol navbar: pil mengikuti jari, tab dan
+                // halaman berpindah begitu pil melewati tengah slot tetangga,
+                // lalu pil snap rapi saat jari dilepas. Ketuk tetap jalan
+                // lewat selectable tiap tab. Gestur hanya di dock, jadi
+                // gulir vertikal dan daftar horizontal halaman tidak bentrok.
+                val dragOffsetPx = remember { Animatable(0f) }
+                var dragging by remember { mutableStateOf(false) }
+                val dragScope = rememberCoroutineScope()
+                val slotPx = with(LocalDensity.current) { slotWidth.toPx() }
+                val currentVisualIndex by rememberUpdatedState(visualIndex)
+                val currentItems by rememberUpdatedState(items)
+                val currentOnSelect by rememberUpdatedState(onSelect)
+                val currentSlotPx by rememberUpdatedState(slotPx)
+                val currentMotionEnabled by rememberUpdatedState(motionEnabled)
+                val snapDrag: () -> Unit = {
+                    dragging = false
+                    dragScope.launch {
+                        if (currentMotionEnabled) {
+                            dragOffsetPx.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = 420f))
+                        } else {
+                            dragOffsetPx.snapTo(0f)
+                        }
+                    }
+                }
+                val dragModifier =
+                    if (items.size > 1 && selectedIndex >= 0) {
+                        Modifier.pointerInput(Unit) {
+                            detectHorizontalDragGestures(
+                                onDragStart = {
+                                    dragging = true
+                                    dragScope.launch { dragOffsetPx.stop() }
+                                },
+                                onDragEnd = snapDrag,
+                                onDragCancel = snapDrag,
+                            ) { change, dragAmount ->
+                                change.consume()
+                                val slot = currentSlotPx
+                                val visual = currentVisualIndex
+                                if (slot > 0f && visual >= 0) {
+                                    val minDrag = -visual * slot
+                                    val maxDrag = (currentItems.lastIndex - visual) * slot
+                                    val nextDrag = (dragOffsetPx.value + dragAmount).coerceIn(minDrag, maxDrag)
+                                    dragScope.launch { dragOffsetPx.snapTo(nextDrag) }
+                                    val nearestVisual =
+                                        ((visual * slot + nextDrag) / slot)
+                                            .roundToInt()
+                                            .coerceIn(0, currentItems.lastIndex)
+                                    if (nearestVisual != visual) {
+                                        // Jaga pil tetap di bawah jari sesudah tab berganti.
+                                        val adjusted = nextDrag - (nearestVisual - visual) * slot
+                                        dragScope.launch { dragOffsetPx.snapTo(adjusted) }
+                                        val nearestIndex =
+                                            if (isRtl) currentItems.lastIndex - nearestVisual else nearestVisual
+                                        currentOnSelect(currentItems[nearestIndex].key)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    }
+                Box(Modifier.fillMaxSize().then(dragModifier)) {
                 if (selectedIndex >= 0 && slotWidth > 0.dp) {
-                    val indicatorOffset by animateDpAsState(
-                        targetValue = slotWidth * selectedIndex,
+                    val animatedBaseOffset by animateDpAsState(
+                        targetValue = slotWidth * visualIndex,
                         animationSpec =
                             if (motionEnabled) {
                                 spring(dampingRatio = 0.78f, stiffness = 420f)
@@ -178,6 +261,13 @@ internal fun <T> AudiciNavigationDock(
                             },
                         label = "audiciDockIndicator",
                     )
+                    val dragOffsetDp = with(LocalDensity.current) { dragOffsetPx.value.toDp() }
+                    val indicatorOffset =
+                        if (dragging) {
+                            slotWidth * visualIndex + dragOffsetDp
+                        } else {
+                            animatedBaseOffset + dragOffsetDp
+                        }
                     Box(
                         Modifier
                             .offset(x = indicatorOffset)
@@ -202,6 +292,7 @@ internal fun <T> AudiciNavigationDock(
                             modifier = itemModifier(item.key).weight(1f),
                         )
                     }
+                }
                 }
             }
         }
