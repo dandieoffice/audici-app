@@ -87,6 +87,7 @@ import com.metrolist.android.ui.menu.rememberSpeedDialToggle
 import com.metrolist.android.ui.utils.playSong
 import com.metrolist.android.utils.copyToClipboard
 import com.metrolist.android.utils.startActivitySafely
+import com.metrolist.android.viewmodels.HomeViewModel
 import com.metrolist.android.viewmodels.SearchViewModel
 import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.metrolist.shared.generated.resources.Res
@@ -107,6 +108,7 @@ import com.metrolist.shared.generated.resources.voice_search_prompt
 import com.metrolist.shared.generated.resources.voice_search_unavailable
 import com.metrolist.shared.generated.resources.youtube_music
 import com.metrolist.shared.model.AlbumItem
+import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.EpisodeItem
@@ -131,6 +133,7 @@ import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.Navigator
 import com.metrolist.shared.ui.navigation.PredictiveNavigationContent
 import com.metrolist.shared.ui.navigation.Screen
+import com.metrolist.shared.ui.screens.SearchRecommendations
 import com.metrolist.shared.ui.screens.SearchScreen
 import com.metrolist.shared.ui.screens.searchScreenText
 import com.metrolist.shared.utils.ShareUrls
@@ -151,6 +154,7 @@ fun SearchScreen(
     onInitialQueryConsumed: () -> Unit = {},
     onSearchResultsVisible: (Boolean) -> Unit = {},
     searchViewModel: SearchViewModel = koinViewModel(),
+    homeViewModel: HomeViewModel = koinViewModel(),
 ) {
     val voiceSearchPromptText = stringResource(Res.string.voice_search_prompt)
     val voiceSearchUnavailableText = stringResource(Res.string.voice_search_unavailable)
@@ -160,6 +164,30 @@ fun SearchScreen(
     val playlistLinkText = stringResource(Res.string.playlist_link)
 
     val searchUiState by searchViewModel.shared.uiState.collectAsState()
+    // Rekomendasi kolom cari kosong memakai data Beranda yang sudah dimuat,
+    // tanpa permintaan jaringan baru.
+    val homeUiState by homeViewModel.shared.uiState.collectAsState()
+    val searchRecommendations =
+        remember(homeUiState) {
+            SearchRecommendations(
+                songs = (homeUiState.quickPicks + homeUiState.trending).distinctBy { it.id }.take(12),
+                albums = (homeUiState.newReleases + homeUiState.albumCharts).distinctBy { it.id }.take(12),
+                moods =
+                    homeUiState.moodsAndGenres
+                        .distinctBy { it.id to it.params }
+                        .take(12)
+                        .map { genre ->
+                            BrowseItem(
+                                id = genre.id,
+                                title = genre.name,
+                                thumbnail = genre.thumbnail,
+                                params = genre.params,
+                            )
+                        },
+                isLoading = homeUiState.isLoading || homeUiState.isContentLoading || homeUiState.isRestoringCache,
+                hasError = homeUiState.error != null,
+            )
+        }
     val query = searchUiState.query
     val isQuerySubmitted = searchUiState.isQuerySubmitted
     var isResultsPage by rememberSaveable { mutableStateOf(isQuerySubmitted) }
@@ -492,6 +520,10 @@ fun SearchScreen(
                                     playSong(item.toSongItem(), playerConnection, scope)
                                 }
 
+                                is BrowseItem -> {
+                                    navigator.navigate(Screen.Browse(item.id, item.params, item.title))
+                                }
+
                                 else -> {}
                             }
                         },
@@ -557,6 +589,7 @@ fun SearchScreen(
                             }
                         },
                         itemContainer = itemContainer,
+                        recommendations = searchRecommendations,
                         onMicrophoneClick =
                             if (voiceSearchEnabled) {
                                 launchVoiceSearch

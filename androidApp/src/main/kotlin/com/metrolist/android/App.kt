@@ -298,8 +298,14 @@ class App :
         playbackNetworkMonitor.start()
         AppLocale.sync(this)
         legacyInstallMigration = LegacyInstallMigration(this)
-        hadLegacyInstallationAtStartup = legacyInstallMigration.hasLegacyInstallation()
-        onboardingManager = OnboardingManager(this, hadLegacyInstallationAtStartup)
+        val libraryState = legacyInstallMigration.libraryState()
+        hadLegacyInstallationAtStartup = libraryState == LegacyInstallMigration.LibraryState.LEGACY
+        onboardingManager =
+            OnboardingManager(
+                this,
+                hadLegacyInstallationAtStartup,
+                hasExistingLibrary = libraryState == LegacyInstallMigration.LibraryState.CURRENT,
+            )
         applyTvContinuePlaybackDefault()
         if (hadLegacyInstallationAtStartup) Settings.shared.migrateLegacyV13AccountSettings()
         setPlaybackServicesEnabled(onboardingManager.isComplete)

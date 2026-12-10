@@ -26,12 +26,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 
@@ -66,6 +69,7 @@ fun PlayerMenuActionGroup(
                     index == actions.lastIndex -> RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
                     else -> RoundedCornerShape(6.dp)
                 }
+            val isSelected = action.selected == true
             Card(
                 onClick = action.onClick,
                 enabled = action.enabled,
@@ -74,13 +78,22 @@ fun PlayerMenuActionGroup(
                         .fillMaxWidth()
                         .animateContentSize()
                         .alpha(if (action.enabled) 1f else 0.6f)
+                        .semantics { selected = isSelected }
                         .tvFocusHighlight(shape)
                         .navigationPopupSource(shape),
                 shape = shape,
                 colors =
-                    CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ),
+                    if (isSelected) {
+                        // Status aktif memakai hijau Audici di hitam, sama di semua tema.
+                        CardDefaults.cardColors(
+                            containerColor = Color(0xFF0A4023),
+                            contentColor = Color(0xFFF4FFF6),
+                        )
+                    } else {
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        )
+                    },
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
                 Row(
@@ -104,11 +117,25 @@ fun PlayerMenuActionGroup(
                             Text(
                                 text = description,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color =
+                                    if (isSelected) {
+                                        Color(0xFFB9D8C2)
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                    }
+                    if (isSelected) {
+                        Spacer(Modifier.width(12.dp))
+                        Icon(
+                            MetrolistIcons.Filled.Check,
+                            contentDescription = null,
+                            tint = Color(0xFF2FD35F),
+                            modifier = Modifier.size(24.dp),
+                        )
                     }
                 }
             }

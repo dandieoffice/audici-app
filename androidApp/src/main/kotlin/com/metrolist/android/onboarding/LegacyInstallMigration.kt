@@ -32,19 +32,27 @@ class LegacyInstallMigration(
         recoverInterruptedMigration()
     }
 
-    fun hasLegacyInstallation(): Boolean {
+    enum class LibraryState {
+        NONE,
+        LEGACY,
+        CURRENT,
+    }
+
+    fun libraryState(): LibraryState {
         val database = context.getDatabasePath(DATABASE_NAME)
-        if (!database.isFile) return false
+        if (!database.isFile) return LibraryState.NONE
         return runCatching {
             SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY) { }.use { db ->
                 val identity =
                     db.rawQuery("SELECT identity_hash FROM room_master_table WHERE id = 42", null).use { cursor ->
                         if (cursor.moveToFirst()) cursor.getString(0) else null
                     }
-                !isKmpIdentity(identity)
+                if (isKmpDatabase(db.version, identity)) LibraryState.CURRENT else LibraryState.LEGACY
             }
-        }.getOrDefault(true)
+        }.getOrDefault(LibraryState.LEGACY)
     }
+
+    fun hasLegacyInstallation(): Boolean = libraryState() == LibraryState.LEGACY
 
     suspend fun migrate(): Result<Unit> =
         operationMutex.withLock {
@@ -251,7 +259,22 @@ class LegacyInstallMigration(
                 "1bec83ca2ed6d6a123d06586bbac8e08",
             )
 
+        // First database version of the KMP rewrite; pre-KMP libraries stay below it.
+        private const val FIRST_KMP_DATABASE_VERSION = 36
+
         internal fun isKmpIdentity(identity: String?): Boolean = identity in KMP_IDENTITY_HASHES
+
+        /**
+         * The identity hash changes on every schema bump, so a hash list alone
+         * misreads a newer current library as legacy (database v70 shipped
+         * without its hash listed, which reset onboarding on every launch).
+         * The database version only moves forward, so it decides first and the
+         * known hashes cover KMP libraries older than the exported schemas.
+         */
+        internal fun isKmpDatabase(
+            version: Int,
+            identity: String?,
+        ): Boolean = version >= FIRST_KMP_DATABASE_VERSION || isKmpIdentity(identity)
 
         /** The newest v13 database kept by "Continue with an empty library", or null when none is left. */
         fun latestRecoveryCopy(context: Context): File? =

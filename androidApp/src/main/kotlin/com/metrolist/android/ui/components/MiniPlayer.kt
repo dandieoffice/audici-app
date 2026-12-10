@@ -114,6 +114,7 @@ import com.metrolist.android.LocalPlaylistAdder
 import com.metrolist.android.playback.LocalPlayerConnection
 import com.metrolist.android.ui.player.MusicVideoSurface
 import com.metrolist.android.ui.theme.PlayerColorExtractor
+import com.metrolist.shared.ui.theme.LocalSongAccent
 import com.metrolist.shared.constants.MiniPlayerHeight
 import com.metrolist.shared.constants.ModernMiniPlayerHorizontalPadding
 import com.metrolist.shared.constants.modernMiniPlayerHeight
@@ -880,7 +881,7 @@ internal fun MiniPlayerCard(
             )
 
             if (!isModern && !useDesktopLayout) {
-                val progressColor = MaterialTheme.colorScheme.primary
+                val progressColor = LocalSongAccent.current.accent
                 Box(
                     modifier =
                         Modifier
@@ -1070,7 +1071,7 @@ private fun ModernMiniPlayerContent(
     videoPlayer: androidx.media3.common.Player?,
     showVideo: Boolean,
 ) {
-    val primaryColor = MaterialTheme.colorScheme.primary
+    val primaryColor = LocalSongAccent.current.accent
 
     val isLiked = SongLikeState.isLikedAsState(currentSong.id)
 
@@ -1244,8 +1245,8 @@ private fun VintageMiniPlayerContent(
             shapes = IconButtonDefaults.shapes(shape = CircleShape),
             colors =
                 IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = Color.Black,
+                    containerColor = LocalSongAccent.current.accent,
+                    contentColor = LocalSongAccent.current.onAccent,
                 ),
         ) {
             if (isPlaybackLoading) {

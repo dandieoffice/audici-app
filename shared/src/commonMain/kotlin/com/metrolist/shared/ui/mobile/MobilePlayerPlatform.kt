@@ -92,6 +92,13 @@ internal class MobilePlayerPlatform(
     }
 
     @Composable
+    override fun hasKaraokePartner(): Boolean {
+        val inRoom by listenTogether.isInRoom.collectAsState()
+        val roomState by listenTogether.roomState.collectAsState()
+        return inRoom && (roomState?.users?.size ?: 0) >= 2
+    }
+
+    @Composable
     override fun isDeviceConnectActive() = false
 
     @Composable

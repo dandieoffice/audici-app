@@ -12,7 +12,11 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +48,53 @@ import kotlinx.coroutines.withContext
 val DefaultThemeColor = Color(0xFF22C55E)
 
 val LocalPlayerDarkThemeColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
+
+/**
+ * Aksen warna lagu yang sedang diputar, diambil dari sampul album.
+ * Hijau Audici tetap warna merek aplikasi; aksen ini hanya untuk permukaan
+ * pemutar (mini player, tombol play, bar karaoke, lirik aktif) dan kembali
+ * ke hijau Audici bila sampul tidak punya warna dominan yang aman.
+ */
+data class SongAccent(
+    val accent: Color,
+    val onAccent: Color,
+)
+
+val AudiciSongAccent = SongAccent(accent = DefaultThemeColor, onAccent = Color.Black)
+
+val LocalSongAccent = compositionLocalOf { AudiciSongAccent }
+
+/**
+ * Normalisasi warna sampul jadi aksen yang terbaca di atas hitam pekat:
+ * rona dipertahankan, kejenuhan dijaga cukup hidup, terang dikunci di zona
+ * aman. Sampul nyaris abu, terlalu gelap, atau gagal dimuat memakai hijau
+ * Audici.
+ */
+fun normalizeSongAccent(seed: Color?): SongAccent {
+    if (seed == null || seed == ArtworkFallbackSeedColor) return AudiciSongAccent
+    val hct = Hct.fromInt(seed.toArgb())
+    if (hct.chroma < 14.0) return AudiciSongAccent
+    val accent =
+        Color(
+            Hct
+                .from(hct.hue, hct.chroma.coerceIn(38.0, 74.0), 64.0)
+                .toInt(),
+        )
+    return SongAccent(accent = accent, onAccent = Color.Black)
+}
+
+/** Aksen lagu yang berganti halus saat lagu berganti, hormati kurangi animasi. */
+@Composable
+fun rememberSongAccent(seed: Color?): SongAccent {
+    val target = remember(seed) { normalizeSongAccent(seed) }
+    val reducedMotion = rememberReducedMotion()
+    val accent by animateColorAsState(
+        targetValue = target.accent,
+        animationSpec = if (reducedMotion) snap() else tween(durationMillis = 700),
+        label = "songAccent",
+    )
+    return SongAccent(accent = accent, onAccent = target.onAccent)
+}
 
 // Official material-color-utilities Score fallback (Google Blue), used when the artwork has no usable colour.
 val ArtworkFallbackSeedColor = Color(0xFF4285F4)
@@ -115,7 +166,11 @@ fun MetrolistTheme(
     val motionScheme = remember { MotionScheme.expressive() }
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
 
-    CompositionLocalProvider(LocalPlayerDarkThemeColorScheme provides darkPlayerColorScheme) {
+    val songAccent = rememberSongAccent(seedColor.takeIf { seedFromArtwork })
+    CompositionLocalProvider(
+        LocalPlayerDarkThemeColorScheme provides darkPlayerColorScheme,
+        LocalSongAccent provides songAccent,
+    ) {
         IosAppearanceProvider {
             MaterialExpressiveTheme(
                 colorScheme = animatedColorScheme,

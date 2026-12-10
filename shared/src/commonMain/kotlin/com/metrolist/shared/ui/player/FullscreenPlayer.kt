@@ -129,6 +129,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.uiEnhanced
+import com.metrolist.shared.ui.theme.LocalSongAccent
 import com.metrolist.shared.ui.utils.nativeBlurCompat
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.utils.formatDuration
@@ -813,6 +814,9 @@ private fun SubtitleOverlay(
                                         karaokeAgentOrder,
                                         Settings.shared.karaokeTurnPattern,
                                         Settings.shared.karaokeEnabled,
+                                        LocalPlayerPlatform.current.hasKaraokePartner(),
+
+                                        youColor = if (LocalPlayerPlatform.current.hasKaraokePartner()) com.metrolist.shared.ui.components.lyrics.KaraokeYouColor else LocalSongAccent.current.accent,
                                     ),
                                 lyricStyle = style,
                                 textMeasurer = rememberTextMeasurer(),

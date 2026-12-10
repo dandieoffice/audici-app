@@ -8,12 +8,14 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -26,7 +28,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +36,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -50,10 +50,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationItemIconPosition
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarArrangement
-import androidx.compose.material3.ShortNavigationBarDefaults
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
@@ -678,18 +674,27 @@ private fun <T> ColumnScope.SlimNavigationBar(
     itemModifier: @Composable (T) -> Modifier,
     navigationSuiteType: NavigationSuiteType,
 ) {
+    val motionEnabled = rememberNavigationMotion().enabled
     AnimatedVisibility(
         visible = navigationVisible,
         enter =
-            expandVertically(
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
-                expandFrom = Alignment.Bottom,
-            ),
+            if (motionEnabled) {
+                slideInVertically(
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 500f),
+                    initialOffsetY = { it / 2 },
+                ) + fadeIn()
+            } else {
+                EnterTransition.None
+            },
         exit =
-            shrinkVertically(
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
-                shrinkTowards = Alignment.Bottom,
-            ),
+            if (motionEnabled) {
+                slideOutVertically(
+                    animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
+                    targetOffsetY = { it / 2 },
+                ) + fadeOut()
+            } else {
+                ExitTransition.None
+            },
     ) {
         SlimNavigationBarContent(
             items = items,
@@ -702,7 +707,6 @@ private fun <T> ColumnScope.SlimNavigationBar(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun <T> SlimNavigationBarContent(
     items: List<AdaptiveNavigationItem<T>>,
@@ -712,43 +716,16 @@ private fun <T> SlimNavigationBarContent(
     itemModifier: @Composable (T) -> Modifier,
     isCompact: Boolean,
 ) {
-    ShortNavigationBar(
-        modifier =
-            Modifier
-                .background(containerColor)
-                .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
-                .height(56.dp),
+    // Mode rata tetap memakai dock Audici yang sama, hanya tanpa margin
+    // melayang dan bayangan, supaya identitas navigasi tidak berubah.
+    AudiciNavigationDock(
+        items = items,
+        selectedKey = selectedKey,
+        onSelect = onSelect,
+        floating = false,
+        itemModifier = itemModifier,
         containerColor = containerColor,
-        windowInsets = WindowInsets(0),
-        arrangement =
-            if (isCompact) {
-                ShortNavigationBarArrangement.EqualWeight
-            } else {
-                ShortNavigationBarArrangement.Centered
-            },
-    ) {
-        items.forEach { item ->
-            val selected = item.key == selectedKey
-            ShortNavigationBarItem(
-                selected = selected,
-                onClick = { onSelect(item.key) },
-                icon = {
-                    Icon(
-                        imageVector = if (selected) item.selectedIcon else item.icon,
-                        contentDescription = item.label,
-                    )
-                },
-                label = null,
-                iconPosition =
-                    if (isCompact) {
-                        NavigationItemIconPosition.Top
-                    } else {
-                        NavigationItemIconPosition.Start
-                    },
-                modifier = itemModifier(item.key),
-            )
-        }
-    }
+    )
 }
 
 @Composable

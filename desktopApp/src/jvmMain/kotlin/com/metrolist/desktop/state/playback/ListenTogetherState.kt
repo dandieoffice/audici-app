@@ -30,6 +30,13 @@ import com.metrolist.shared.generated.resources.listen_together_suggestion_appro
 import com.metrolist.shared.generated.resources.listen_together_suggestion_rejected
 import com.metrolist.shared.generated.resources.listen_together_suggestion_submitted
 import com.metrolist.shared.generated.resources.listen_together_track_load_failed
+import com.metrolist.shared.generated.resources.listen_together_chat_send_failed
+import com.metrolist.shared.generated.resources.listen_together_fallback_relay
+import com.metrolist.shared.generated.resources.listen_together_fallback_relay_new_room
+import com.metrolist.shared.generated.resources.listen_together_server_rejected
+import com.metrolist.shared.generated.resources.listen_together_voice_mic_not_found
+import com.metrolist.shared.generated.resources.listen_together_voice_mic_permission_denied
+import com.metrolist.shared.generated.resources.listen_together_voice_mic_unavailable
 import com.metrolist.shared.generated.resources.scrobble_connection_failed
 import com.metrolist.shared.listentogether.ListenTogetherLogLevel
 import com.metrolist.shared.listentogether.ListenTogetherLogger
@@ -94,6 +101,10 @@ object ListenTogetherState {
             getString(Res.string.listen_together_voice_mic_permission_denied)
         presentationTextMap[ListenTogetherText.VOICE_MIC_NOT_FOUND] = getString(Res.string.listen_together_voice_mic_not_found)
         presentationTextMap[ListenTogetherText.VOICE_MIC_UNAVAILABLE] = getString(Res.string.listen_together_voice_mic_unavailable)
+        presentationTextMap[ListenTogetherText.CHAT_SEND_FAILED] = getString(Res.string.listen_together_chat_send_failed)
+        presentationTextMap[ListenTogetherText.SERVER_REJECTED] = getString(Res.string.listen_together_server_rejected)
+        presentationTextMap[ListenTogetherText.FALLBACK_RELAY] = getString(Res.string.listen_together_fallback_relay)
+        presentationTextMap[ListenTogetherText.FALLBACK_RELAY_NEW_ROOM] = getString(Res.string.listen_together_fallback_relay_new_room)
     }
 
     private val httpClientDelegate =

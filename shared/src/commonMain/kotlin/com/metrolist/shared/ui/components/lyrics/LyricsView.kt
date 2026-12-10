@@ -127,6 +127,7 @@ import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.zoomedLyricsTextSize
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.theme.LocalSongAccent
 import com.metrolist.shared.ui.components.expressiveEntrance
 import com.metrolist.shared.ui.components.lyrics.words.LocalLyricsAnimationVisible
 import com.metrolist.shared.ui.components.lyrics.words.LyricsAnimationStyle
@@ -262,6 +263,8 @@ fun LyricsView(
     isBuffering: Boolean = false,
     isVisible: Boolean = true,
     isLiquidBackground: Boolean = Settings.shared.playerBackgroundStyle == PlayerBackgroundStyle.LIQUID,
+    // True only in an AuDuo room with a partner; solo karaoke is all your color.
+    karaokeHasPartner: Boolean = false,
 ) {
     val textColor = resolveLyricsTextColor(textColor)
     val translationShimmer = rememberTranslationShimmer(translationProgress.isTranslating && isVisible)
@@ -1592,6 +1595,8 @@ fun LyricsView(
                                                                     karaokeAgentOrder,
                                                                     Settings.shared.karaokeTurnPattern,
                                                                     Settings.shared.karaokeEnabled,
+                                                                    karaokeHasPartner,
+                                                                    youColor = if (karaokeHasPartner) com.metrolist.shared.ui.components.lyrics.KaraokeYouColor else LocalSongAccent.current.accent,
                                                                 ),
                                                             textMeasurer = textMeasurer,
                                                             isPlaying = isPlaying && isVisible,

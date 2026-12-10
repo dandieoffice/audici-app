@@ -191,6 +191,7 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.theme.LocalSongAccent
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.Logger
@@ -1908,40 +1909,52 @@ internal fun LyricsViewWithPosition(
 ) {
     val uiState by viewModel.uiState.collectWhilePlayerActive(LocalPlayerPositionActive.current)
     val shareLyrics = LocalPlayerPlatform.current.lyricsShareAction(viewModel)
+    val karaokeHasPartner = LocalPlayerPlatform.current.hasKaraokePartner()
     val displayedProvider = if (isLocalLyricsProvider(provider)) stringResource(Res.string.local) else provider
     val providedByText = displayedProvider?.let { stringResource(Res.string.lyrics_provided_by, it) }
 
-    if (uiState.isKaraokeActive) {
-        KaraokeBar()
+    // Bar and lyrics in one column, bar first: lyrics start below the card
+    // and can never draw or touch over it. They used to be bare siblings, so
+    // box-like parents stacked the lyrics on top of the bar and swallowed
+    // every tap on the slider and turn chips.
+    Column(modifier = modifier) {
+        AnimatedVisibility(
+            visible = uiState.isKaraokeActive,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            KaraokeBar(hasPartner = karaokeHasPartner)
+        }
+        LyricsView(
+            noLyricsText = stringResource(Res.string.lyrics_not_found),
+            translationProgress = uiState.lyricsTranslationProgress,
+            autoScrollText = stringResource(Res.string.lyrics_auto_scroll_btn),
+            onShareSelection = shareLyrics,
+            lyricsProvidedBy = { providerName -> providedByText?.takeIf { providerName == displayedProvider } ?: providerName },
+            lyrics = lyrics,
+            songwriters = songwriters,
+            agents = agents,
+            provider = displayedProvider,
+            providerUrl = lyricsProviderUrl(provider, uiState.lyricsMeta?.sourceId, uiState.lyricsMeta?.lyricSource),
+            lyricsMeta = uiState.lyricsMeta,
+            lyricsCuratorUrl = lyricsCuratorUrl(provider, uiState.lyricsMeta?.lyricsCuratorId, uiState.lyricsMeta?.lyricSource),
+            currentPositionFlow = viewModel.currentPosition,
+            positionReader = viewModel::currentPositionMs,
+            playbackSpeed = viewModel.playbackSpeed.collectAsState().value,
+            timingOffsetMs = timingOffsetMs,
+            lyricsRetimed = uiState.mvLyricsRetimed,
+            isPlaying = uiState.isPlaying,
+            isVisible = LocalPlayerPositionActive.current,
+            onSeek = onSeek,
+            isLoading = isLoading,
+            textColor = textColor,
+            songId = uiState.currentSong?.id,
+            isCasting = isCasting,
+            isBuffering = isBuffering,
+            karaokeHasPartner = karaokeHasPartner,
+            modifier = Modifier.weight(1f),
+        )
     }
-    LyricsView(
-        noLyricsText = stringResource(Res.string.lyrics_not_found),
-        translationProgress = uiState.lyricsTranslationProgress,
-        autoScrollText = stringResource(Res.string.lyrics_auto_scroll_btn),
-        onShareSelection = shareLyrics,
-        lyricsProvidedBy = { providerName -> providedByText?.takeIf { providerName == displayedProvider } ?: providerName },
-        lyrics = lyrics,
-        songwriters = songwriters,
-        agents = agents,
-        provider = displayedProvider,
-        providerUrl = lyricsProviderUrl(provider, uiState.lyricsMeta?.sourceId, uiState.lyricsMeta?.lyricSource),
-        lyricsMeta = uiState.lyricsMeta,
-        lyricsCuratorUrl = lyricsCuratorUrl(provider, uiState.lyricsMeta?.lyricsCuratorId, uiState.lyricsMeta?.lyricSource),
-        currentPositionFlow = viewModel.currentPosition,
-        positionReader = viewModel::currentPositionMs,
-        playbackSpeed = viewModel.playbackSpeed.collectAsState().value,
-        timingOffsetMs = timingOffsetMs,
-        lyricsRetimed = uiState.mvLyricsRetimed,
-        isPlaying = uiState.isPlaying,
-        isVisible = LocalPlayerPositionActive.current,
-        onSeek = onSeek,
-        isLoading = isLoading,
-        textColor = textColor,
-        songId = uiState.currentSong?.id,
-        isCasting = isCasting,
-        isBuffering = isBuffering,
-        modifier = modifier,
-    )
 }
 
 @Composable
@@ -2077,6 +2090,9 @@ internal fun ActiveLyricsLine(
                                     karaokeAgentOrder,
                                     Settings.shared.karaokeTurnPattern,
                                     Settings.shared.karaokeEnabled,
+                                    LocalPlayerPlatform.current.hasKaraokePartner(),
+
+                                    youColor = if (LocalPlayerPlatform.current.hasKaraokePartner()) com.metrolist.shared.ui.components.lyrics.KaraokeYouColor else LocalSongAccent.current.accent,
                                 ),
                             useFixedTone = false,
                             lyricStyle = style,

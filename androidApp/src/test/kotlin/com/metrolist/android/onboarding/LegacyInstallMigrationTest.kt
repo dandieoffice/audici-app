@@ -25,4 +25,16 @@ class LegacyInstallMigrationTest {
         ).forEach { assertTrue(LegacyInstallMigration.isKmpIdentity(it)) }
         assertFalse(LegacyInstallMigration.isKmpIdentity("legacy-v13"))
     }
+
+    @Test
+    fun currentLibraryIsRecognizedByVersionWhenItsIdentityIsNotListedYet() {
+        // Database v70 shipped without its identity hash in the known list and
+        // was misread as a legacy install, resetting onboarding every launch.
+        assertTrue(LegacyInstallMigration.isKmpDatabase(version = 70, identity = "unlisted-v70-hash"))
+        assertTrue(LegacyInstallMigration.isKmpDatabase(version = 71, identity = null))
+        assertTrue(LegacyInstallMigration.isKmpDatabase(version = 36, identity = "unlisted-hash"))
+        assertFalse(LegacyInstallMigration.isKmpDatabase(version = 26, identity = "legacy-v13"))
+        assertFalse(LegacyInstallMigration.isKmpDatabase(version = 35, identity = null))
+        assertFalse(LegacyInstallMigration.isKmpDatabase(version = 0, identity = null))
+    }
 }

@@ -105,7 +105,7 @@ class AudioRenderer internal constructor(
     private var closed = false
     private var tempoProcessor: AudioTempoProcessor? = null
     private val equalizer = ParametricEqualizer(sampleRate, channelCount)
-    private val karaokeSuppressor = PcmKaraokeSuppressor(channelCount)
+    private val karaokeSuppressor = PcmKaraokeSuppressor(channelCount, sampleRate)
     private val positionClock = AudioPositionClock(audioFormat.sampleRate)
     private val silenceSkipper = PcmSilenceSkipper(sampleRate, channelCount)
 

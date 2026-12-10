@@ -177,6 +177,9 @@ import com.metrolist.shared.generated.resources.album_art
 import com.metrolist.shared.generated.resources.cast
 import com.metrolist.shared.generated.resources.collapse
 import com.metrolist.shared.generated.resources.expand
+import com.metrolist.shared.generated.resources.karaoke
+import com.metrolist.shared.generated.resources.karaoke_menu_description_active
+import com.metrolist.shared.generated.resources.karaoke_menu_description_inactive
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.menu_seek_backward
 import com.metrolist.shared.generated.resources.menu_seek_forward
@@ -262,6 +265,7 @@ import com.metrolist.shared.ui.components.sheetBackContent
 import com.metrolist.shared.ui.components.usesAdaptiveMonochromePlayerControls
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.blockInput
@@ -1356,10 +1360,30 @@ fun PlayerScreen(
             val queueHandlesBack by remember(queueSheetState, useLandscapeLayout) {
                 derivedStateOf { !useLandscapeLayout && queueSheetState.progress > 0.2f }
             }
+            // Karaoke selalu ada di menu titik tiga pemutar sebagai jalur tambahan
+            // selain tombol karaoke di bar bawah, memakai state karaoke yang sama.
             // Phone landscape has no room above the controls, so cast and the audio/video switch move into the player menu.
             val landscapeMenuActions =
-                if (useLandscapeLayout && !isTv && !landscapeQueueVisible) {
-                    buildList {
+                buildList {
+                    add(
+                        PlayerMenuAction(
+                            icon = AudiciIcons.Karaoke,
+                            title = stringResource(Res.string.karaoke),
+                            description =
+                                stringResource(
+                                    if (uiState.isKaraokeActive) {
+                                        Res.string.karaoke_menu_description_active
+                                    } else {
+                                        Res.string.karaoke_menu_description_inactive
+                                    },
+                                ),
+                            selected = uiState.isKaraokeActive,
+                            // Menu tetap terbuka supaya centang dan warna hijau
+                            // status aktif langsung kelihatan berubah.
+                            onClick = { viewModel.toggleKaraoke() },
+                        ),
+                    )
+                    if (useLandscapeLayout && !isTv && !landscapeQueueVisible) {
                         if (showVideoButton) {
                             add(
                                 PlayerMenuAction(
@@ -1394,8 +1418,6 @@ fun PlayerScreen(
                             )
                         }
                     }
-                } else {
-                    emptyList()
                 }
             val queuePanelWidth = minOf(480.dp, screenWidth / 2)
             val queuePanelSlidePx = with(LocalDensity.current) { queuePanelWidth.toPx() } / 2f

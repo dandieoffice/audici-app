@@ -37,8 +37,8 @@ val SpeedDialTargetItemSize = 160.dp
 val GridTileSpacing = 12.dp
 
 val CarouselItemSize = 115.dp
-val CarouselItemSpacing = 12.dp
-val CarouselItemCornerRadius = 16.dp
+val CarouselItemSpacing = 14.dp
+val CarouselItemCornerRadius = 20.dp
 
 val GridRowSpacing = 16.dp
 
@@ -54,7 +54,8 @@ fun gridCaptionHeight(largeText: Boolean): Dp =
         4.dp + lines + GridCaptionSafeSpace
     }
 
-val ThumbnailCornerRadius = 4.dp
+// Sudut sampul membulat khas Audici, bukan kotak tajam bawaan proyek dasar.
+val ThumbnailCornerRadius = 12.dp
 
 val WideNavigationRailExpandedWidth = 220.dp
 val WideNavigationRailCollapsedWidth = 96.dp

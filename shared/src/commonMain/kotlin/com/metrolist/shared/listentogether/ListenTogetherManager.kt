@@ -191,6 +191,7 @@ class ListenTogetherManager(
         const val ROOM_REQUEST_TIMEOUT_MS = 5 * 60_000L
         const val PLAYER_OBSERVER_INTERVAL_MS = 800L
         const val MAX_CHAT_MESSAGES_KEPT = 100
+        const val CHAT_CONFIRM_TIMEOUT_MS = 12_000L
 
         // A cold resolve waits for a PO token and can exceed 10 s; a load failure still ends the wait early.
         const val READY_TIMEOUT_MS = 30_000L
@@ -791,8 +792,92 @@ class ListenTogetherManager(
             return false
         }
         val messageId = "${wallClockMs()}-${Random.nextLong().toString(radix = 16)}"
+        // Show the bubble right away as SENDING. It only becomes SENT when the
+        // relay echoes it back, so the UI never claims delivery it cannot prove.
+        _chatMessages.update { current ->
+            (
+                current +
+                    ListenTogetherChatMessage(
+                        messageId = messageId,
+                        fromUserId = _userId.value.orEmpty(),
+                        fromUsername = _username.value,
+                        text = trimmed,
+                        sentAtMs = wallClockMs(),
+                        status = ListenTogetherChatStatus.SENDING,
+                    )
+            ).takeLast(MAX_CHAT_MESSAGES_KEPT)
+        }
         launchSend(MessageTypes.CHAT_MESSAGE, ChatMessagePayload(messageId = messageId, text = trimmed))
+        scope.launch {
+            delay(CHAT_CONFIRM_TIMEOUT_MS.milliseconds)
+            failPendingChatMessage(messageId, notify = true)
+        }
         return true
+    }
+
+    /** Resends a FAILED chat bubble with a fresh id; the old bubble is replaced. */
+    fun resendChatMessage(messageId: String): Boolean {
+        val failed = _chatMessages.value.firstOrNull {
+            it.messageId == messageId && it.status == ListenTogetherChatStatus.FAILED
+        } ?: return false
+        _chatMessages.update { current -> current.filterNot { it.messageId == messageId } }
+        if (!sendChatMessage(failed.text)) {
+            _chatMessages.update { current -> (current + failed).takeLast(MAX_CHAT_MESSAGES_KEPT) }
+            return false
+        }
+        return true
+    }
+
+    /** Marks one still-unconfirmed chat bubble FAILED. Returns true when it changed. */
+    private fun failPendingChatMessage(
+        messageId: String,
+        notify: Boolean,
+    ): Boolean {
+        var changed = false
+        _chatMessages.update { current ->
+            current.map { message ->
+                if (message.messageId == messageId && message.status == ListenTogetherChatStatus.SENDING) {
+                    changed = true
+                    message.copy(status = ListenTogetherChatStatus.FAILED)
+                } else {
+                    message
+                }
+            }
+        }
+        if (changed && notify) emitFailure(ListenTogetherText.CHAT_SEND_FAILED)
+        return changed
+    }
+
+    /** Fails every unconfirmed chat bubble, for example when the server rejects chat. */
+    private fun failAllPendingChatMessages(notify: Boolean) {
+        var changed = false
+        _chatMessages.update { current ->
+            current.map { message ->
+                if (message.status == ListenTogetherChatStatus.SENDING) {
+                    changed = true
+                    message.copy(status = ListenTogetherChatStatus.FAILED)
+                } else {
+                    message
+                }
+            }
+        }
+        if (changed && notify) emitFailure(ListenTogetherText.CHAT_SEND_FAILED)
+    }
+
+    /** User-facing reconnect for the room banner; safe to tap while already connected. */
+    fun reconnectRoom() {
+        if (!_isInRoom.value) return
+        val state = _connectionState.value
+        if (state == ListenTogetherConnectionState.CONNECTED ||
+            state == ListenTogetherConnectionState.CONNECTING ||
+            state == ListenTogetherConnectionState.RECONNECTING
+        ) {
+            return
+        }
+        reconnectAttempts = 0
+        reconnectJob?.cancel()
+        reconnectJob = null
+        connect()
     }
 
     private fun sendPendingSuggestions() {
@@ -1785,12 +1870,13 @@ class ListenTogetherManager(
                         return
                     }
                 }
-                if (requestType == MessageTypes.CHAT_MESSAGE &&
-                    error.code in setOf("unsupported", "invalid_message")
-                ) {
-                    // Relay lama belum kenal chat_message: abaikan diam-diam, jangan
-                    // tampilkan "Server error" dan jangan putuskan room.
-                    log(ListenTogetherLogLevel.WARNING, "Room chat is not supported by this server")
+                if (requestType == MessageTypes.CHAT_MESSAGE) {
+                    // Chat ditolak server (relay lama belum kenal chat_message, pesan
+                    // tidak valid, atau sebab lain): tandai gelembungnya gagal dan
+                    // beri pesan manusiawi, jangan tampilkan teks mentah server dan
+                    // jangan putuskan room.
+                    log(ListenTogetherLogLevel.WARNING, "Room chat rejected: ${error.code}")
+                    failAllPendingChatMessages(notify = true)
                     return
                 }
                 if (isBackgroundRequestError(requestType, error)) {
@@ -1826,8 +1912,17 @@ class ListenTogetherManager(
                     } else {
                         clearRoomRequest()
                     }
-                    val key = if (error.code == "queue_too_large") ListenTogetherText.QUEUE_TOO_LARGE else ListenTogetherText.SERVER_ERROR
-                    emitFailure(key, error.message)
+                    val key =
+                        when (error.code) {
+                            "queue_too_large" -> ListenTogetherText.QUEUE_TOO_LARGE
+                            "room_not_found", "not_in_room", "user_not_found", "session_not_found", "session_expired" ->
+                                ListenTogetherText.SERVER_REJECTED
+
+                            else -> ListenTogetherText.SERVER_ERROR
+                        }
+                    // Raw server text goes to the log only, never to the user.
+                    log(ListenTogetherLogLevel.WARNING, "Server rejected $requestType: ${error.code} ${error.message}")
+                    emitFailure(key)
                     if (failedRoomRequest || !hasPersistedSession) {
                         disconnectIfIdle()
                     } else if (!_roomAuthenticated.value) {
@@ -1886,10 +1981,22 @@ class ListenTogetherManager(
                 sentAtMs = payload.sentAtMs,
             )
         _chatMessages.update { current ->
-            if (message.messageId.isNotBlank() && current.any { it.messageId == message.messageId }) {
-                return@update current
+            val pendingIndex =
+                if (message.messageId.isBlank()) {
+                    -1
+                } else {
+                    current.indexOfFirst { it.messageId == message.messageId }
+                }
+            when {
+                // Relay echo of our own bubble: this is the delivery confirmation.
+                pendingIndex >= 0 && current[pendingIndex].status != ListenTogetherChatStatus.SENT ->
+                    current.mapIndexed { index, existing ->
+                        if (index == pendingIndex) message.copy(status = ListenTogetherChatStatus.SENT) else existing
+                    }
+
+                pendingIndex >= 0 -> current
+                else -> (current + message).takeLast(MAX_CHAT_MESSAGES_KEPT)
             }
-            (current + message).takeLast(MAX_CHAT_MESSAGES_KEPT)
         }
     }
 

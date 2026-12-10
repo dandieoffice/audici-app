@@ -34,8 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -116,12 +117,9 @@ private fun WrappedHomeCardContent(
     year: String,
     onClick: () -> Unit,
 ) {
-    val c = MaterialTheme.colorScheme
-    val dark = c.surface.luminance() < 0.5f
-    val container = if (dark) c.primaryContainer else c.primaryFixed
-    val content = if (dark) c.onPrimaryContainer else c.onPrimaryFixed
-    val badge = if (dark) c.tertiary else c.tertiaryFixedDim
-    val onBadge = if (dark) c.onTertiary else c.onTertiaryFixed
+    val content = Color(0xFFF4FFF6)
+    val badge = Color(0xFF2FD35F)
+    val onBadge = Color.Black
     val turn: State<Float>? =
         if (wrappedMotionEnabled()) {
             rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)))
@@ -132,11 +130,16 @@ private fun WrappedHomeCardContent(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(28.dp),
-        color = container,
+        color = Color.Transparent,
         contentColor = content,
     ) {
         Row(
-            Modifier.padding(16.dp),
+            Modifier
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF0A4023), Color(0xFF04150A)),
+                    ),
+                ).padding(20.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

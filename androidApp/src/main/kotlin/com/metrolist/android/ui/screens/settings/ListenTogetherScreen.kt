@@ -39,7 +39,7 @@ import com.metrolist.shared.ui.listentogether.ListenTogetherSettingsScreen as Sh
 
 @Composable
 fun ListenTogetherScreen(
-    onNavigateBack: () -> Unit,
+    onNavigateBack: (() -> Unit)?,
     onNavigateToSettings: () -> Unit,
     initialRoomCode: String? = null,
 ) {

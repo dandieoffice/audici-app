@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,7 +38,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -103,6 +103,7 @@ import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.AudiciEntrance
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.DesktopHorizontalScrollControls
 import com.metrolist.shared.ui.components.GenreCard
@@ -420,7 +421,7 @@ fun LazyListScope.renderHomeShelves(
     isWide: Boolean = false,
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
 ) {
-    shelves.forEach { shelf ->
+    shelves.forEachIndexed { shelfIndex, shelf ->
         shelf.chipTitle?.let { title ->
             item(key = "${shelf.key}_chip_header", contentType = "home_chip_header") {
                 Box(
@@ -438,12 +439,18 @@ fun LazyListScope.renderHomeShelves(
                             .padding(horizontal = if (isWide) 24.dp else 16.dp)
                             .padding(top = 16.dp, bottom = 8.dp),
                     ) {
-                        HorizontalDivider()
-                        Spacer(Modifier.height(16.dp))
                         Text(
                             title,
-                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Box(
+                            Modifier
+                                .width(44.dp)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.primary),
                         )
                     }
                 }
@@ -505,7 +512,7 @@ fun LazyListScope.renderHomeShelves(
                     }
                 }
             }
-            return@forEach
+            return@forEachIndexed
         }
         item(key = shelf.key, contentType = shelf.style) {
             Box(
@@ -516,11 +523,12 @@ fun LazyListScope.renderHomeShelves(
                             placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                             fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                         ).fillMaxWidth()
-                        .padding(bottom = if (isWide) 24.dp else 16.dp),
+                        .padding(bottom = if (isWide) 28.dp else 22.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Box(modifier = if (isWide) Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth() else Modifier.fillMaxWidth()) {
-                    HomeShelfTransition(shelf) { current ->
+                    AudiciEntrance(delayMillis = minOf(shelfIndex, 5) * 70) {
+                        HomeShelfTransition(shelf) { current ->
                         DefaultHomeShelf(
                             shelf = current,
                             shuffleLabel = shuffleLabel,
@@ -545,7 +553,8 @@ fun LazyListScope.renderHomeShelves(
                             isLandscape = isLandscape,
                             speedDialSurpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
                             isWide = isWide,
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -739,7 +748,7 @@ private fun HomeShelfHeader(
             },
         isWide = isWide,
     )
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(12.dp))
 }
 
 @Composable
@@ -1009,7 +1018,7 @@ private fun HomeMoodsShelf(
     isWide: Boolean = false,
 ) {
     val cardWidth = if (isWide) 240.dp else 185.dp
-    HomeGallery(shelf, 4, cardWidth, 52.dp, 5.dp, rowSpacing = 5.dp, isWide = isWide) { index, item ->
+    HomeGallery(shelf, 4, cardWidth, 56.dp, 10.dp, rowSpacing = 10.dp, isWide = isWide) { index, item ->
         MoodsItem(item, index, shelf.items.size, cardWidth, isItemEnabled, onItemClick)
     }
 }
@@ -1110,13 +1119,7 @@ private fun MoodsItem(
     GenreCard(
         title = item.title,
         onClick = { if (isItemEnabled(item)) onItemClick(item) },
-        shape =
-            RoundedCornerShape(
-                topStart = if (index == 0) 12.dp else 5.dp,
-                topEnd = if (index == (count - 1) / 4 * 4) 12.dp else 5.dp,
-                bottomStart = if (index == minOf(3, count - 1)) 12.dp else 5.dp,
-                bottomEnd = if (index == count - 1) 12.dp else 5.dp,
-            ),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.width(cardWidth),
     )
 }

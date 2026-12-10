@@ -1514,7 +1514,7 @@
     <!-- Translators: Error message about login required; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Error message about login; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Error message about connection in the scrobbling settings. -->
-    <string name="scrobble_connection_failed">Connection failed</string>
+    <string name="scrobble_connection_failed">Connection lost. Check your internet, then reconnect.</string>
     <!-- Translators: Option or section label for sensitivity in the scrobbling settings. -->
     <!-- Translators: Option or section label for delay in the scrobbling settings. -->
     <string name="scrobble_delay">Scrobble delay</string>
@@ -1739,6 +1739,14 @@
     <string name="listen_together_chat_placeholder">Message the room…</string>
     <string name="listen_together_chat_send">Send</string>
     <string name="listen_together_chat_empty">No messages yet. Say hello to the room.</string>
+    <string name="listen_together_chat_sending">Sending</string>
+    <string name="listen_together_chat_sent">Sent</string>
+    <string name="listen_together_chat_failed">Not sent</string>
+    <string name="listen_together_chat_retry_send">Tap to resend</string>
+    <string name="listen_together_chat_send_failed">Your message could not be sent. The room server did not confirm it, so please try again.</string>
+    <string name="listen_together_chat_offline">You are disconnected from the room, so messages cannot be sent yet.</string>
+    <string name="listen_together_reconnect">Reconnect</string>
+    <string name="listen_together_server_rejected">The room server turned that request down. Please try again in a moment.</string>
     <!-- Translators: Heading for guest choice in the AuDuo. -->
     <string name="listen_together_guest_choice_title">AuDuo</string>
     <!-- Translators: Confirmation prompt for guest choice in the AuDuo. -->
@@ -2465,7 +2473,7 @@
     <!-- Translators: Label for log room created in the AuDuo. -->
     <string name="listen_together_log_room_created">Room created</string>
     <!-- Translators: Error message about log server in the AuDuo. -->
-    <string name="listen_together_log_server_error">Server error</string>
+    <string name="listen_together_log_server_error">The room server could not process that request. Please try again in a moment.</string>
     <!-- Translators: Label for log suggestion approved; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for log suggestion received in the AuDuo. -->
     <string name="listen_together_log_suggestion_received">Song suggestion received</string>
@@ -2622,6 +2630,10 @@
     <string name="recognize_nearby_music">Recognize nearby music</string>
     <!-- Translators: General recommendation badge or section label. -->
     <string name="recommended">Recommended</string>
+    <!-- Translators: Loading note for search recommendations. -->
+    <string name="search_recommendations_loading">Preparing recommendations for you</string>
+    <!-- Translators: Failure note for search recommendations. -->
+    <string name="search_recommendations_failed">Recommendations could not be loaded yet. Please try again later.</string>
     <!-- Translators: Imperative action label for refresh in the Home screen. -->
     <string name="refresh">Refresh</string>
     <string name="no_new_playlist_suggestions">No new playlist suggestions</string>
@@ -2880,6 +2892,8 @@
     <string name="library_sort_updated">Updated</string>
     <!-- Translators: Empty-state message for empty in the Library. -->
     <string name="library_empty">Your library is empty</string>
+    <!-- Translators: Hint under the empty library state. -->
+    <string name="library_empty_hint">Songs, albums, and playlists you save will show up here.</string>
     <!-- Translators: Empty-state message on the Library Albums page when the Liked filter has no albums. "Library" is the filter chip name. -->
     <string name="library_albums_liked_empty">No liked albums. Select Library to see albums from your library songs.</string>
     <!-- Translators: Label for new playlist in the Library. -->
@@ -3550,7 +3564,31 @@
     <!-- Temporary onboarding design lab -->
     <!-- Translators: Label for tagline in the onboarding. -->
     <!-- Translators: Supporting text beneath the welcome option in the onboarding. -->
-    <string name="onboarding_welcome_description">Set up privacy and system permissions before your first listen.</string>
+    <string name="onboarding_welcome_description">Listen together, sing along, and relive your favourite songs. A few quick setup steps come first.</string>
+    <!-- Translators: Official Audici tagline beneath the welcome heading in the onboarding. -->
+    <string name="audici_tagline">Listen together, sing together</string>
+    <!-- Translators: Pill in the Audici header when an app update is available. -->
+    <string name="audici_update_available">Update available</string>
+    <!-- Translators: Heading for the AuDuo feature highlight in the onboarding. -->
+    <string name="onboarding_feature_auduo_title">AuDuo</string>
+    <!-- Translators: Supporting text for the AuDuo feature highlight in the onboarding. -->
+    <string name="onboarding_feature_auduo_description">Listen together in sync in one room, wherever you both are.</string>
+    <!-- Translators: Heading for the karaoke feature highlight in the onboarding. -->
+    <string name="onboarding_feature_karaoke_title">Karaoke</string>
+    <!-- Translators: Supporting text for the karaoke feature highlight in the onboarding. -->
+    <string name="onboarding_feature_karaoke_description">Soften the vocals and take turns singing with your friend.</string>
+    <!-- Translators: Heading for the room chat feature highlight in the onboarding. -->
+    <string name="onboarding_feature_chat_title">Room chat</string>
+    <!-- Translators: Supporting text for the room chat feature highlight in the onboarding. -->
+    <string name="onboarding_feature_chat_description">Chat right inside the room without switching apps.</string>
+    <!-- Translators: Heading for the voice together feature highlight in the onboarding. -->
+    <string name="onboarding_feature_voice_title">Voice together</string>
+    <!-- Translators: Supporting text for the voice together feature highlight in the onboarding. -->
+    <string name="onboarding_feature_voice_description">Talk by voice while the song keeps playing.</string>
+    <!-- Translators: Heading for the Recap feature highlight in the onboarding. -->
+    <string name="onboarding_feature_recap_title">Recap</string>
+    <!-- Translators: Supporting text for the Recap feature highlight in the onboarding. -->
+    <string name="onboarding_feature_recap_description">See a summary of your songs and listening moments together.</string>
     <string name="onboarding_welcome_privacy_description">Set up your privacy preferences before your first listen.</string>
     <!-- Translators: Heading for migration in the onboarding. -->
     <string name="onboarding_migration_title">Your v13 library is here</string>
@@ -3672,7 +3710,7 @@
     <!-- Translators: Label for user icon in the account menu. -->
     <string name="account_user_icon">User</string>
     <!-- Translators: Heading for menu in the account menu. %1$s is the app version. -->
-    <string name="account_menu_title" translatable="false">Audici-KMP (%1$s)</string>
+    <string name="account_menu_title" translatable="false">Audici %1$s</string>
     <!-- Translators: Label for not signed in in the account menu. -->
     <!-- Translators: Progress or status message for logging out; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Confirmation prompt for logging out in the account menu and integration settings (Discord, Last.fm, and ListenBrainz). -->
@@ -4095,6 +4133,10 @@
     <string name="lyrics">Lyrics</string>
     <!-- Translators: Label for the karaoke mode toggle in the player controls. -->
     <string name="karaoke">Karaoke</string>
+    <!-- Translators: Supporting text under the Karaoke item in the player menu while karaoke is on. -->
+    <string name="karaoke_menu_description_active">On. Vocals are softened, ready to sing.</string>
+    <!-- Translators: Supporting text under the Karaoke item in the player menu while karaoke is off. -->
+    <string name="karaoke_menu_description_inactive">Off. Tap to soften the vocals and sing along.</string>
     <!-- Translators: Label for the vocal suppression slider in the karaoke bar. -->
     <string name="karaoke_vocal_suppression">Vocal suppression</string>
     <!-- Translators: Karaoke turn pattern where singers alternate lines. -->
@@ -4107,6 +4149,7 @@
     <string name="karaoke_partner">Partner</string>
     <!-- Translators: Vocal suppression strength as a percentage. %1$d is the strength from 0 to 100. -->
     <string name="karaoke_strength_percent">%1$d%%</string>
+    <string name="karaoke_turn_label">Singing turns</string>
     <!-- Translators: Error message about error; retained for translation compatibility but not currently referenced by app code. -->
     <string name="error">Error</string>
     <!-- Translators: Imperative action label for start in the desktop player. -->

@@ -11,6 +11,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +34,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 val LocalNavSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
@@ -54,6 +57,7 @@ class NavigationMotion internal constructor(
 ) {
     internal val effectsSpec = scheme.fastEffectsSpec<Float>()
     internal val spatialSpec = scheme.fastSpatialSpec<Float>()
+    private val spatialOffsetSpec = scheme.fastSpatialSpec<IntOffset>()
 
     val popupEnter: EnterTransition
         get() = if (enabled) fadeIn(effectsSpec) + scaleIn(spatialSpec, initialScale = 0.8f) else EnterTransition.None
@@ -79,6 +83,21 @@ class NavigationMotion internal constructor(
             val pivot = if (pattern == NavigationPattern.Expressive) origin else TransformOrigin.Center
             (scaleIn(spatial, initialScale = enterScale, transformOrigin = pivot) + fadeIn(effectsSpec))
                 .togetherWith(scaleOut(spatial, targetScale = exitScale, transformOrigin = pivot) + fadeOut(effectsSpec))
+        } else {
+            EnterTransition.None togetherWith ExitTransition.None
+        }
+
+    /**
+     * Transisi antar tab Audici: halaman bergeser searah urutan tab di dock
+     * sambil memudar, bukan skala generik. [forward] benar bila tab tujuan
+     * berada di kanan tab asal (sudah memperhitungkan RTL di pemanggil).
+     */
+    fun tabTransition(forward: Boolean): ContentTransform =
+        if (enabled) {
+            val enterOffset: (Int) -> Int = { full -> if (forward) full / 6 else -full / 6 }
+            val exitOffset: (Int) -> Int = { full -> if (forward) -full / 6 else full / 6 }
+            (slideInHorizontally(spatialOffsetSpec, initialOffsetX = enterOffset) + fadeIn(effectsSpec))
+                .togetherWith(slideOutHorizontally(spatialOffsetSpec, targetOffsetX = exitOffset) + fadeOut(effectsSpec))
         } else {
             EnterTransition.None togetherWith ExitTransition.None
         }

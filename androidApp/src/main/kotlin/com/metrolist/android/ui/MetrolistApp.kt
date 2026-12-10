@@ -19,7 +19,6 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,8 +30,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -56,7 +53,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -71,8 +67,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -119,7 +113,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -137,7 +130,6 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -188,12 +180,11 @@ import com.metrolist.android.playback.isRunnable
 import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.voiceSearchRequest
 import com.metrolist.android.ui.component.BottomSheetMenu
-import com.metrolist.android.ui.component.FloatingTopAppBar
+import com.metrolist.android.ui.component.AudiciHeader
+import com.metrolist.android.ui.component.AudiciHeaderAction
 import com.metrolist.android.ui.component.LocalMenuState
 import com.metrolist.android.ui.component.MenuState
-import com.metrolist.android.ui.component.TabTopBarHeight
-import com.metrolist.android.ui.component.TopBarIconButton
-import com.metrolist.android.ui.component.floatingBarCircle
+import com.metrolist.android.ui.component.audiciTagline
 import com.metrolist.android.ui.components.AccountMenu
 import com.metrolist.android.ui.components.DesktopCaptionBar
 import com.metrolist.android.ui.components.DesktopMiniPlayerHeight
@@ -242,8 +233,6 @@ import com.metrolist.android.ui.screens.settings.StorageSettingsScreen
 import com.metrolist.android.ui.screens.settings.UpdateDetailsScreen
 import com.metrolist.android.ui.screens.settings.UpdatesScreen
 import com.metrolist.android.ui.theme.MetrolistTheme
-import com.metrolist.android.ui.utils.appBarScrollBehavior
-import com.metrolist.android.ui.utils.resetHeightOffset
 import com.metrolist.android.update.AppUpdateManager
 import com.metrolist.android.update.AppUpdateState
 import com.metrolist.android.update.GitHubRelease
@@ -285,8 +274,6 @@ import com.metrolist.shared.generated.resources.listen_together_guest_choice_mes
 import com.metrolist.shared.generated.resources.listen_together_guest_choice_title
 import com.metrolist.shared.generated.resources.listen_together_guest_queue
 import com.metrolist.shared.generated.resources.listen_together_guest_solo
-import com.metrolist.shared.generated.resources.logo
-import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.menu_stop
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab_description
@@ -294,12 +281,12 @@ import com.metrolist.shared.generated.resources.offline_mode
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.profile
 import com.metrolist.shared.generated.resources.search
+import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.update_pending
 import com.metrolist.shared.generated.resources.updates_action
 import com.metrolist.shared.generated.resources.updates_available_message
 import com.metrolist.shared.generated.resources.updates_available_title
 import com.metrolist.shared.generated.resources.updates_changelog_preview
-import com.metrolist.shared.generated.resources.updates_pending_parenthetical
 import com.metrolist.shared.generated.resources.youtube_music
 import com.metrolist.shared.generated.resources.youtube_session_expired_message
 import com.metrolist.shared.generated.resources.youtube_session_expired_title
@@ -340,6 +327,7 @@ import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayerHeight
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.metrolist.shared.ui.menu.ContentUndoHintsSnackbar
@@ -402,7 +390,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -435,7 +422,9 @@ fun MetrolistApp(
     }
 
     val materialYouEnabled = Settings.shared.materialYouEnabled
-    val songArtworkColorsEnabled = materialYouEnabled && Settings.shared.dynamicTheme
+    // Warna sampul lagu untuk aksen pemutar cukup diatur sakelar tema dinamis;
+    // hijau Audici tetap tema merek selama Material You mati.
+    val songArtworkColorsEnabled = Settings.shared.dynamicTheme
 
     Settings.shared.systemInDarkTheme = isSystemInDarkTheme()
     val darkTheme = Settings.shared.getCurrentThemeIsDark()
@@ -486,7 +475,8 @@ fun MetrolistApp(
                 selectedThemeColor = Settings.shared.selectedThemeColor,
                 artworkSeedColor = artworkSeedColor,
             ),
-        themeColorFromArtwork = artworkSeedColor != null,
+        themeColorFromArtwork = artworkSeedColor != null && materialYouEnabled,
+        songAccentSeed = artworkSeedColor,
         pureBlack = pureBlack,
     ) {
         val appBackground = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
@@ -499,7 +489,17 @@ fun MetrolistApp(
             onRejectPairing = AndroidDeviceConnect.manager::rejectPairing,
         )
         val initialStartRoute = remember { resolveAndPersistStartupScreen() }
-        val topLevelRoutes = remember { setOf(Screen.Home, Screen.Search, Screen.Library, Screen.EasterEgg) }
+        val topLevelRoutes =
+            remember {
+                setOf(
+                    Screen.Home,
+                    Screen.Search,
+                    Screen.Library,
+                    Screen.ListenTogether,
+                    Screen.Wrapped,
+                    Screen.EasterEgg,
+                )
+            }
         val navigationState =
             key(navigationSaveKey) {
                 rememberNavigationState(
@@ -858,8 +858,6 @@ fun MetrolistApp(
         val shouldShowTopBar =
             navigationState.topLevelRoute in topLevelScreens && currentRoute in topLevelScreens
 
-        val useFloatingTopBar = Settings.shared.floatingTopBar && !hasDesktopCaption
-        val topAppBarScrollBehavior = appBarScrollBehavior()
         val selectedRailFocusRequester = remember { FocusRequester() }
         val contentFocusRequester = remember { FocusRequester() }
 
@@ -867,20 +865,6 @@ fun MetrolistApp(
             if (usesDirectionalNavigation && useNavigationRail && shouldShowNavigationBar) {
                 withFrameNanos { }
                 val _ = runCatching { selectedRailFocusRequester.requestFocus() }
-            }
-        }
-
-        LaunchedEffect(navigationState.topLevelRoute, currentRoute) {
-            if (currentRoute in topLevelScreens || currentRoute == Screen.Search) {
-                topAppBarScrollBehavior.state.resetHeightOffset()
-            }
-        }
-
-        // Tab reselection bypasses nested scroll, so it must also reveal the collapsed top bar.
-        LaunchedEffect(scrollToTopSequence) {
-            if (scrollToTopSequence > 0L) {
-                topAppBarScrollBehavior.state.contentOffset = 0f
-                topAppBarScrollBehavior.state.resetHeightOffset()
             }
         }
 
@@ -978,6 +962,7 @@ fun MetrolistApp(
         val menuState = remember { MenuState() }
         val menuAnchor = rememberCursorContextMenuState()
         val navigationMotion = rememberNavigationMotion()
+        val isRtlLayout = LocalLayoutDirection.current == LayoutDirection.Rtl
         // Stretch overscroll re-renders the whole list into an offscreen layer every frame at the edges.
         val overscrollFactory = LocalOverscrollFactory.current
 
@@ -1044,6 +1029,7 @@ fun MetrolistApp(
                             onNavigateToStatistics = { navigator.navigate(Screen.Statistics) },
                             onNavigateToIntegrations = { navigator.navigate(Screen.Integrations) },
                             onNavigateToSettings = { navigator.navigate(Screen.Settings) },
+                            onNavigateToHistory = { navigator.navigate(Screen.History) },
                             onLogout = {
                                 coroutineScope.launch {
                                     authManager.clearAllCredentials()
@@ -1535,46 +1521,7 @@ fun MetrolistApp(
                                                 enter = if (navigationMotion.enabled) fadeIn(topBarEffectsSpec) else EnterTransition.None,
                                                 exit = if (navigationMotion.enabled) fadeOut(topBarEffectsSpec) else ExitTransition.None,
                                             ) {
-                                                val topBarTitle: @Composable () -> Unit = {
-                                                    AppTitleWithUpdateWarning(
-                                                        title =
-                                                            when (displayedTopBarRoute) {
-                                                                Screen.Home -> {
-                                                                    stringResource(Res.string.app_name)
-                                                                }
-
-                                                                Screen.Library -> {
-                                                                    stringResource(Res.string.filter_library)
-                                                                }
-
-                                                                Screen.EasterEgg -> {
-                                                                    stringResource(Res.string.mysterious_fourth_tab)
-                                                                }
-
-                                                                else -> {
-                                                                    ""
-                                                                }
-                                                            },
-                                                        // Offline the update cannot be fetched anyway, and the account badge still shows it.
-                                                        showWarning =
-                                                            hasPendingUpdate &&
-                                                                displayedTopBarRoute == Screen.Home &&
-                                                                playbackNetworkState.connected,
-                                                        showLogo = displayedTopBarRoute == Screen.Home,
-                                                    )
-                                                }
-                                                val topBarSubtitle: @Composable () -> Unit = {
-                                                    if (displayedTopBarRoute == Screen.Home &&
-                                                        !playbackNetworkState.connected
-                                                    ) {
-                                                        Text(
-                                                            stringResource(Res.string.offline_mode),
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                        )
-                                                    }
-                                                }
-                                                // The desktop rail already lists these destinations, so the app bar must not repeat them.
+                                                // Rail desktop sudah memuat tujuan ini, header tidak mengulanginya.
                                                 val railScreens =
                                                     if (useDesktopUi) {
                                                         visibleSidebarScreens(
@@ -1583,61 +1530,58 @@ fun MetrolistApp(
                                                     } else {
                                                         emptyList()
                                                     }
-                                                val topBarActions: @Composable RowScope.() -> Unit = {
-                                                    if (displayedTopBarRoute in setOf(Screen.Home, Screen.Library) &&
-                                                        Screen.History !in railScreens
-                                                    ) {
-                                                        TopBarIconButton(
-                                                            floating = useFloatingTopBar,
-                                                            onClick = { navigator.navigate(Screen.History) },
+                                                AudiciHeader(
+                                                    title =
+                                                        when (displayedTopBarRoute) {
+                                                            Screen.Home -> stringResource(Res.string.app_name)
+                                                            Screen.Library -> stringResource(Res.string.filter_library)
+                                                            Screen.EasterEgg -> stringResource(Res.string.mysterious_fourth_tab)
+                                                            else -> ""
+                                                        },
+                                                    subtitle =
+                                                        if (displayedTopBarRoute == Screen.Home &&
+                                                            !playbackNetworkState.connected
+                                                        ) {
+                                                            stringResource(Res.string.offline_mode)
+                                                        } else {
+                                                            audiciTagline()
+                                                        },
+                                                    // Offline pembaruan tidak bisa diambil, lencana akun tetap menandainya.
+                                                    showUpdatePill =
+                                                        hasPendingUpdate &&
+                                                            displayedTopBarRoute == Screen.Home &&
+                                                            playbackNetworkState.connected,
+                                                    onUpdateClick = { navigator.navigate(Screen.Updates) },
+                                                ) {
+                                                    if (!useDesktopUi && displayedTopBarRoute == Screen.Home) {
+                                                        AudiciHeaderAction(
+                                                            icon = AudiciIcons.Search,
+                                                            contentDescription = stringResource(Res.string.search),
+                                                            onClick = { navigator.navigate(Screen.Search) },
                                                             modifier =
                                                                 Modifier.tvFocusHighlight(
                                                                     CircleShape,
                                                                     scale = 1.08f,
                                                                     bringIntoView = false,
                                                                 ),
-                                                        ) {
-                                                            Icon(
-                                                                MetrolistIcons.Outlined.MusicHistory,
-                                                                contentDescription = stringResource(Res.string.menu_history),
-                                                                modifier = Modifier.size(24.dp),
-                                                            )
-                                                        }
+                                                        )
                                                     }
                                                     if (displayedTopBarRoute == Screen.Library &&
                                                         downloadRequests.any { it.state.isRunnable }
                                                     ) {
-                                                        TopBarIconButton(
-                                                            floating = useFloatingTopBar,
+                                                        AudiciHeaderAction(
+                                                            icon = AudiciIcons.Download,
+                                                            contentDescription = stringResource(Res.string.downloads),
                                                             onClick = { navigator.navigate(Screen.Downloads) },
-                                                        ) {
-                                                            Icon(
-                                                                MetrolistIcons.Outlined.Download,
-                                                                contentDescription = stringResource(Res.string.downloads),
-                                                            )
-                                                        }
+                                                        )
                                                     }
-                                                    if (Settings.shared.devtoolsUnlocked) {
-                                                        TopBarIconButton(
-                                                            floating = useFloatingTopBar,
-                                                            onClick = { navigator.navigate(Screen.Devtools) },
-                                                            modifier =
-                                                                Modifier.tvFocusHighlight(
-                                                                    CircleShape,
-                                                                    scale = 1.08f,
-                                                                    bringIntoView = false,
-                                                                ),
-                                                        ) {
-                                                            Icon(
-                                                                MetrolistIcons.Outlined.Settings,
-                                                                contentDescription = stringResource(Res.string.devtools_title),
-                                                                modifier = Modifier.size(24.dp),
-                                                            )
-                                                        }
-                                                    }
-                                                    if (Settings.shared.listenTogetherEnabled && Screen.ListenTogether !in railScreens) {
-                                                        TopBarIconButton(
-                                                            floating = useFloatingTopBar,
+                                                    if (useDesktopUi &&
+                                                        Settings.shared.listenTogetherEnabled &&
+                                                        Screen.ListenTogether !in railScreens
+                                                    ) {
+                                                        AudiciHeaderAction(
+                                                            icon = AudiciIcons.AuDuo,
+                                                            contentDescription = stringResource(Res.string.listen_together),
                                                             onClick = { navigator.navigate(Screen.ListenTogether) },
                                                             modifier =
                                                                 Modifier.tvFocusHighlight(
@@ -1645,58 +1589,38 @@ fun MetrolistApp(
                                                                     scale = 1.08f,
                                                                     bringIntoView = false,
                                                                 ),
-                                                        ) {
-                                                            Icon(
-                                                                MetrolistIcons.Outlined.Group,
-                                                                contentDescription = stringResource(Res.string.listen_together),
-                                                                modifier = Modifier.size(24.dp),
-                                                            )
-                                                        }
+                                                        )
                                                     }
-                                                    if (!hasDesktopCaption) {
-                                                        appAccountButton(if (useFloatingTopBar) Modifier.floatingBarCircle() else Modifier)
+                                                    if (Settings.shared.devtoolsUnlocked) {
+                                                        AudiciHeaderAction(
+                                                            icon = AudiciIcons.Settings,
+                                                            contentDescription = stringResource(Res.string.devtools_title),
+                                                            onClick = { navigator.navigate(Screen.Devtools) },
+                                                            modifier =
+                                                                Modifier.tvFocusHighlight(
+                                                                    CircleShape,
+                                                                    scale = 1.08f,
+                                                                    bringIntoView = false,
+                                                                ),
+                                                        )
                                                     }
-                                                }
-                                                if (useFloatingTopBar) {
-                                                    FloatingTopAppBar(
-                                                        title = topBarTitle,
-                                                        subtitle = topBarSubtitle,
-                                                        actions = topBarActions,
-                                                    )
-                                                } else {
-                                                    TopAppBar(
-                                                        expandedHeight = TabTopBarHeight,
-                                                        navigationIcon = {
-                                                        },
-                                                        title = topBarTitle,
-                                                        subtitle = topBarSubtitle,
-                                                        actions = topBarActions,
-                                                        scrollBehavior = topAppBarScrollBehavior,
-                                                        colors =
-                                                            TopAppBarDefaults.topAppBarColors(
-                                                                containerColor =
-                                                                    if (pureBlack) {
-                                                                        Color.Black
-                                                                    } else {
-                                                                        MaterialTheme.colorScheme.surfaceContainer
-                                                                    },
-                                                                scrolledContainerColor =
-                                                                    if (pureBlack) {
-                                                                        Color.Black
-                                                                    } else {
-                                                                        MaterialTheme.colorScheme.surfaceContainer
-                                                                    },
-                                                                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                                                                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    AudiciHeaderAction(
+                                                        icon = AudiciIcons.Settings,
+                                                        contentDescription = stringResource(Res.string.settings),
+                                                        onClick = { navigator.navigate(Screen.Settings) },
+                                                        modifier =
+                                                            Modifier.tvFocusHighlight(
+                                                                CircleShape,
+                                                                scale = 1.08f,
+                                                                bringIntoView = false,
                                                             ),
                                                     )
+                                                    if (!hasDesktopCaption) {
+                                                        appAccountButton(Modifier)
+                                                    }
                                                 }
                                             }
                                         },
-                                        modifier =
-                                            Modifier
-                                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
                                     ) { _ ->
                                         // Top-level tabs apply tabContentTopPadding() directly; consuming scaffoldPadding strips
                                         // status-bar insets from exiting detail screens during back transitions.
@@ -1826,10 +1750,18 @@ fun MetrolistApp(
                                                                         targetState.entries.lastOrNull()?.metadata?.get(
                                                                             NAVIGATION_ROUTE_METADATA_KEY,
                                                                         ) as? Screen
-                                                                    navigationMotion.transition(
-                                                                        navigationState.containers.pagePattern(source, destination),
-                                                                        origin = navigationState.containers.pageOrigin(destination),
-                                                                    )
+                                                                    val sourceTab = audiciTabOrder.indexOf(source)
+                                                                    val destinationTab = audiciTabOrder.indexOf(destination)
+                                                                    if (sourceTab >= 0 && destinationTab >= 0 && sourceTab != destinationTab) {
+                                                                        navigationMotion.tabTransition(
+                                                                            forward = (destinationTab > sourceTab) != isRtlLayout,
+                                                                        )
+                                                                    } else {
+                                                                        navigationMotion.transition(
+                                                                            navigationState.containers.pagePattern(source, destination),
+                                                                            origin = navigationState.containers.pageOrigin(destination),
+                                                                        )
+                                                                    }
                                                                 },
                                                                 popTransitionSpec = {
                                                                     val source =
@@ -1840,11 +1772,19 @@ fun MetrolistApp(
                                                                         initialState.entries.lastOrNull()?.metadata?.get(
                                                                             NAVIGATION_ROUTE_METADATA_KEY,
                                                                         ) as? Screen
-                                                                    navigationMotion.transition(
-                                                                        navigationState.containers.pagePattern(source, destination),
-                                                                        isPop = true,
-                                                                        origin = navigationState.containers.pageOrigin(destination),
-                                                                    )
+                                                                    val returningTab = audiciTabOrder.indexOf(source)
+                                                                    val leavingTab = audiciTabOrder.indexOf(destination)
+                                                                    if (returningTab >= 0 && leavingTab >= 0 && returningTab != leavingTab) {
+                                                                        navigationMotion.tabTransition(
+                                                                            forward = (returningTab > leavingTab) != isRtlLayout,
+                                                                        )
+                                                                    } else {
+                                                                        navigationMotion.transition(
+                                                                            navigationState.containers.pagePattern(source, destination),
+                                                                            isPop = true,
+                                                                            origin = navigationState.containers.pageOrigin(destination),
+                                                                        )
+                                                                    }
                                                                 },
                                                                 predictivePopTransitionSpec = {
                                                                     val source =
@@ -2274,42 +2214,6 @@ private fun TopBarProfileAvatar(
     }
 }
 
-@Composable
-private fun AppTitleWithUpdateWarning(
-    title: String,
-    showWarning: Boolean,
-    showLogo: Boolean = false,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (showLogo) {
-            Image(
-                painter = painterResource(Res.drawable.logo),
-                contentDescription = null,
-                modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)),
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-        }
-        Text(
-            text = title,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleLargeEmphasized,
-            fontWeight = FontWeight.ExtraBold,
-        )
-        if (showWarning) {
-            Text(
-                text = stringResource(Res.string.updates_pending_parenthetical),
-                modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
 private fun GitHubRelease.changelogSnippet(): String {
     val lines =
         body
@@ -2587,7 +2491,7 @@ fun resolveAndPersistStartupScreen(): Screen {
 
 fun NavKey.isVisibleNavigationScreen(): Boolean =
     when (this) {
-        Screen.Home, Screen.Search, Screen.Library, Screen.EasterEgg -> true
+        Screen.Home, Screen.Search, Screen.Library, Screen.ListenTogether, Screen.Wrapped, Screen.EasterEgg -> true
         else -> false
     }
 
@@ -2892,7 +2796,14 @@ fun getEntryProvider(
         entry<Screen.ListenTogether>(metadata = navTabMetadata) {
             ListenTogetherScreen(
                 initialRoomCode = pendingRoomCode(),
-                onNavigateBack = { navigator.goBack() },
+                // Sebagai tab AuDuo tidak ada panah kembali; tombol kembali sistem
+                // tetap pulang ke tab awal lewat navigator.
+                onNavigateBack =
+                    if (navigator.state.topLevelRoute == Screen.ListenTogether) {
+                        null
+                    } else {
+                        ({ navigator.goBack() })
+                    },
                 onNavigateToSettings = { navigator.navigate(Screen.ListenTogetherSettings) },
             )
         }

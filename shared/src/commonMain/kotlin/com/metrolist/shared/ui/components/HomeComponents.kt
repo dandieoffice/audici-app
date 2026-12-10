@@ -2,7 +2,10 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -24,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -35,7 +41,6 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.see_all
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.AudiciIcons
-import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.artistArtworkShape
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,22 +51,39 @@ fun GenreCard(
     shape: Shape,
     modifier: Modifier = Modifier,
 ) {
+    val primary = MaterialTheme.colorScheme.primary
     Surface(
         onClick = onClick,
-        modifier = modifier.height(52.dp),
+        modifier =
+            modifier
+                .height(56.dp)
+                .border(1.dp, primary.copy(alpha = 0.28f), shape),
         shape = shape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        tonalElevation = 1.dp,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.CenterStart,
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(primary.copy(alpha = 0.22f), Color.Transparent),
+                        ),
+                    ).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(primary),
+            )
             Text(
                 text = title,
-                modifier = Modifier.padding(horizontal = 13.dp),
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -107,6 +129,16 @@ fun SectionTitle(
                 ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (thumbnailUrl == null) {
+            Box(
+                Modifier
+                    .width(4.dp)
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+        }
         if (thumbnailUrl != null) {
             AsyncImage(
                 url = thumbnailUrl,
@@ -125,13 +157,19 @@ fun SectionTitle(
         Column(modifier = Modifier.weight(1f)) {
             if (label != null) {
                 Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
+                    text = label.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
                 )
+                Spacer(modifier = Modifier.height(4.dp))
             }
 
             Text(
@@ -157,7 +195,7 @@ fun SectionTitle(
                     )
                 }
                 SectionActionButton(
-                    icon = MetrolistIcons.Outlined.ChevronRight,
+                    icon = AudiciIcons.ChevronRight,
                     contentDescription = null,
                     isWide = isWide,
                 )
@@ -188,7 +226,7 @@ private fun SectionActionButton(
     isWide: Boolean = false,
 ) {
     val boxSize = if (isWide) 56.dp else 48.dp
-    val surfaceSize = Modifier.size(40.dp, 32.dp)
+    val surfaceSize = Modifier.size(40.dp)
     val iconSize = 20.dp
 
     Box(
@@ -208,7 +246,7 @@ private fun SectionActionButton(
         if (onClick != null) {
             Surface(
                 modifier = surfaceSize,
-                shape = RoundedCornerShape(100.dp),
+                shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
                 onClick = onClick,
                 content = content,
@@ -216,7 +254,7 @@ private fun SectionActionButton(
         } else {
             Surface(
                 modifier = surfaceSize,
-                shape = RoundedCornerShape(100.dp),
+                shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
                 content = content,
             )

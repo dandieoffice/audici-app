@@ -80,6 +80,7 @@ fun AndroidWrappedScreen(onBack: () -> Unit) {
         onBack = onBack,
         onExport = { shareImage(context, it, shareLabel) },
         exportLabel = shareLabel,
+        bottomContentPadding = LocalMiniPlayerBottomInset.current,
         onHomeCardRetired = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
     )
 }

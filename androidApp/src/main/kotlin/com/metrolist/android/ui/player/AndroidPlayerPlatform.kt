@@ -65,6 +65,7 @@ import com.metrolist.shared.generated.resources.share_song_to_story
 import com.metrolist.shared.generated.resources.unknown
 import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.listentogether.ListenTogetherRoomRole
+import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
@@ -106,6 +107,14 @@ class AndroidPlayerPlatform(
         val role by manager?.role?.collectAsState() ?: remember { mutableStateOf(ListenTogetherRoomRole.NONE) }
         val isInRoom by manager?.isInRoom?.collectAsState() ?: remember { mutableStateOf(false) }
         return isInRoom && role == ListenTogetherRoomRole.GUEST
+    }
+
+    @Composable
+    override fun hasKaraokePartner(): Boolean {
+        val manager = listenTogetherManager
+        val isInRoom by manager?.isInRoom?.collectAsState() ?: remember { mutableStateOf(false) }
+        val roomState by manager?.roomState?.collectAsState() ?: remember { mutableStateOf<RoomState?>(null) }
+        return isInRoom && (roomState?.users?.size ?: 0) >= 2
     }
 
     @Composable

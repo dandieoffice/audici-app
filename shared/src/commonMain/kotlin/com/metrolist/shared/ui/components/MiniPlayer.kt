@@ -96,6 +96,7 @@ import com.metrolist.shared.settings.MiniPlayerType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.theme.LocalSongAccent
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayer
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -175,7 +176,7 @@ fun MiniPlayer(
     val useSolidBlack = bgStyle == "SOLID_BLACK"
     val useBlur = bgStyle == "BLURRED_ARTWORK" && song.thumbnail != null
     val useGradient = bgStyle == "GRADIENT"
-    val baseSeedColor = MaterialTheme.colorScheme.primary
+    val baseSeedColor = LocalSongAccent.current.accent
     val artworkSeedColor = if (useGradient && active) rememberArtworkSeedColor(song.thumbnail) else null
     val effectiveSeedColor = artworkSeedColor ?: baseSeedColor
     val gradientColors = remember(effectiveSeedColor) { getGradientColors(effectiveSeedColor) }
@@ -292,7 +293,7 @@ fun MiniPlayer(
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                 ) {
                     val trackColor = buttonBorderColor.copy(alpha = 0.2f)
-                    val primaryColor = MaterialTheme.colorScheme.primary
+                    val primaryColor = LocalSongAccent.current.accent
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier =
@@ -515,7 +516,7 @@ fun MiniPlayer(
                     }
                 }
 
-                val progressColor = MaterialTheme.colorScheme.primary
+                val progressColor = LocalSongAccent.current.accent
                 Box(
                     modifier =
                         Modifier

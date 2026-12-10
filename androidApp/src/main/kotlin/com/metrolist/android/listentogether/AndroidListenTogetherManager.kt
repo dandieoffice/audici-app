@@ -399,5 +399,9 @@ internal fun Context.listenTogetherText(key: ListenTogetherText): String =
             ListenTogetherText.VOICE_MIC_PERMISSION_DENIED -> R.string.listen_together_voice_mic_permission_denied
             ListenTogetherText.VOICE_MIC_NOT_FOUND -> R.string.listen_together_voice_mic_not_found
             ListenTogetherText.VOICE_MIC_UNAVAILABLE -> R.string.listen_together_voice_mic_unavailable
+            ListenTogetherText.CHAT_SEND_FAILED -> R.string.listen_together_chat_send_failed
+            ListenTogetherText.SERVER_REJECTED -> R.string.listen_together_server_rejected
+            ListenTogetherText.FALLBACK_RELAY -> R.string.listen_together_fallback_relay
+            ListenTogetherText.FALLBACK_RELAY_NEW_ROOM -> R.string.listen_together_fallback_relay_new_room
         },
     )

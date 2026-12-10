@@ -1,6 +1,6 @@
 package com.metrolist.shared.playback.ffmpeg
 
-import com.metrolist.shared.playback.karaokeSuppressStereoFrame
+import com.metrolist.shared.playback.KaraokeSuppressor
 
 /**
  * Karaoke vocal suppression on little-endian PCM16 bytes: mid-side
@@ -10,18 +10,24 @@ import com.metrolist.shared.playback.karaokeSuppressStereoFrame
  */
 internal class PcmKaraokeSuppressor(
     private val channels: Int,
+    sampleRate: Int,
 ) {
+    private val suppressor = KaraokeSuppressor(sampleRate)
     fun process(
         data: ByteArray,
         enabled: Boolean,
         strength: Float,
     ): ByteArray {
-        if (!enabled || strength <= 0f || channels != 2) return data
+        if (!enabled || strength <= 0f || channels != 2) {
+            // Total bypass, byte for byte, with clean state for re-enabling.
+            suppressor.reset()
+            return data
+        }
         var offset = 0
         while (offset + 4 <= data.size) {
             val left = ((data[offset].toInt() and 0xff) or (data[offset + 1].toInt() shl 8)).toShort()
             val right = ((data[offset + 2].toInt() and 0xff) or (data[offset + 3].toInt() shl 8)).toShort()
-            val packed = karaokeSuppressStereoFrame(left, right, strength)
+            val packed = suppressor.processFrame(left, right, strength)
             val newLeft = (packed shr 32).toInt()
             val newRight = packed.toInt()
             data[offset] = newLeft.toByte()

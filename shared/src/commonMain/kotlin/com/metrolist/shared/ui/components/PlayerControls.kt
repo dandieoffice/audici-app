@@ -57,6 +57,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import com.metrolist.shared.ui.theme.LocalSongAccent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -191,14 +192,14 @@ internal fun adaptivePlayerControlContentColor(): Color = if (adaptiveBackdropIs
 /** Filled accent buttons (play, checked toggles): white on a dark backdrop, black on a light one. */
 @Composable
 internal fun playerAccentContainerColor(): Color =
-    if (usesAdaptiveMonochromePlayerControls()) adaptivePlayerControlContentColor() else MaterialTheme.colorScheme.primary
+    if (usesAdaptiveMonochromePlayerControls()) adaptivePlayerControlContentColor() else LocalSongAccent.current.accent
 
 @Composable
 internal fun playerOnAccentContentColor(): Color =
     if (usesAdaptiveMonochromePlayerControls()) {
         if (adaptiveBackdropIsDark()) Color.Black else Color.White
     } else {
-        MaterialTheme.colorScheme.onPrimary
+        LocalSongAccent.current.onAccent
     }
 
 /** Icon colour of tonal player buttons. */
@@ -209,7 +210,7 @@ internal fun playerControlContentColor(): Color =
 /** Colour of icons that sit on the backdrop without a container of their own. */
 @Composable
 internal fun playerAccentContentColor(): Color =
-    if (usesAdaptiveMonochromePlayerControls()) adaptivePlayerControlContentColor() else MaterialTheme.colorScheme.primary
+    if (usesAdaptiveMonochromePlayerControls()) adaptivePlayerControlContentColor() else LocalSongAccent.current.accent
 
 /**
  * Container color the classic player shares between its audio/video switcher and the cast, collapse and other
@@ -344,8 +345,8 @@ fun PlayerPrimaryControls(
     showLabels: Boolean = true,
     sideButtonContainerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     sideButtonContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
-    centerButtonContainerColor: Color = MaterialTheme.colorScheme.primary,
-    centerButtonContentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    centerButtonContainerColor: Color = LocalSongAccent.current.accent,
+    centerButtonContentColor: Color = LocalSongAccent.current.onAccent,
     useRoundedRect: Boolean = false,
     playPauseFocusRequester: FocusRequester? = null,
     previousText: String = stringResource(Res.string.previous),
