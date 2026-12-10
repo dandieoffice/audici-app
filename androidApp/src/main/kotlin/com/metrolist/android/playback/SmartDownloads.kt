@@ -171,7 +171,6 @@ object SmartDownloads {
                 stats
                     .filter { it.isPlayable && it.playCount >= MIN_PLAYS }
                     .filter { it.songId !in downloaded && it.songId !in currentSmartIds && it.songId !in excludedIds }
-                    .sortedWith(compareByDescending({ it.playCount }).thenByDescending { it.lastPlayedAt })
             var additions = 0
             for (candidate in candidates) {
                 if (additions >= MAX_ADDITIONS_PER_SYNC) break
