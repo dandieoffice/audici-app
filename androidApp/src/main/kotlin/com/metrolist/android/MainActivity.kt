@@ -61,6 +61,7 @@ import com.metrolist.android.playback.playbackAudioQuality
 import com.metrolist.android.playback.prefetchIncomingAudio
 import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.toAndroidContentHints
+import com.metrolist.android.ui.AudiciIntroOverlay
 import com.metrolist.android.ui.IncomingDestination
 import com.metrolist.android.ui.MetrolistApp
 import com.metrolist.android.ui.screens.settings.DiscordLoginFlow
@@ -365,6 +366,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                    AudiciIntroOverlay()
                 }
             }
         }
