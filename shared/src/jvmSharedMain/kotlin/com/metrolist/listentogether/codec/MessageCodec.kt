@@ -5,6 +5,9 @@
 
 package com.metrolist.listentogether.codec
 
+import com.google.protobuf.CodedInputStream
+import com.google.protobuf.CodedOutputStream
+import com.google.protobuf.WireFormat
 import com.metrolist.music.listentogether.proto.Listentogether
 import com.metrolist.shared.listentogether.network.ApproveJoinPayload
 import com.metrolist.shared.listentogether.network.ApproveSuggestionPayload
@@ -87,8 +90,13 @@ class MessageCodec(
         var compressed = false
 
         if (payload != null) {
-            val protoMsg = toProtoMessage(payload)
-            payloadBytes = protoMsg.toByteArray()
+            // Chat payloads have no generated protobuf type yet: the pinned
+            // metroproto submodule revision does not include ChatMessagePayload.
+            // They are encoded by hand on the same wire format (see
+            // docs/02-RELAY.md for the exact .proto addition). Replace these
+            // branches with generated Listentogether types once the schema
+            // gains them, keeping the field numbers unchanged.
+            payloadBytes = toChatPayloadBytes(payload) ?: toProtoMessage(payload).toByteArray()
             require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "Listen Together payload exceeds the size limit" }
 
             if (compressionEnabled && payloadBytes.size > COMPRESSION_THRESHOLD) {
@@ -308,17 +316,6 @@ class MessageCodec(
                     .newBuilder()
                     .setSuggestionId(payload.suggestionId)
                     .setTrackInfo(trackInfoToProto(payload.trackInfo))
-                    .build()
-            }
-
-            is ChatMessagePayload -> {
-                Listentogether.ChatMessagePayload
-                    .newBuilder()
-                    .setMessageId(payload.messageId)
-                    .setFromUserId(payload.fromUserId)
-                    .setFromUsername(payload.fromUsername)
-                    .setText(payload.text)
-                    .setSentAtMs(payload.sentAtMs)
                     .build()
             }
 
@@ -752,14 +749,56 @@ class MessageCodec(
             }
 
             MessageTypes.CHAT_MESSAGE -> {
-                val pb = Listentogether.ChatMessagePayload.parseFrom(payloadBytes)
-                ChatMessagePayload(pb.messageId, pb.fromUserId, pb.fromUsername, pb.text, pb.sentAtMs)
+                decodeChatMessage(payloadBytes)
             }
 
             else -> {
                 throw IllegalArgumentException("Unsupported Listen Together message type: $msgType")
             }
         }
+
+    // Hand-rolled protobuf wire encoding for the chat payload, matching the
+    // PortableMessageCodec field-for-field: empty strings and zero sentAtMs
+    // are omitted, exactly like proto3 defaults.
+    private fun toChatPayloadBytes(payload: Any): ByteArray? =
+        when (payload) {
+            is ChatMessagePayload -> encodeChatMessage(payload)
+            else -> null
+        }
+
+    private fun encodeChatMessage(payload: ChatMessagePayload): ByteArray {
+        val output = ByteArrayOutputStream()
+        val coded = CodedOutputStream.newInstance(output)
+        if (payload.messageId.isNotEmpty()) coded.writeString(1, payload.messageId)
+        if (payload.fromUserId.isNotEmpty()) coded.writeString(2, payload.fromUserId)
+        if (payload.fromUsername.isNotEmpty()) coded.writeString(3, payload.fromUsername)
+        if (payload.text.isNotEmpty()) coded.writeString(4, payload.text)
+        if (payload.sentAtMs != 0L) coded.writeInt64(5, payload.sentAtMs)
+        coded.flush()
+        return output.toByteArray()
+    }
+
+    private fun decodeChatMessage(payloadBytes: ByteArray): ChatMessagePayload {
+        val input = CodedInputStream.newInstance(payloadBytes)
+        var messageId = ""
+        var fromUserId = ""
+        var fromUsername = ""
+        var text = ""
+        var sentAtMs = 0L
+        while (true) {
+            val tag = input.readTag()
+            if (tag == 0) break
+            when (WireFormat.getTagFieldNumber(tag)) {
+                1 -> messageId = input.readStringRequireUtf8()
+                2 -> fromUserId = input.readStringRequireUtf8()
+                3 -> fromUsername = input.readStringRequireUtf8()
+                4 -> text = input.readStringRequireUtf8()
+                5 -> sentAtMs = input.readInt64()
+                else -> if (!input.skipField(tag)) break
+            }
+        }
+        return ChatMessagePayload(messageId, fromUserId, fromUsername, text, sentAtMs)
+    }
 
     private fun decodePlaybackAction(payloadBytes: ByteArray): PlaybackActionPayload {
         val pb = Listentogether.PlaybackActionPayload.parseFrom(payloadBytes)
