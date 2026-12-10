@@ -15,10 +15,10 @@ class PortableMessageCodec(
         payload: Any?,
         requestId: Long,
     ): ByteArray {
-        require(msgType in knownMessageTypes) { "Unsupported Listen Together message type: $msgType" }
-        require(payloadMatchesMessageType(msgType, payload)) { "Invalid Listen Together payload: $msgType" }
+        require(msgType in knownMessageTypes) { "Unsupported AuDuo message type: $msgType" }
+        require(payloadMatchesMessageType(msgType, payload)) { "Invalid AuDuo payload: $msgType" }
         var bytes = payload?.let(::encodePayload) ?: byteArrayOf()
-        require(bytes.size <= MAX_PAYLOAD_BYTES) { "Listen Together payload exceeds the size limit" }
+        require(bytes.size <= MAX_PAYLOAD_BYTES) { "AuDuo payload exceeds the size limit" }
         var compressed = false
         if (compressionEnabled && bytes.size > 100) {
             val gzip = compressListenTogetherPayload(bytes)
@@ -32,17 +32,17 @@ class PortableMessageCodec(
             bytes(2, bytes)
             bool(3, compressed)
             long(4, requestId)
-        }.also { require(it.size <= MAX_ENVELOPE_BYTES) { "Listen Together envelope exceeds the size limit" } }
+        }.also { require(it.size <= MAX_ENVELOPE_BYTES) { "AuDuo envelope exceeds the size limit" } }
     }
 
     override fun decodeEnvelope(data: ByteArray): ListenTogetherEnvelope {
-        require(data.size <= MAX_ENVELOPE_BYTES) { "Listen Together envelope exceeds the size limit" }
+        require(data.size <= MAX_ENVELOPE_BYTES) { "AuDuo envelope exceeds the size limit" }
         val envelope = ProtoFields(data)
         val type = envelope.string(1)
-        require(type in knownMessageTypes) { "Unsupported Listen Together message type: $type" }
+        require(type in knownMessageTypes) { "Unsupported AuDuo message type: $type" }
         val encoded = envelope.bytes(2)
         val payload = if (envelope.bool(3)) decompressListenTogetherPayload(encoded, MAX_PAYLOAD_BYTES) else encoded
-        require(payload.size <= MAX_PAYLOAD_BYTES) { "Listen Together payload exceeds the size limit" }
+        require(payload.size <= MAX_PAYLOAD_BYTES) { "AuDuo payload exceeds the size limit" }
         return ListenTogetherEnvelope(type, payload, envelope.long(4))
     }
 
@@ -50,8 +50,8 @@ class PortableMessageCodec(
         msgType: String,
         payloadBytes: ByteArray,
     ): Any? {
-        require(msgType in knownMessageTypes) { "Unsupported Listen Together message type: $msgType" }
-        require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "Listen Together payload exceeds the size limit" }
+        require(msgType in knownMessageTypes) { "Unsupported AuDuo message type: $msgType" }
+        require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "AuDuo payload exceeds the size limit" }
         if (payloadBytes.isEmpty() && msgType in payloadlessMessageTypes) return null
         val f = ProtoFields(payloadBytes)
         return when (msgType) {

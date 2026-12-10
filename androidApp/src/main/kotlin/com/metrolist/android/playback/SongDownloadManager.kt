@@ -19,6 +19,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
+import com.metrolist.android.utils.applyAudiciBranding
 import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.sabr.SabrProtocolException
@@ -522,6 +523,7 @@ class SongDownloadManager(
         return NotificationCompat
             .Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
+            .applyAudiciBranding(context)
             .setContentTitle(
                 downloadingTitle
                     ?: context.getString(
@@ -572,6 +574,7 @@ class SongDownloadManager(
             NotificationCompat
                 .Builder(context, COMPLETION_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(context)
                 .setContentTitle(
                     context.getString(
                         if (failedCount == 0) R.string.downloads_completed else R.string.downloads_finished,

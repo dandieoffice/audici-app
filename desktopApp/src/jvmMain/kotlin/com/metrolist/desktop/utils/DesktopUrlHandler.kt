@@ -92,8 +92,16 @@ object DesktopUrlHandler {
                 .trim()
         if (trimmed.isEmpty()) return null
 
-        if (trimmed.startsWith("metrolist://", ignoreCase = true)) {
-            val afterScheme = trimmed.substring("metrolist://".length)
+        // Skema audici adalah yang utama; metrolist dipertahankan agar
+        // tautan lama tetap bisa dibuka.
+        val schemePrefix =
+            when {
+                trimmed.startsWith("audici://", ignoreCase = true) -> "audici://"
+                trimmed.startsWith("metrolist://", ignoreCase = true) -> "metrolist://"
+                else -> null
+            }
+        if (schemePrefix != null) {
+            val afterScheme = trimmed.substring(schemePrefix.length)
             if (afterScheme.startsWith("open?url=", ignoreCase = true)) {
                 val encoded = afterScheme.substring("open?url=".length)
                 val decoded = runCatching { URLDecoder.decode(encoded, StandardCharsets.UTF_8) }.getOrDefault(encoded)

@@ -96,3 +96,11 @@ HANDOFF.md
 .opencode
 .mcp.json
 /*.flatpak
+
+# Artefak rilis lokal Audici (jangan pernah commit)
+*.apk
+*.aab
+*.jks
+.env
+.env.*
+!.env.example

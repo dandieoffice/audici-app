@@ -2680,9 +2680,6 @@
     <string name="search_episodes">Поиск выпусков</string>
     <string name="updates_nightly_builds">Ночные сборки</string>
     <string name="add_to_library">Добавить в библиотеку</string>
-    <string name="support_prompt_title">Нравится приложение?</string>
-    <string name="support_prompt_message">Помогите развитию Audici, поддержав его разработчиков. Нажмите на любого из них, чтобы открыть страницу поддержки.</string>
-    <string name="support_prompt_never_show">Больше не показывать</string>
     <string name="updates_force_install">Всё равно установить</string>
     <string name="lastfm_session_expired_title">Сеанс Last.fm истёк</string>
     <string name="lastfm_session_expired">Войти в Last.fm снова</string>
@@ -2892,7 +2889,7 @@
     <string name="youtube_request_failed_http">YouTube Music не удалось выполнить запрос (HTTP %1$d). Повторите попытку позже.</string>
     <string name="view_artists">Показать исполнителей</string>
     <string name="discord_browsing">Просматривает</string>
-    <string name="app_icon_metromallow">Metroмэллоу</string>
+    <string name="app_icon_metromallow">Mallow</string>
     <string name="app_icon_gradient_dark">Тёмный градиент</string>
     <string name="app_icon_gradient_light">Светлый градиент</string>
     <string name="app_icon_train_black">Чёрный поезд</string>

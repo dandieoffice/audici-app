@@ -17,6 +17,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
+import com.metrolist.android.utils.applyAudiciBranding
 import com.metrolist.shared.listentogether.ListenTogetherApprovalNotification
 import com.metrolist.shared.listentogether.ListenTogetherEvent
 import com.metrolist.shared.listentogether.ListenTogetherManager
@@ -88,6 +89,7 @@ internal class ListenTogetherNotifications(
                         NotificationCompat
                             .Builder(application, CHANNEL_ID)
                             .setSmallIcon(R.drawable.ic_notification)
+                            .applyAudiciBranding(application)
                             .setContentTitle(application.getString(R.string.listen_together))
                             .setContentText(application.getString(R.string.listen_together_pending_approvals))
                             .setNumber(delivered.size)
@@ -141,6 +143,7 @@ internal class ListenTogetherNotifications(
             NotificationCompat
                 .Builder(application, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(application)
                 .setSubText(application.getString(R.string.listen_together))
                 .setContentTitle(application.getString(R.string.listen_together_suggestion_auto_approved))
                 .setContentText(text)
@@ -176,6 +179,7 @@ internal class ListenTogetherNotifications(
             NotificationCompat
                 .Builder(application, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(application)
                 .setSubText(application.getString(R.string.listen_together))
                 .setContentTitle(
                     application.getString(

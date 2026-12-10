@@ -13,6 +13,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaNotification
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
+import com.metrolist.android.utils.applyAudiciBranding
 
 internal const val PLAYBACK_NOTIFICATION_CHANNEL_ID = "playback"
 
@@ -40,6 +41,7 @@ internal fun Service.promotePlaybackServiceStart(notification: MediaNotification
             NotificationCompat
                 .Builder(this, PLAYBACK_NOTIFICATION_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(this)
                 .setContentTitle(getString(R.string.app_name))
                 .setContentIntent(
                     PendingIntent.getActivity(

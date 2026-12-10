@@ -29,6 +29,7 @@
             <string>Editor</string>
             <key>CFBundleURLSchemes</key>
             <array>
+                <string>audici</string>
                 <string>metrolist-auth</string>
                 <string>metrolist</string>
             </array>
@@ -43,7 +44,7 @@
         <string>_metrolist-connect._tcp.</string>
     </array>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Metrolist uses the local network to find nearby devices for Device Connect.</string>
+    <string>Audici uses the local network to find nearby devices for Device Connect.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -76,7 +77,7 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Metrolist uses the microphone to recognize music playing nearby.</string>
+    <string>Audici uses the microphone to recognize music playing nearby.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoads</key>
@@ -90,6 +91,6 @@
         <string>_googlecast._tcp</string>
     </array>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Metrolist uses the local network to find nearby cast devices.</string>
+    <string>Audici uses the local network to find nearby cast devices.</string>
 </dict>
 </plist>

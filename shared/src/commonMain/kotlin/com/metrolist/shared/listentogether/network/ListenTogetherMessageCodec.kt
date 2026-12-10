@@ -49,11 +49,11 @@ internal fun decompressListenTogetherPayload(
             while (true) {
                 val count = gzip.read(output, minOf(8192L, limit - output.size + 1L))
                 if (count == -1L) break
-                require(output.size <= limit) { "Compressed Listen Together payload exceeds the size limit" }
+                require(output.size <= limit) { "Compressed AuDuo payload exceeds the size limit" }
             }
             output.readByteArray()
         }
     } catch (error: Exception) {
-        throw IllegalArgumentException("Invalid compressed Listen Together payload", error)
+        throw IllegalArgumentException("Invalid compressed AuDuo payload", error)
     }
 }

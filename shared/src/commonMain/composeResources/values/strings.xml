@@ -9,7 +9,7 @@
     <!-- Bottom navigation -->
     <!-- Translators: Label for app name in the multiple app screens. -->
     <string name="app_name" translatable="false">Audici</string>
-    <string name="intro_tagline">Listen together, in sync.</string>
+    <string name="intro_tagline">AuDuo, in sync.</string>
     <string name="account_menu_license" translatable="false">Audici (fork Metrolist) - GPL-3.0</string>
     <!-- Translators: Apple mobile platform name displayed in application information. -->
     <!-- Translators: Navigation label for home in the multiple app screens. -->
@@ -779,9 +779,6 @@
     <string name="open_github_profile">Open GitHub profile</string>
     <!-- Translators: Label for sponsor developer in the About screen. -->
     <string name="sponsor_developer">Sponsor developer</string>
-    <string name="support_prompt_title">Enjoying the app?</string>
-    <string name="support_prompt_message">Support Audici's development by supporting the developers behind it. Tap someone to open their support page.</string>
-    <string name="support_prompt_never_show">Never show this again</string>
     <!-- Translators: Label for credits collaborator; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for discord in the multiple app screens. -->
     <string name="brand_discord" translatable="false">Discord</string>
@@ -813,7 +810,7 @@
     <!-- Discord Settings -->
     <!-- Translators: Imperative action label for enable rich presence in the Discord integration. -->
     <string name="discord_enable_rich_presence">Discord Rich Presence</string>
-    <!-- Translators: Label for listen to metrolist in the Discord integration. -->
+    <!-- Translators: Label for listen to Audici in the Discord integration. -->
     <string name="discord_listen_to_metrolist">Listen to Audici</string>
     <!-- Translators: Supporting text beneath the login option in the Discord integration. -->
     <string name="discord_login_description">Connect your Discord account</string>
@@ -1059,7 +1056,7 @@
     <!-- Translators: Name of an alternate app icon in the icon picker. -->
     <string name="app_icon_leap_light">Leap Light</string>
     <!-- Translators: Name of an alternate app icon in the icon picker. -->
-    <string name="app_icon_metromallow">Metromallow</string>
+    <string name="app_icon_metromallow">Mallow</string>
     <!-- Translators: Name of an alternate app icon in the icon picker. -->
     <string name="app_icon_pride_aurora">Pride Aurora</string>
     <!-- Translators: Name of an alternate app icon in the icon picker. -->
@@ -1723,7 +1720,7 @@
     <string name="listen_together_username_required">Username is required</string>
     <!-- Translators: Label for lobby code in the AuDuo. -->
     <string name="listen_together_lobby_code">Lobby code</string>
-    <!-- Translators: Supporting text beneath the listen together settings option in the AuDuo. -->
+    <!-- Translators: Supporting text beneath the AuDuo settings option in the AuDuo. -->
     <string name="listen_together_settings_description">Set up your server and username</string>
     <!-- Translators: Imperative action label for copy link in the AuDuo. -->
     <string name="listen_together_copy_link">Copy link</string>
@@ -3368,7 +3365,7 @@
     <string name="widget_recognizer_notification_text">Recording audio to identify the song…</string>
 
     <!-- AuDuo -->
-    <!-- Translators: Label for listen together in the multiple app screens. -->
+    <!-- Translators: Label for AuDuo in the multiple app screens. -->
     <string name="listen_together">AuDuo</string>
     <!-- Translators: Label for server URL in the AuDuo. -->
     <string name="listen_together_server_url">Server URL</string>
@@ -3395,7 +3392,7 @@
     <string name="listen_together_reconnect_hint">Reconnecting to the room. Your place, queue and chat are kept.</string>
     <!-- Translators: AuDuo room banner while the host is disconnected but the room survives. -->
     <string name="listen_together_host_disconnected">The host disconnected. The room keeps playing and the host can rejoin with the same code.</string>
-    <!-- Translators: Error message about listen together in the AuDuo. -->
+    <!-- Translators: Error message about AuDuo in the AuDuo. -->
     <string name="listen_together_error">Connection error</string>
     <!-- Translators: Label for room code in the AuDuo. -->
     <string name="listen_together_room_code">Room code</string>
@@ -3853,7 +3850,7 @@
     <string name="settings_artist_source_custom">Custom</string>
     <!-- Translators: Option or section label for seconds value in the settings. %1$d is the second count. -->
     <string name="settings_seconds_value">%1$d seconds</string>
-    <!-- Translators: Option or section label for speed locked listen together in the settings. -->
+    <!-- Translators: Option or section label for speed locked AuDuo in the settings. -->
     <string name="settings_playback_speed_locked_listen_together">Playback speed is fixed while using AuDuo</string>
     <!-- Translators: Option or section label for diagnostic logging in the settings. -->
     <string name="settings_diagnostic_logging">Diagnostic logging</string>
@@ -3979,7 +3976,7 @@
     <string name="menu_application_logs">Application logs</string>
     <!-- Translators: Progress or status message for report issue in the desktop application menu. -->
     <string name="menu_report_issue">Report an issue…</string>
-    <!-- Translators: Label for about metrolist in the desktop application menu. -->
+    <!-- Translators: Label for about Audici in the desktop application menu. -->
     <string name="menu_about_metrolist">About Audici</string>
     <!-- Translators: Label for song in the desktop application menu. -->
     <string name="menu_song">Song</string>
@@ -4507,7 +4504,7 @@
 
     <!-- Desktop: AuDuo settings -->
     <!-- Translators: Label for paired devices; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Heading for listen together; retained for translation compatibility but not currently referenced by app code. -->
+    <!-- Translators: Heading for AuDuo; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Input hint for username to block; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for blocked user count; retained for translation compatibility but not currently referenced by app code. %1$d is the user count. -->
     <!-- Translators: Heading for log; retained for translation compatibility but not currently referenced by app code. -->
@@ -4757,7 +4754,7 @@
     <string name="tray_hide_miniplayer">Hide miniplayer</string>
     <!-- Translators: Label for tray settings in the desktop system tray. -->
     <string name="tray_settings">Settings</string>
-    <!-- Translators: Label for quit metrolist in the desktop system tray. -->
+    <!-- Translators: Label for quit Audici in the desktop system tray. -->
     <string name="tray_quit_metrolist">Quit Audici</string>
 
     <!-- Desktop: Discord login -->
@@ -5289,7 +5286,7 @@
     <!-- Translators: Imperative action label for buy me a coffee in the About screen. -->
     <!-- Translators: Message explaining want to play their favorite song in the About screen. -->
     <!-- Translators: Message explaining project stands with Palestine in the About screen. -->
-    <string name="stands_with_palestine">Audici - listen together, in sync</string>
+    <string name="stands_with_palestine">Audici - AuDuo, in sync</string>
     <!-- Translators: Snackbar shown after long-pressing a contributor in the About screen. -->
     <string name="about_play_favorite_song">Do you want to play their favorite song?</string>
     <!-- Translators: Label for about mini player follow artist in the mini player. -->
@@ -5948,4 +5945,5 @@
     <string name="diagnostics_unavailable" translatable="false">unavailable</string>
     <string name="diagnostics_android" translatable="false">Android</string>
     <string name="linux_audio_legacy_fallback">Audici uses PipeWire for audio on Linux. PipeWire is unavailable, so playback is using the legacy audio output. PulseAudio users can keep listening or switch to PipeWire.</string>
+    <string name="audici_stands_with_palestine">Audici stands with Palestine</string>
 </resources>

@@ -10,6 +10,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -114,6 +115,9 @@ internal class PromotedMediaNotificationProvider(
     override fun getNotificationChannelInfo(): MediaNotification.Provider.NotificationChannelInfo = delegate.notificationChannelInfo
 
     private fun MediaNotification.promoteIfPlaying(mediaSession: MediaSession): MediaNotification {
+        // Warna aksen hijau Audici; ikon kecil ADS dipasang di MusicService,
+        // ikon besar tetap artwork lagu dari Media3.
+        notification.color = ContextCompat.getColor(context, R.color.audici_accent)
         if (!mediaSession.player.isPlaying) return this
         // Now-playing integrations such as Diffuse only track media notifications marked ongoing.
         notification.flags = notification.flags or Notification.FLAG_ONGOING_EVENT

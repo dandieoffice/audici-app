@@ -37,6 +37,10 @@ internal object WindowsAppIdentity {
                     .info()
                     .command()
                     .orElse(null)
+            registerWindowsUriHandler(launcher?.let(::File), displayName, "audici") { key, name, value ->
+                Advapi32Util.registryCreateKey(WinReg.HKEY_CURRENT_USER, key)
+                Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, key, name, value)
+            }
             registerWindowsUriHandler(launcher?.let(::File), displayName) { key, name, value ->
                 Advapi32Util.registryCreateKey(WinReg.HKEY_CURRENT_USER, key)
                 Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, key, name, value)

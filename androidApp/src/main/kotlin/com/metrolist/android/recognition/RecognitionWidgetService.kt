@@ -18,6 +18,7 @@ import androidx.core.content.IntentCompat
 import com.metrolist.android.App
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
+import com.metrolist.android.utils.applyAudiciBranding
 import com.metrolist.android.widget.RecognizerWidgets
 import com.metrolist.shared.recognition.RecognitionStatus
 import kotlinx.coroutines.CoroutineScope
@@ -141,6 +142,7 @@ class RecognitionWidgetService : Service() {
             NotificationCompat
                 .Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(this)
                 .setContentTitle(getString(R.string.widget_recognizer_name))
                 .setContentText(getString(R.string.widget_recognizer_notification_text))
                 .setContentIntent(

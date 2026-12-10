@@ -19,7 +19,7 @@ Prinsip: pakai source yang ada dan modifikasi, bukan bangun dari awal. Rilis pri
 - [ ] Verifikasi APK dari biner: package, versi, tanda tangan, ikon ADS tampil
 - [ ] Tes HP: putar, cari, lirik, unduh, tema
 
-## Tahap 2 - Relay Go + Listen Together mandiri
+## Tahap 2 - Relay Go + AuDuo mandiri
 
 - [ ] Implementasi relay Go dari skema `metroproto` (room, join kode, fanout, jam server, capabilities)
 - [ ] Pasang pagar publik: rate limit, kode room acak, room auto-hapus, batas pesan/anggota

@@ -7,7 +7,7 @@ Fonctionnalités :
 - Design **Material 3 Expressive**
 - **Discord Rich Presence**, Scrobbling via **Last.fm et Listenbrainz**
 - **Sans publicité**, pour toujours
-- Écoute en groupe (Listen Together) avec d'autres personnes en ligne et en temps réel
+- Écoute en groupe (AuDuo) avec d'autres personnes en ligne et en temps réel
 - Diffusion vers **Google Cast**, F-Cast, des appareils SONOS et via DLNA
 - Importation de sauvegardes/playlists depuis plus de 29 autres clients et 6 services différents
 - Reconnaissance musicale via **Shazam**

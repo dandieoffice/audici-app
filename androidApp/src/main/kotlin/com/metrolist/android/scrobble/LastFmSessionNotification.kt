@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
+import com.metrolist.android.utils.applyAudiciBranding
 import com.metrolist.shared.scrobble.ScrobbleSessions
 
 internal object LastFmSessionNotification {
@@ -33,6 +34,7 @@ internal object LastFmSessionNotification {
         NotificationCompat
             .Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
+            .applyAudiciBranding(context)
             .setContentTitle(context.getString(R.string.lastfm_session_expired_title))
             .setContentText(context.getString(R.string.lastfm_session_expired_description))
             .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.lastfm_session_expired_description)))

@@ -32,7 +32,7 @@ internal fun buildListenTogetherDebugReport(
     val logs = manager.logs.value
 
     return buildString {
-        appendLine("=== Audici Listen Together debug report ===")
+        appendLine("=== Audici AuDuo debug report ===")
         appendLine()
 
         appendLine("-- Report --")
@@ -104,7 +104,7 @@ internal fun buildListenTogetherDebugReport(
             }
         appendLine()
 
-        appendLine("-- Listen Together --")
+        appendLine("-- AuDuo --")
         appendLine("Connection state: ${manager.connectionState.value}")
         appendLine("Server: ${manager.serverUrl.value}")
         appendLine("In room: ${manager.isInRoom.value}")

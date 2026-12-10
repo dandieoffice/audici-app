@@ -17,7 +17,7 @@ Status: **Ada** = bawaan basis, tinggal pakai. **Port** = diambil dari ArchiveTu
 - Scrobble Last.fm/Libre.fm, ListenBrainz, Discord Rich Presence
 - Pengenalan musik (Shazam), putar video, canvas visual, filter konten
 - Tema: warna dinamis dari artwork, gelap/terang, gonta-ganti warna aksen, gaya player/latar, font dan ikon aplikasi pilihan user
-- Listen Together: bikin room / join kode, peran host/tamu, sinkron jam server + koreksi drift 800 ms
+- AuDuo: bikin room / join kode, peran host/tamu, sinkron jam server + koreksi drift 800 ms
 - Backup/restore, updater dalam aplikasi
 
 ## Port dari ArchiveTune (Rencana, sebagian dikerjakan di `feat/archivetune-audio`)
@@ -31,11 +31,11 @@ Status: **Ada** = bawaan basis, tinggal pakai. **Port** = diambil dari ArchiveTu
 ## Khas Audici (Baru/Rencana)
 
 - **Karaoke** (Baru): penekanan vokal (pembatalan kanal tengah WebAudio/native), lirik giliran warna per penyanyi (legenda titik warna + nama, pola Bergantian / Semua bareng), baris aktif membesar - mengikuti perilaku yang sudah dibangun di Audici web
-- **Chat teks di room** (Rencana): pesan teks antaranggota room Listen Together, disalurkan lewat relay yang sama
+- **Chat teks di room** (Rencana): pesan teks antaranggota room AuDuo, disalurkan lewat relay yang sama
 - **Suara berdua** (Sebagian): signaling voice chat WebRTC di room sudah ada (pesan voice_offer, voice_answer, voice_ice, voice_state lewat relay; tombol mic eksplisit, indikator mic di avatar, saran headset) - lihat 02-RELAY.md. Audio WebRTC-nya sendiri BELUM: tidak ada runtime WebRTC di build ini, mic belum benar-benar menyala.
-- **Recap** (Rencana): recap dengar pribadi (total menit, lagu/artis teratas) + recap Duo (waktu dengerin bareng, lagu berdua teratas), gaya Wrapped, dari riwayat lokal
+- **Recap** (Rencana): recap dengar pribadi (total menit, lagu/artis teratas) + recap Duo (waktu di AuDuo, lagu berdua teratas), gaya Wrapped, dari riwayat lokal
 - **Relay sendiri** (Rencana): lihat 02-RELAY.md
-- **Mode Solo/Duo di layar masuk** (Rencana): nama bebas tanpa akun; Solo = full lokal tanpa room; Duo = langsung siap Listen Together. (Di basis, Listen Together mulai dari menu; Audici menambah pintu masuk ini.)
+- **Mode Solo/Duo di layar masuk** (Rencana): nama bebas tanpa akun; Solo = full lokal tanpa room; Duo = langsung siap AuDuo. (Di basis, AuDuo mulai dari menu; Audici menambah pintu masuk ini.)
 - **UI + animasi khas Audici** (Rencana): mengikuti bahasa desain Audici web - gelap, aksen hijau khas, sudut membulat konsisten, satu halaman per tampilan, tanpa elemen bertumpuk. Mockup awal: `~/workspace/audici-app/mockup/`
 - **Logo ADS** (Ada): monogram ADS nomor 2, sudah terpasang sebagai ikon launcher
 
