@@ -117,6 +117,14 @@ object MetrolistIcons {
                 )
             }
 
+            val Send: ImageVector by lazy {
+                materialSymbol(
+                    name = "AutoMirrored.Filled.Send",
+                    pathData = "M120-160v-240l320-80-320-80v-240l760 320-760 320Zm80-120 474-200-474-200v140l240 60-240 60v140Z",
+                    autoMirror = true,
+                )
+            }
+
             val VolumeMute: ImageVector by lazy {
                 materialSymbol(
                     name = "AutoMirrored.Filled.VolumeMute",

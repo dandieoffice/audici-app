@@ -67,6 +67,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LoadingIndicator
@@ -1942,12 +1943,33 @@ private fun ListenTogetherRoomScreen(
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 if (chatMessages.isEmpty()) {
-                                    Text(
-                                        stringResource(Res.string.listen_together_chat_empty),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-                                    )
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .size(48.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xFF22C55E).copy(alpha = 0.16f)),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = MetrolistIcons.Rounded.Mic,
+                                                contentDescription = null,
+                                                tint = Color(0xFF22C55E),
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        }
+                                        Text(
+                                            stringResource(Res.string.listen_together_chat_empty),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
                                 } else {
                                     val visibleMessages = chatMessages.takeLast(50)
                                     visibleMessages.forEachIndexed { index, message ->
@@ -2191,13 +2213,13 @@ private fun RoomChatMessage(
                     when {
                         failed -> MaterialTheme.colorScheme.errorContainer
                         isOwn -> Color(0xFF22C55E)
-                        else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                        else -> Color(0xFF1A1F1A)
                     },
                 contentColor =
                     when {
                         failed -> MaterialTheme.colorScheme.onErrorContainer
                         isOwn -> Color.Black
-                        else -> MaterialTheme.colorScheme.onSurface
+                        else -> Color(0xFFF2F5F2)
                     },
                 border =
                     if (isOwn) {
@@ -2219,7 +2241,7 @@ private fun RoomChatMessage(
                             message.fromUsername,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = Color(0xFF22C55E),
                         )
                     }
                     Text(message.text, style = MaterialTheme.typography.bodyMedium)
@@ -2279,7 +2301,7 @@ private fun RoomChatInput(
         if (enabled && draft.isNotBlank() && onSend(draft)) draft = ""
     }
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().imePadding(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -2295,18 +2317,24 @@ private fun RoomChatInput(
             keyboardActions = KeyboardActions(onSend = { send() }),
             shape = RoundedCornerShape(24.dp),
         )
-        Button(
+        FilledIconButton(
             onClick = send,
             enabled = enabled && draft.isNotBlank(),
-            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.size(48.dp),
+            shape = CircleShape,
             colors =
-                ButtonDefaults.buttonColors(
+                IconButtonDefaults.filledIconButtonColors(
                     containerColor = Color(0xFF22C55E),
                     contentColor = Color.Black,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
-            modifier = Modifier.heightIn(min = 52.dp),
         ) {
-            Text(sendLabel, fontWeight = FontWeight.SemiBold)
+            Icon(
+                imageVector = MetrolistIcons.AutoMirrored.Filled.Send,
+                contentDescription = sendLabel,
+                modifier = Modifier.size(22.dp),
+            )
         }
     }
 }

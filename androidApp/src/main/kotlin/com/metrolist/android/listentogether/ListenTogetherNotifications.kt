@@ -61,6 +61,24 @@ internal class ListenTogetherNotifications(
             }
         }
         scope.launch {
+            // Notifikasi pesan chat room: hanya pesan partner, sekali per
+            // pesan, dan hanya bila layar Ruangan tidak sedang terbuka
+            // (di layar itu pesannya sudah kelihatan; layar lain/latar
+            // dapat notifikasi sistem, ketuk membuka room).
+            var seenChatIds: Set<String>? = null
+            manager.chatMessages.collect { messages ->
+                val ids = messages.map { it.messageId }.toSet()
+                val previous = seenChatIds
+                seenChatIds = ids
+                if (previous == null) return@collect
+                if (screenVisible.value) return@collect
+                messages
+                    .filter { it.messageId !in previous }
+                    .filter { it.fromUserId.isNotBlank() && it.fromUserId != manager.userId.value }
+                    .forEach { message -> postChatMessage(message.fromUsername, message.text, message.messageId) }
+            }
+        }
+        scope.launch {
             manager.events.collect { event ->
                 if (event is ListenTogetherEvent.SuggestionAutoApproved && !screenVisible.value) {
                     postAutoApproved(event.suggestion)
@@ -133,6 +151,43 @@ internal class ListenTogetherNotifications(
             if (approve) manager.approveSuggestion(request.requestId) else manager.rejectSuggestion(request.requestId)
         } else {
             if (approve) manager.approveJoin(request.requestId) else manager.rejectJoin(request.requestId)
+        }
+    }
+
+    private fun postChatMessage(
+        fromUsername: String,
+        text: String,
+        messageId: String,
+    ) {
+        if (!Settings.shared.listenTogetherEnabled) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(application, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val notification =
+            NotificationCompat
+                .Builder(application, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(application)
+                .setSubText(application.getString(R.string.listen_together))
+                .setContentTitle(fromUsername.ifBlank { application.getString(R.string.listen_together) })
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(
+                    PendingIntent.getActivity(
+                        application,
+                        0,
+                        Intent(application, MainActivity::class.java).setAction(MainActivity.ACTION_LISTEN_TOGETHER),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    ),
+                ).setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setAutoCancel(true)
+                .build()
+        try {
+            notifications.notify(CHAT_TAG_PREFIX + messageId, 0, notification)
+        } catch (_: SecurityException) {
         }
     }
 
@@ -232,6 +287,7 @@ internal class ListenTogetherNotifications(
 
     companion object {
         private const val AUTO_APPROVED_TAG = "listen_together_auto_approved"
+        private const val CHAT_TAG_PREFIX = "auduo-chat://"
         private const val GROUP_KEY = "listen_together_approvals"
         private const val SUMMARY_TAG = "metrolist-approval://summary"
         private const val CHANNEL_ID = "listen_together_approvals"
