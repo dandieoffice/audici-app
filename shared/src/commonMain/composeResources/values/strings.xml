@@ -5847,6 +5847,8 @@
     <string name="wrapped_home_title">Your %1$s Recap is here</string>
     <string name="wrapped_home_body">Your year in music, Audici style. Take a look and share it.</string>
     <string name="wrapped_home_card_dismissed">You can find your %1$s Recap in Statistics until December 31.</string>
+    <string name="duo_recap_title">Your %1$s Duo Recap is here</string>
+    <string name="duo_recap_body">%1$d songs, %2$d minutes listening together with %3$s.</string>
     <string name="car_lights_title">Car lights</string>
     <string name="settings_car_lights_overview">Magic CarLight theme colors over Bluetooth</string>
     <string name="car_lights_enable">Enable car lights</string>

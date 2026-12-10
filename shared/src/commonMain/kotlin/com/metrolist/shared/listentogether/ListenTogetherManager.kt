@@ -2,6 +2,7 @@ package com.metrolist.shared.listentogether
 
 import androidx.compose.runtime.snapshotFlow
 import com.metrolist.shared.BuildConfig
+import com.metrolist.shared.db.DuoPlayRecord
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.listen_together_location_custom
 import com.metrolist.shared.generated.resources.listen_together_location_poland
@@ -127,6 +128,7 @@ class ListenTogetherManager(
     private val reconnectDelayMillis: (attempt: Int) -> Long = ::defaultListenTogetherReconnectDelayMillis,
     private val roomRequestTimeoutMs: Long = ROOM_REQUEST_TIMEOUT_MS,
     private val codecDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val onDuoPlay: ((DuoPlayRecord) -> Unit)? = null,
 ) {
     constructor(
         callerScope: CoroutineScope,
@@ -142,6 +144,7 @@ class ListenTogetherManager(
         reconnectDelayMillis: (attempt: Int) -> Long = ::defaultListenTogetherReconnectDelayMillis,
         roomRequestTimeoutMs: Long = ROOM_REQUEST_TIMEOUT_MS,
         codecDispatcher: CoroutineDispatcher = Dispatchers.Default,
+        onDuoPlay: ((DuoPlayRecord) -> Unit)? = null,
     ) : this(
         callerScope = callerScope,
         httpClientProvider = { httpClient },
@@ -156,6 +159,7 @@ class ListenTogetherManager(
         reconnectDelayMillis = reconnectDelayMillis,
         roomRequestTimeoutMs = roomRequestTimeoutMs,
         codecDispatcher = codecDispatcher,
+        onDuoPlay = onDuoPlay,
     )
 
     private companion object {
@@ -245,6 +249,7 @@ class ListenTogetherManager(
 
     private val managerJob = SupervisorJob(callerScope.coroutineContext[Job])
     private val scope = CoroutineScope(callerScope.coroutineContext + managerJob)
+    private val duoPlayTracker = DuoPlayTracker()
     private val codec = createListenTogetherMessageCodec()
     private val serverClock = ServerClock(monotonicClockMs)
     private val revisionFilter = PlaybackRevisionFilter()
@@ -420,6 +425,7 @@ class ListenTogetherManager(
         }
         startHostObserver()
         startGuestRecoveryObserver()
+        startDuoPlayRecorder()
         scope.launch {
             delay(500.milliseconds)
             if (hasPersistedSession) connect()
@@ -1011,6 +1017,20 @@ class ListenTogetherManager(
                             barrier = false,
                         )
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Records Duo plays for Recap Duo from room-state observations. Leaving
+     * the room clears the state, which flushes the track in progress.
+     */
+    private fun startDuoPlayRecorder() {
+        scope.launch {
+            _roomState.collect { state ->
+                duoPlayTracker.onRoomState(state, wallClockMs(), _username.value)?.let { record ->
+                    onDuoPlay?.invoke(record)
                 }
             }
         }

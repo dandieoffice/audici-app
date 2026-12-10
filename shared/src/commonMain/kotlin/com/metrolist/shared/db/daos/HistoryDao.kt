@@ -18,6 +18,7 @@ import com.metrolist.shared.db.HistorySongCount
 import com.metrolist.shared.db.HistoryStatGroup
 import com.metrolist.shared.db.HistorySyncRow
 import com.metrolist.shared.db.HistoryTotals
+import com.metrolist.shared.db.entities.DuoPlay
 import com.metrolist.shared.db.entities.Event
 import com.metrolist.shared.db.entities.EventWithSong
 import com.metrolist.shared.db.entities.HistoryProvenance
@@ -157,6 +158,15 @@ interface HistoryDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(event: Event): Long
+
+    @Insert
+    suspend fun insertDuoPlay(duoPlay: DuoPlay)
+
+    @Query("SELECT * FROM duo_play WHERE playedAtMs BETWEEN :sinceMs AND :untilMs ORDER BY playedAtMs DESC")
+    suspend fun duoPlaysBetween(
+        sinceMs: Long,
+        untilMs: Long,
+    ): List<DuoPlay>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(snapshot: HistorySnapshot)

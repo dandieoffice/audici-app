@@ -286,6 +286,7 @@ import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.ui.theme.resolveThemeSeedColor
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import com.metrolist.shared.ui.utils.setText
+import com.metrolist.shared.ui.wrapped.DuoRecapHomeCard
 import com.metrolist.shared.ui.wrapped.WrappedHomeCard
 import com.metrolist.shared.ui.wrapped.WrappedScreen
 import com.metrolist.shared.utils.BlockScreenshots
@@ -1168,6 +1169,12 @@ fun MobileApp(
                                                         WrappedHomeCard(
                                                             onClick = { open(MobileRoute.Wrapped) },
                                                             onDismissed = { scope.launch { snackbarHostState.showSnackbar(it) } },
+                                                            database = database,
+                                                        )
+                                                    }
+                                                    item(key = "duo_recap_card") {
+                                                        DuoRecapHomeCard(
+                                                            onClick = { open(MobileRoute.ListenTogether()) },
                                                             database = database,
                                                         )
                                                     }

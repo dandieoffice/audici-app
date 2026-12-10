@@ -2496,4 +2496,6 @@
     <string name="wrapped_home_title">Recap %1$s kamu sudah jadi</string>
     <string name="wrapped_home_body">Setahun musikmu, gaya Audici. Lihat dan bagikan.</string>
     <string name="wrapped_home_card_dismissed">Recap %1$s kamu bisa dibuka di Statistik sampai 31 Desember.</string>
+    <string name="duo_recap_title">Recap Duo %1$s kamu sudah jadi</string>
+    <string name="duo_recap_body">%1$d lagu, %2$d menit dengerin bareng %3$s.</string>
 </resources>
