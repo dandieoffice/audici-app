@@ -69,7 +69,7 @@ import com.metrolist.shared.generated.resources.lyrics_style_karaoke
 import com.metrolist.shared.generated.resources.lyrics_style_minimal
 import com.metrolist.shared.generated.resources.lyrics_style_stage
 import com.metrolist.shared.generated.resources.share
-import com.metrolist.shared.api.GlobalYouTubeRepository
+import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.ui.icons.MetrolistIcons
