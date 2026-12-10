@@ -3,6 +3,8 @@
 package com.metrolist.shared.ui.onboarding
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -57,7 +59,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -94,6 +98,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.PredictiveNavigationContent
 import com.metrolist.shared.ui.navigation.widthBreakpoint
+import com.metrolist.shared.ui.theme.rememberReducedMotion
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import org.jetbrains.compose.resources.stringResource
 
@@ -266,6 +271,12 @@ private fun OnboardingPageLayout(
                 Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                     val pageContent = content
                     val pageWelcome = pageContent.page == OnboardingPage.WELCOME
+                    // Animasi masuk sambutan: logo, tagline, lalu kartu fitur bertahap.
+                    // Tombol Mulai di bawah tidak ikut dianimasikan dan tetap bisa
+                    // diketuk sejak frame pertama; kurangi animasi mematikan semuanya.
+                    val welcomeMotion = pageWelcome && !rememberReducedMotion()
+                    var welcomeEntered by remember(pageContent.page) { mutableStateOf(false) }
+                    LaunchedEffect(pageContent.page) { welcomeEntered = true }
                     val scrollState = rememberScrollState()
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val viewportHeight = maxHeight
@@ -281,13 +292,38 @@ private fun OnboardingPageLayout(
                         ) {
                             if (pageWelcome) {
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    val glowAlpha by animateFloatAsState(
+                                        targetValue = if (welcomeEntered || !welcomeMotion) 1f else 0f,
+                                        animationSpec = tween(durationMillis = 900),
+                                        label = "welcomeLogoGlow",
+                                    )
+                                    Box(
+                                        Modifier
+                                            .size(216.dp)
+                                            .graphicsLayer { alpha = glowAlpha }
+                                            .background(
+                                                Brush.radialGradient(
+                                                    listOf(
+                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                                                        Color.Transparent,
+                                                    ),
+                                                ),
+                                            ),
+                                    )
                                     welcomeContent(
                                         Modifier
-                                            .size(132.dp)
+                                            .welcomeEntrance(
+                                                entered = welcomeEntered,
+                                                motionEnabled = welcomeMotion,
+                                                delayMillis = 0,
+                                                durationMillis = 650,
+                                                fromScale = 0.82f,
+                                                riseDp = 0f,
+                                            ).size(132.dp)
                                             .clip(RoundedCornerShape(30.dp))
                                             .border(
                                                 1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant,
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
                                                 RoundedCornerShape(30.dp),
                                             ),
                                     )
@@ -310,7 +346,15 @@ private fun OnboardingPageLayout(
                                 }
                                 Spacer(Modifier.height(22.dp))
                             }
-                            StepIndicator(step = pageContent.step, stepCount = pageContent.stepCount)
+                            Box(
+                                Modifier.welcomeEntrance(
+                                    entered = welcomeEntered,
+                                    motionEnabled = welcomeMotion,
+                                    delayMillis = 200,
+                                ),
+                            ) {
+                                StepIndicator(step = pageContent.step, stepCount = pageContent.stepCount)
+                            }
                             Spacer(Modifier.height(16.dp))
                             Text(
                                 pageContent.title,
@@ -319,7 +363,14 @@ private fun OnboardingPageLayout(
                                 fontSize = 32.sp,
                                 lineHeight = 40.sp,
                                 color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.widthIn(max = 540.dp).semantics { heading() },
+                                modifier =
+                                    Modifier
+                                        .welcomeEntrance(
+                                            entered = welcomeEntered,
+                                            motionEnabled = welcomeMotion,
+                                            delayMillis = 280,
+                                        ).widthIn(max = 540.dp)
+                                        .semantics { heading() },
                             )
                             if (pageWelcome) {
                                 Text(
@@ -327,17 +378,31 @@ private fun OnboardingPageLayout(
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(top = 8.dp).widthIn(max = 540.dp),
+                                    modifier =
+                                        Modifier
+                                            .welcomeEntrance(
+                                                entered = welcomeEntered,
+                                                motionEnabled = welcomeMotion,
+                                                delayMillis = 430,
+                                            ).padding(top = 8.dp)
+                                            .widthIn(max = 540.dp),
                                 )
                             }
                             Text(
                                 pageContent.description,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 12.dp).widthIn(max = 540.dp),
+                                modifier =
+                                    Modifier
+                                        .welcomeEntrance(
+                                            entered = welcomeEntered,
+                                            motionEnabled = welcomeMotion,
+                                            delayMillis = 540,
+                                        ).padding(top = 12.dp)
+                                        .widthIn(max = 540.dp),
                             )
                             if (pageWelcome) {
-                                WelcomeFeatures()
+                                WelcomeFeatures(entered = welcomeEntered, motionEnabled = welcomeMotion)
                             }
                             val details =
                                 when (pageContent.page) {
@@ -448,7 +513,10 @@ private fun StepIndicator(
 }
 
 @Composable
-private fun WelcomeFeatures() {
+private fun WelcomeFeatures(
+    entered: Boolean,
+    motionEnabled: Boolean,
+) {
     val features =
         listOf(
             Triple(
@@ -477,18 +545,22 @@ private fun WelcomeFeatures() {
                 stringResource(Res.string.onboarding_feature_recap_description),
             ),
         )
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
     Column(
         Modifier.fillMaxWidth().padding(top = 26.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         features.forEachIndexed { index, (icon, title, description) ->
             AnimatedVisibility(
-                visible = shown,
+                visible = entered || !motionEnabled,
                 enter =
-                    fadeIn(tween(durationMillis = 420, delayMillis = 120 + index * 110)) +
-                        slideInVertically(tween(durationMillis = 420, delayMillis = 120 + index * 110)) { it / 3 },
+                    if (motionEnabled) {
+                        fadeIn(tween(durationMillis = 380, delayMillis = 640 + index * 110)) +
+                            slideInVertically(
+                                tween(durationMillis = 380, delayMillis = 640 + index * 110),
+                            ) { it / 3 }
+                    } else {
+                        EnterTransition.None
+                    },
             ) {
                 Surface(
                     shape = RoundedCornerShape(20.dp),
@@ -684,5 +756,38 @@ private fun OnboardingGlow(strong: Boolean) {
             center = Offset(size.width * 1.02f, size.height * 0.16f),
             style = Stroke(1.5.dp.toPx()),
         )
+    }
+}
+
+/**
+ * Kemunculan halus satu elemen sambutan: memudar sambil naik sedikit dan
+ * membesar dari [fromScale]. Tata letak tidak berubah selama animasi, jadi
+ * tidak ada lompatan posisi dan tombol di luar area ini tetap bisa diketuk.
+ */
+@Composable
+private fun Modifier.welcomeEntrance(
+    entered: Boolean,
+    motionEnabled: Boolean,
+    delayMillis: Int,
+    durationMillis: Int = 520,
+    fromScale: Float = 1f,
+    riseDp: Float = 14f,
+): Modifier {
+    val progress by animateFloatAsState(
+        targetValue = if (entered || !motionEnabled) 1f else 0f,
+        animationSpec =
+            tween(
+                durationMillis = if (motionEnabled) durationMillis else 0,
+                delayMillis = if (motionEnabled) delayMillis else 0,
+            ),
+        label = "welcomeEntrance",
+    )
+    val risePx = with(LocalDensity.current) { riseDp.dp.toPx() }
+    return graphicsLayer {
+        alpha = progress
+        translationY = (1f - progress) * risePx
+        val scale = fromScale + (1f - fromScale) * progress
+        scaleX = scale
+        scaleY = scale
     }
 }
