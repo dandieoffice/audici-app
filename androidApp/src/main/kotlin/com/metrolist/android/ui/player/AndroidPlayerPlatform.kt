@@ -91,9 +91,7 @@ import com.metrolist.shared.generated.resources.audici_continue
 import com.metrolist.shared.generated.resources.audici_follow
 import com.metrolist.shared.generated.resources.audici_voice_monitor
 import com.metrolist.shared.generated.resources.audici_voice_monitor_hint
-import com.metrolist.shared.generated.resources.audici_follow
-import com.metrolist.shared.generated.resources.audici_voice_monitor
-import com.metrolist.shared.generated.resources.audici_voice_monitor_hinting
+import com.metrolist.shared.generated.resources.audici_following
 import com.metrolist.shared.generated.resources.audici_lines_selected
 import com.metrolist.shared.generated.resources.audici_pick_lyrics
 import com.metrolist.shared.generated.resources.cancel
