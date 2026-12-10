@@ -22,6 +22,7 @@ object MessageTypes {
     const val REQUEST_SYNC = "request_sync"
     const val RECONNECT = "reconnect"
     const val SUGGEST_TRACK = "suggest_track"
+    const val CHAT_MESSAGE = "chat_message"
     const val APPROVE_SUGGESTION = "approve_suggestion"
     const val REJECT_SUGGESTION = "reject_suggestion"
     const val CLIENT_CAPABILITIES = "client_capabilities"
@@ -62,6 +63,7 @@ object ProtocolFeatures {
     const val REPLACE_QUEUE = "replace_queue"
     const val HOST_SEQUENCE = "host_sequence"
     const val TRACK_REVISION = "track_revision"
+    const val ROOM_CHAT = "room_chat"
 
     val supported =
         listOf(
@@ -74,6 +76,7 @@ object ProtocolFeatures {
             REPLACE_QUEUE,
             HOST_SEQUENCE,
             TRACK_REVISION,
+            ROOM_CHAT,
         )
 }
 
@@ -370,6 +373,18 @@ data class ServerCapabilities(
 data class ServerRestartingPayload(
     @SerialName("eta_ms") val etaMs: Long,
     val reason: String? = null,
+)
+
+/** Room text chat. Field numbers match ChatMessagePayload in listentogether.proto. */
+const val MAX_CHAT_TEXT_LENGTH = 1_000
+
+@Serializable
+data class ChatMessagePayload(
+    @SerialName("message_id") val messageId: String = "",
+    @SerialName("from_user_id") val fromUserId: String = "",
+    @SerialName("from_username") val fromUsername: String = "",
+    val text: String,
+    @SerialName("sent_at_ms") val sentAtMs: Long = 0L,
 )
 
 @Serializable

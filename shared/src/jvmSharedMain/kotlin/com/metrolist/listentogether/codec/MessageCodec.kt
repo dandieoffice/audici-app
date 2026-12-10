@@ -11,6 +11,7 @@ import com.metrolist.shared.listentogether.network.ApproveSuggestionPayload
 import com.metrolist.shared.listentogether.network.BufferCompletePayload
 import com.metrolist.shared.listentogether.network.BufferReadyPayload
 import com.metrolist.shared.listentogether.network.BufferWaitPayload
+import com.metrolist.shared.listentogether.network.ChatMessagePayload
 import com.metrolist.shared.listentogether.network.ClientCapabilities
 import com.metrolist.shared.listentogether.network.CreateRoomPayload
 import com.metrolist.shared.listentogether.network.ErrorPayload
@@ -307,6 +308,17 @@ class MessageCodec(
                     .newBuilder()
                     .setSuggestionId(payload.suggestionId)
                     .setTrackInfo(trackInfoToProto(payload.trackInfo))
+                    .build()
+            }
+
+            is ChatMessagePayload -> {
+                Listentogether.ChatMessagePayload
+                    .newBuilder()
+                    .setMessageId(payload.messageId)
+                    .setFromUserId(payload.fromUserId)
+                    .setFromUsername(payload.fromUsername)
+                    .setText(payload.text)
+                    .setSentAtMs(payload.sentAtMs)
                     .build()
             }
 
@@ -737,6 +749,11 @@ class MessageCodec(
             MessageTypes.SUGGESTION_SUBMITTED -> {
                 val pb = Listentogether.SuggestionSubmittedPayload.parseFrom(payloadBytes)
                 SuggestionSubmittedPayload(pb.suggestionId, protoToTrackInfo(pb.trackInfo))
+            }
+
+            MessageTypes.CHAT_MESSAGE -> {
+                val pb = Listentogether.ChatMessagePayload.parseFrom(payloadBytes)
+                ChatMessagePayload(pb.messageId, pb.fromUserId, pb.fromUsername, pb.text, pb.sentAtMs)
             }
 
             else -> {

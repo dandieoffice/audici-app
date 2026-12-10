@@ -1,0 +1,972 @@
+"""Relay AuDuo Audici: router FastAPI websocket, pola jembatan BBM (nempel backend mysikea).
+
+Protokol mengikuti klien Audici (fork Metrolist):
+shared/.../listentogether/network/{Protocol,PortableMessageCodec}.kt
+Envelope protobuf: 1=type(string) 2=payload(bytes) 3=compressed(bool) 4=request_id(long).
+Payload protobuf per tipe pesan, nomor field persis codec klien.
+State hanya di memori; tidak menyimpan data pribadi.
+Chat teks room ("chat_message", fitur "room_chat"): anggota room berkirim pesan
+teks max 1000 karakter; relay memberi stempel pengirim + waktu server lalu
+meneruskan ke semua anggota yang mendukung chat (termasuk pengirim). Riwayat
+chat tidak disimpan; anggota yang baru gabung tidak menerima pesan lama.
+Klien lama yang tidak kenal tipe ini tidak pernah dikirimi pesan chat.
+Endpoint rencana: wss://mysika.my.id/audici/relay
+"""
+import asyncio
+import binascii
+import gzip
+import os
+import secrets
+import struct
+import time
+import uuid
+from collections import deque
+
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+
+router = APIRouter()  # TANPA prefix, path lengkap literal (pola mysikea)
+
+# --- batas keamanan publik (bisa diatur env) ---
+MAX_ENVELOPE = 256 * 1024            # sama dengan batas klien
+MAX_PAYLOAD = 2 * 1024 * 1024
+MAX_ROOMS = int(os.getenv("AUDICI_MAX_ROOMS", "500"))
+MAX_MEMBERS = int(os.getenv("AUDICI_MAX_MEMBERS", "10"))
+MAX_QUEUE = 1000
+MAX_QUEUE_BYTES = 200 * 1024         # sama dengan publishableQueue klien
+RECONNECT_GRACE_S = float(os.getenv("AUDICI_RECONNECT_GRACE_S", "60"))
+JOIN_TIMEOUT_S = 120.0
+BUFFER_TIMEOUT_S = 15.0
+RATE_LIMIT = (60, 10.0)              # 60 pesan / 10 detik per koneksi
+SERVER_VERSION = "audici-relay/1.1"  # 1.1: chat teks room
+FEATURES = ["request_id", "origin_tag", "drift_report", "desync_canary",
+            "suggestion_ack", "replace_queue", "host_sequence", "track_revision",
+            "room_chat"]
+ROOM_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # tanpa I,L,O,0,1
+
+# --- protobuf minimal (mengikuti ProtoWriter/ProtoFields klien) ---
+
+def _varint(value: int) -> bytes:
+    value &= (1 << 64) - 1
+    out = bytearray()
+    while value > 0x7F:
+        out.append((value & 0x7F) | 0x80)
+        value >>= 7
+    out.append(value)
+    return bytes(out)
+
+
+def _read_varint(data: bytes, pos: int):
+    value = 0
+    for i in range(10):
+        if pos >= len(data):
+            raise ValueError("varint terpotong")
+        b = data[pos]
+        pos += 1
+        if i == 9 and b > 1:
+            raise ValueError("varint overflow")
+        value |= (b & 0x7F) << (i * 7)
+        if not b & 0x80:
+            return value, pos
+    raise ValueError("varint tidak valid")
+
+
+def parse_fields(data: bytes) -> dict:
+    """{field_number: [(wire_type, value)]}; value int untuk wire 0/1/5, bytes untuk wire 2."""
+    fields, pos, count = {}, 0, 0
+    while pos < len(data):
+        count += 1
+        if count > 16384:
+            raise ValueError("terlalu banyak field")
+        tag, pos = _read_varint(data, pos)
+        if tag == 0 or tag > 0xFFFFFFFF or tag >> 3 == 0:
+            raise ValueError("tag tidak valid")
+        wire = tag & 7
+        if wire == 0:
+            value, pos = _read_varint(data, pos)
+        elif wire == 1:
+            if pos + 8 > len(data):
+                raise ValueError("fixed64 terpotong")
+            value = struct.unpack_from("<q", data, pos)[0]
+            pos += 8
+        elif wire == 2:
+            length, pos = _read_varint(data, pos)
+            if length > len(data) - pos:
+                raise ValueError("panjang field tidak valid")
+            value = data[pos:pos + length]
+            pos += length
+        elif wire == 5:
+            if pos + 4 > len(data):
+                raise ValueError("fixed32 terpotong")
+            value = struct.unpack_from("<i", data, pos)[0]
+            pos += 4
+        else:
+            raise ValueError(f"wire type {wire} tidak didukung")
+        fields.setdefault(tag >> 3, []).append((wire, value))
+    return fields
+
+
+class Writer:
+    def __init__(self):
+        self.buf = bytearray()
+
+    def long(self, field, value):
+        if value:
+            self.buf += _varint(field << 3) + _varint(int(value))
+        return self
+
+    def bool(self, field, value):
+        return self.long(field, 1 if value else 0)
+
+    def float(self, field, value):
+        bits = struct.unpack("<I", struct.pack("<f", float(value)))[0]
+        if bits:
+            self.buf += _varint((field << 3) | 5) + struct.pack("<I", bits)
+        return self
+
+    def bytes(self, field, value):
+        if value:
+            self.buf += _varint((field << 3) | 2) + _varint(len(value)) + value
+        return self
+
+    def string(self, field, value):
+        return self.bytes(field, value.encode() if value else b"")
+
+    def done(self):
+        return bytes(self.buf)
+
+
+def _f(fields, num, wire):
+    items = fields.get(num)
+    if not items:
+        return None
+    w, v = items[-1]
+    if w != wire:
+        raise ValueError("wire type salah")
+    return v
+
+
+def f_long(fields, num):
+    return _f(fields, num, 0) or 0
+
+
+def f_bool(fields, num):
+    return bool(f_long(fields, num))
+
+
+def f_float(fields, num):
+    v = _f(fields, num, 5)
+    return struct.unpack("<f", struct.pack("<i", v))[0] if v is not None else 0.0
+
+
+def f_bytes(fields, num):
+    return _f(fields, num, 2) or b""
+
+
+def f_str(fields, num):
+    return f_bytes(fields, num).decode("utf-8")  # strict, seperti klien
+
+
+def f_opt_str(fields, num):
+    return f_str(fields, num) or None
+
+
+def f_strs(fields, num):
+    return [v.decode("utf-8") for w, v in fields.get(num, []) if w == 2]
+
+
+def f_nested(fields, num):
+    items = [v for w, v in fields.get(num, []) if w == 2]
+    return parse_fields(b"".join(items)) if items else None
+
+
+def f_repeated(fields, num):
+    return [parse_fields(v) for w, v in fields.get(num, []) if w == 2]
+
+
+# --- payload <-> dict, nomor field persis PortableMessageCodec.kt ---
+
+def decode_track(f):
+    return {"id": f_str(f, 1), "title": f_str(f, 2), "artist": f_str(f, 3),
+            "album": f_opt_str(f, 4), "duration": f_long(f, 5),
+            "thumbnail": f_opt_str(f, 6), "suggested_by": f_opt_str(f, 7)}
+
+
+def encode_track(t):
+    return (Writer().string(1, t.get("id")).string(2, t.get("title")).string(3, t.get("artist"))
+            .string(4, t.get("album")).long(5, t.get("duration", 0))
+            .string(6, t.get("thumbnail")).string(7, t.get("suggested_by")).done())
+
+
+def decode_room(f):
+    return {"room_code": f_str(f, 1), "host_id": f_str(f, 2),
+            "users": [{"user_id": f_str(u, 1), "username": f_str(u, 2),
+                       "is_host": f_bool(u, 3), "is_connected": f_bool(u, 4)} for u in f_repeated(f, 3)],
+            "current_track": decode_track(f_nested(f, 4)) if f_nested(f, 4) else None,
+            "is_playing": f_bool(f, 5), "position": f_long(f, 6), "last_update": f_long(f, 7),
+            "volume": f_float(f, 8), "queue": [decode_track(t) for t in f_repeated(f, 9)],
+            "revision": f_long(f, 10), "queue_title": f_opt_str(f, 11)}
+
+
+def encode_room(r):
+    w = Writer().string(1, r["room_code"]).string(2, r["host_id"])
+    for u in r["users"]:
+        w.bytes(3, Writer().string(1, u["user_id"]).string(2, u["username"])
+                .bool(3, u["is_host"]).bool(4, u["is_connected"]).done())
+    if r.get("current_track"):
+        w.bytes(4, encode_track(r["current_track"]))
+    w.bool(5, r["is_playing"]).long(6, r["position"]).long(7, r["last_update"]).float(8, r["volume"])
+    for t in r.get("queue", []):
+        w.bytes(9, encode_track(t))
+    return w.long(10, r["revision"]).string(11, r.get("queue_title")).done()
+
+
+def _playback(f):
+    return {"action": f_str(f, 1), "track_id": f_opt_str(f, 2), "position": f_long(f, 3),
+            "track_info": decode_track(f_nested(f, 4)) if f_nested(f, 4) else None,
+            "insert_next": f_bool(f, 5) or None, "queue": [decode_track(t) for t in f_repeated(f, 6)],
+            "queue_title": f_opt_str(f, 7), "volume": f_float(f, 8),
+            "server_time": f_long(f, 9) or None, "revision": f_long(f, 10),
+            "captured_at_server_time": f_long(f, 11) or None, "replace_queue": f_bool(f, 12),
+            "origin_user_id": f_opt_str(f, 13), "host_sequence": f_long(f, 14)}
+
+
+def _enc_playback(p):
+    w = (Writer().string(1, p["action"]).string(2, p.get("track_id")).long(3, p.get("position") or 0))
+    if p.get("track_info"):
+        w.bytes(4, encode_track(p["track_info"]))
+    w.bool(5, p.get("insert_next") is True)
+    for t in p.get("queue") or []:
+        w.bytes(6, encode_track(t))
+    return (w.string(7, p.get("queue_title")).float(8, p.get("volume") if p.get("volume") is not None else 1.0)
+            .long(9, p.get("server_time") or 0).long(10, p.get("revision", 0))
+            .long(11, p.get("captured_at_server_time") or 0).bool(12, p.get("replace_queue", False))
+            .string(13, p.get("origin_user_id")).long(14, p.get("host_sequence", 0)).done())
+
+
+# skema sederhana: field -> (nama, jenis); jenis: s=str o=opt-str l=long b=bool f=float t=track r=room ss=[str] tt=[track]
+SCHEMAS = {
+    "create_room": {1: ("username", "s")},
+    "join_room": {1: ("room_code", "s"), 2: ("username", "s")},
+    "approve_join": {1: ("user_id", "s")},
+    "reject_join": {1: ("user_id", "s"), 2: ("reason", "o")},
+    "buffer_ready": {1: ("track_id", "s"), 2: ("track_revision", "l")},
+    "kick_user": {1: ("user_id", "s"), 2: ("reason", "o")},
+    "transfer_host": {1: ("new_host_id", "s")},
+    "ping": {1: ("client_time", "l"), 2: ("sequence", "l"), 3: ("has_position", "b"),
+             4: ("track_id", "o"), 5: ("position", "l"), 6: ("position_captured_at_server_time", "l"),
+             7: ("has_state_hash", "b"), 8: ("state_hash", "l")},
+    "reconnect": {1: ("session_token", "s")},
+    "suggest_track": {1: ("track_info", "t")},
+    "approve_suggestion": {1: ("suggestion_id", "s")},
+    "reject_suggestion": {1: ("suggestion_id", "s"), 2: ("reason", "o")},
+    "room_created": {1: ("room_code", "s"), 2: ("user_id", "s"), 3: ("session_token", "s")},
+    "join_request": {1: ("user_id", "s"), 2: ("username", "s")},
+    "join_approved": {1: ("room_code", "s"), 2: ("user_id", "s"), 3: ("session_token", "s"), 4: ("state", "r")},
+    "join_rejected": {1: ("reason", "s")},
+    "user_joined": {1: ("user_id", "s"), 2: ("username", "s")},
+    "user_left": {1: ("user_id", "s"), 2: ("username", "s")},
+    "buffer_wait": {1: ("track_id", "s"), 2: ("waiting_for", "ss")},
+    "buffer_complete": {1: ("track_id", "s")},
+    "error": {1: ("code", "s"), 2: ("message", "s")},
+    "pong": {1: ("client_time", "l"), 2: ("server_receive_time", "l"), 3: ("server_send_time", "l"),
+             4: ("sequence", "l"), 5: ("drift_valid", "b"), 6: ("drift_ms", "l"), 7: ("state_mismatch", "b")},
+    "host_changed": {1: ("new_host_id", "s"), 2: ("new_host_name", "s")},
+    "kicked": {1: ("reason", "s")},
+    "sync_state": {1: ("current_track", "t"), 2: ("is_playing", "b"), 3: ("position", "l"),
+                   4: ("last_update", "l"), 5: ("queue", "tt"), 6: ("volume", "f"),
+                   7: ("revision", "l"), 8: ("queue_title", "o")},
+    "reconnected": {1: ("room_code", "s"), 2: ("user_id", "s"), 3: ("state", "r"), 4: ("is_host", "b")},
+    "user_reconnected": {1: ("user_id", "s"), 2: ("username", "s")},
+    "user_disconnected": {1: ("user_id", "s"), 2: ("username", "s")},
+    "suggestion_received": {1: ("suggestion_id", "s"), 2: ("from_user_id", "s"),
+                            3: ("from_username", "s"), 4: ("track_info", "t")},
+    "suggestion_approved": {1: ("suggestion_id", "s"), 2: ("track_info", "t")},
+    "suggestion_rejected": {1: ("suggestion_id", "s"), 2: ("reason", "o")},
+    "client_capabilities": {1: ("supports_protobuf", "b"), 2: ("supports_compression", "b"),
+                            3: ("client_version", "s"), 4: ("features", "ss")},
+    "server_capabilities": {1: ("supports_protobuf", "b"), 2: ("supports_compression", "b"),
+                            3: ("server_version", "s"), 4: ("features", "ss"), 5: ("can_host", "b")},
+    "server_restarting": {1: ("eta_ms", "l"), 2: ("reason", "o")},
+    "suggestion_submitted": {1: ("suggestion_id", "s"), 2: ("track_info", "t")},
+    "chat_message": {1: ("message_id", "s"), 2: ("from_user_id", "s"),
+                     3: ("from_username", "s"), 4: ("text", "s"), 5: ("sent_at_ms", "l")},
+}
+PAYLOADLESS = {"leave_room", "request_sync", "ack"}
+KNOWN_TYPES = set(SCHEMAS) | PAYLOADLESS | {"playback_action", "sync_playback"}
+
+
+def decode_payload(msg_type, data: bytes):
+    if msg_type in PAYLOADLESS:
+        return None
+    f = parse_fields(data)
+    if msg_type in ("playback_action", "sync_playback"):
+        return _playback(f)
+    out = {}
+    for num, (name, kind) in SCHEMAS[msg_type].items():
+        if kind == "s":
+            out[name] = f_str(f, num)
+        elif kind == "o":
+            out[name] = f_opt_str(f, num)
+        elif kind == "l":
+            out[name] = f_long(f, num)
+        elif kind == "b":
+            out[name] = f_bool(f, num)
+        elif kind == "f":
+            out[name] = f_float(f, num)
+        elif kind == "ss":
+            out[name] = f_strs(f, num)
+        elif kind == "tt":
+            out[name] = [decode_track(t) for t in f_repeated(f, num)]
+        elif kind == "t":
+            nested = f_nested(f, num)
+            out[name] = decode_track(nested) if nested else None
+        elif kind == "r":
+            nested = f_nested(f, num)
+            if nested is None:
+                raise ValueError("state room hilang")
+            out[name] = decode_room(nested)
+    return out
+
+
+def encode_payload(msg_type, p) -> bytes:
+    if msg_type in PAYLOADLESS or p is None:
+        return b""
+    if msg_type in ("playback_action", "sync_playback"):
+        return _enc_playback(p)
+    w = Writer()
+    for num, (name, kind) in SCHEMAS[msg_type].items():
+        v = p.get(name)
+        if kind in ("s", "o"):
+            w.string(num, v)
+        elif kind == "l":
+            w.long(num, v or 0)
+        elif kind == "b":
+            w.bool(num, bool(v))
+        elif kind == "f":
+            w.float(num, v or 0.0)
+        elif kind == "ss":
+            for item in v or []:
+                w.string(num, item)
+        elif kind == "tt":
+            for t in v or []:
+                w.bytes(num, encode_track(t))
+        elif kind == "t":
+            if v:
+                w.bytes(num, encode_track(v))
+        elif kind == "r":
+            w.bytes(num, encode_room(v))
+    return w.done()
+
+
+def encode_envelope(msg_type, payload, request_id=0, compression=False) -> bytes:
+    data = encode_payload(msg_type, payload)
+    compressed = False
+    if compression and len(data) > 100:
+        gz = gzip.compress(data)
+        if len(gz) < len(data):
+            data, compressed = gz, True
+    return (Writer().string(1, msg_type).bytes(2, data)
+            .bool(3, compressed).long(4, request_id).done())
+
+
+def decode_envelope(data: bytes):
+    if len(data) > MAX_ENVELOPE:
+        raise ValueError("envelope terlalu besar")
+    f = parse_fields(data)
+    msg_type = f_str(f, 1)
+    if msg_type not in KNOWN_TYPES:
+        raise ValueError(f"tipe pesan tidak dikenal: {msg_type}")
+    payload = f_bytes(f, 2)
+    if f_bool(f, 3):
+        payload = gzip.decompress(payload)
+        if len(payload) > MAX_PAYLOAD:
+            raise ValueError("payload terlalu besar")
+    return msg_type, payload, f_long(f, 4)
+
+
+def room_state_hash(current_track_id, queue) -> int:
+    """CRC-32 IEEE sama dengan roomStateHash di Protocol.kt."""
+    data = ((current_track_id or "") + "\n").encode()
+    for t in queue:
+        data += (t["id"] + "\n").encode()
+    return binascii.crc32(data) & 0xFFFFFFFF
+
+
+def now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+# --- state room di memori ---
+
+class Member:
+    def __init__(self, user_id, username, token):
+        self.user_id, self.username, self.token = user_id, username, token
+        self.conn = None            # Conn aktif atau None (sedang putus, masa tenggang)
+        self.joined_at = time.monotonic()
+        self.grace_task = None
+
+
+class Room:
+    def __init__(self, code, host: Member):
+        self.code = code
+        self.host_id = host.user_id
+        self.members = {host.user_id: host}
+        self.pending = {}           # user_id -> (username, Conn, task timeout)
+        self.suggestions = {}       # suggestion_id -> (from_user_id, track)
+        self.current_track = None
+        self.is_playing = False
+        self.position = 0
+        self.last_update = now_ms()
+        self.volume = 1.0
+        self.queue = []
+        self.queue_title = None
+        self.revision = 0
+        self.buffer_ready = {}      # user_id -> (track_id, track_revision)
+        self.buffer_task = None
+        self.lock = asyncio.Lock()
+
+    def state(self):
+        return {"room_code": self.code, "host_id": self.host_id,
+                "users": [{"user_id": m.user_id, "username": m.username,
+                           "is_host": m.user_id == self.host_id,
+                           "is_connected": m.conn is not None} for m in self.members.values()],
+                "current_track": self.current_track, "is_playing": self.is_playing,
+                "position": self.position, "last_update": self.last_update,
+                "volume": self.volume, "queue": list(self.queue),
+                "revision": self.revision, "queue_title": self.queue_title}
+
+    def effective_position(self, at_ms):
+        if self.is_playing:
+            return self.position + max(0, at_ms - self.last_update)
+        return self.position
+
+
+ROOMS = {}          # code -> Room
+TOKENS = {}         # session_token -> (room_code, user_id)
+
+
+class Conn:
+    def __init__(self, ws: WebSocket):
+        self.ws = ws
+        self.compression = False
+        self.room = None
+        self.user_id = None
+        self.features = set()     # fitur dari client_capabilities ("room_chat" dkk)
+        self.pending_room = None    # room yang sedang diminta join
+        self.pending_user_id = None
+        self.sent_times = deque()
+        self.send_lock = asyncio.Lock()
+
+    async def send(self, msg_type, payload=None, request_id=0):
+        data = encode_envelope(msg_type, payload, request_id, self.compression)
+        async with self.send_lock:
+            await self.ws.send_bytes(data)
+
+    async def error(self, code, message, request_id=0):
+        await self.send("error", {"code": code, "message": message}, request_id)
+
+    def rate_ok(self):
+        now = time.monotonic()
+        limit, window = RATE_LIMIT
+        while self.sent_times and self.sent_times[0] < now - window:
+            self.sent_times.popleft()
+        self.sent_times.append(now)
+        return len(self.sent_times) <= limit
+
+
+async def broadcast(room: Room, msg_type, payload, exclude_user_id=None, only_feature=None):
+    """Teruskan ke anggota room. only_feature: hanya ke koneksi yang mengiklankan
+    fitur itu (dipakai chat supaya klien lama yang tidak kenal tipe pesan tidak
+    pernah menerima envelope yang tidak bisa mereka decode)."""
+    for m in list(room.members.values()):
+        if m.conn is not None and m.user_id != exclude_user_id:
+            if only_feature is not None and only_feature not in m.conn.features:
+                continue
+            try:
+                await m.conn.send(msg_type, payload)
+            except Exception:
+                pass
+
+
+def valid_username(name):
+    return isinstance(name, str) and 1 <= len(name.strip()) <= 64
+
+
+def valid_track(t):
+    if not isinstance(t, dict) or not t.get("id") or len(t["id"]) > 128:
+        return False
+    for key in ("title", "artist", "album", "thumbnail", "suggested_by"):
+        v = t.get(key)
+        if v is not None and (not isinstance(v, str) or len(v) > 1024):
+            return False
+    return isinstance(t.get("duration", 0), int) and 0 <= t.get("duration", 0) <= 86_400_000
+
+
+def queue_wire_size(queue):
+    return sum(32 + sum(len((t.get(k) or "").encode())
+                         for k in ("id", "title", "artist", "album", "thumbnail", "suggested_by"))
+               for t in queue)
+
+
+def new_room_code():
+    for _ in range(100):
+        code = "".join(secrets.choice(ROOM_ALPHABET) for _ in range(6))
+        if code not in ROOMS:
+            return code
+    return None
+
+
+def drop_room(room: Room):
+    ROOMS.pop(room.code, None)
+    for m in room.members.values():
+        TOKENS.pop(m.token, None)
+        if m.grace_task:
+            m.grace_task.cancel()
+    for _, _, task in room.pending.values():
+        task.cancel()
+    if room.buffer_task:
+        room.buffer_task.cancel()
+
+
+async def remove_member(room: Room, user_id, notify=True):
+    """Hapus anggota permanen; pindah host / hapus room bila perlu."""
+    member = room.members.pop(user_id, None)
+    if member is None:
+        return
+    TOKENS.pop(member.token, None)
+    if member.grace_task:
+        member.grace_task.cancel()
+    room.buffer_ready.pop(user_id, None)
+    if not room.members:
+        drop_room(room)
+        return
+    if notify:
+        await broadcast(room, "user_left", {"user_id": user_id, "username": member.username})
+    if room.host_id == user_id:
+        new_host = min(room.members.values(), key=lambda m: m.joined_at)
+        room.host_id = new_host.user_id
+        await broadcast(room, "host_changed",
+                        {"new_host_id": new_host.user_id, "new_host_name": new_host.username})
+    await maybe_buffer_complete(room)
+
+
+async def grace_expire(room: Room, user_id):
+    try:
+        await asyncio.sleep(RECONNECT_GRACE_S)
+    except asyncio.CancelledError:
+        return
+    member = room.members.get(user_id)
+    if member is not None and member.conn is None:
+        await remove_member(room, user_id)
+
+
+async def maybe_buffer_complete(room: Room):
+    if not room.current_track:
+        return
+    track_id, revision = room.current_track["id"], room.revision
+    waiting = [m for m in room.members.values()
+               if m.user_id != room.host_id and m.conn is not None
+               and room.buffer_ready.get(m.user_id) != (track_id, revision)]
+    if waiting:
+        host = room.members.get(room.host_id)
+        if host is not None and host.conn is not None:
+            await host.conn.send("buffer_wait",
+                                 {"track_id": track_id, "waiting_for": [m.username for m in waiting]})
+        return
+    if room.buffer_task:
+        room.buffer_task.cancel()
+        room.buffer_task = None
+    await broadcast(room, "buffer_complete", {"track_id": track_id})
+
+
+async def buffer_timeout(room: Room, track_id, revision):
+    try:
+        await asyncio.sleep(BUFFER_TIMEOUT_S)
+    except asyncio.CancelledError:
+        return
+    if room.current_track and room.current_track["id"] == track_id and room.revision == revision:
+        room.buffer_task = None
+        await broadcast(room, "buffer_complete", {"track_id": track_id})
+
+
+def apply_playback(room: Room, p, origin_user_id):
+    """Cermin ListenTogetherProtocolReducer klien + revision/server_time dari server."""
+    action = p["action"]
+    if action == "play":
+        room.is_playing = True
+        room.position = p["position"]
+    elif action == "pause":
+        room.is_playing = False
+        room.position = p["position"]
+    elif action == "seek":
+        room.position = p["position"]
+    elif action == "change_track":
+        room.current_track = p.get("track_info")
+        room.position = p["position"] or 0
+        room.is_playing = False
+        room.queue = list(p.get("queue") or [])
+        room.queue_title = p.get("queue_title")
+        room.buffer_ready.clear()
+    elif action == "sync_queue":
+        room.queue = list(p.get("queue") or [])
+        room.queue_title = p.get("queue_title")
+    elif action == "queue_add":
+        if p.get("queue"):
+            room.queue = list(p["queue"])
+        elif p.get("track_info"):
+            room.queue = ([p["track_info"]] + room.queue) if p.get("insert_next") else room.queue + [p["track_info"]]
+    elif action == "queue_remove":
+        if p.get("queue"):
+            room.queue = list(p["queue"])
+        else:
+            room.queue = [t for t in room.queue if t["id"] != p.get("track_id")]
+    elif action == "queue_clear":
+        room.queue = []
+    elif action == "set_volume":
+        room.volume = min(1.0, max(0.0, p.get("volume", room.volume)))
+    # skip_next/skip_prev: state menyusul lewat change_track host
+    room.revision += 1
+    room.last_update = now_ms()
+    out = dict(p)
+    out.update({"queue": list(room.queue), "queue_title": room.queue_title,
+                "volume": room.volume, "server_time": room.last_update,
+                "revision": room.revision, "origin_user_id": origin_user_id})
+    if action == "change_track":
+        out["replace_queue"] = True
+    return out
+
+
+# --- handler per pesan ---
+
+async def handle(conn: Conn, msg_type, payload, request_id):
+    room, user_id = conn.room, conn.user_id
+
+    if msg_type == "client_capabilities":
+        conn.compression = bool(payload.get("supports_compression"))
+        conn.features = {f for f in (payload.get("features") or []) if isinstance(f, str)}
+        await conn.send("server_capabilities",
+                        {"supports_protobuf": True, "supports_compression": conn.compression,
+                         "server_version": SERVER_VERSION, "features": FEATURES, "can_host": True},
+                        request_id)
+        return
+
+    if msg_type == "ping":
+        recv = now_ms()
+        drift_valid, drift_ms, mismatch = False, 0, False
+        if room is not None and payload.get("has_state_hash"):
+            mismatch = room_state_hash(
+                room.current_track["id"] if room.current_track else None, room.queue) != payload["state_hash"]
+        if (room is not None and payload.get("has_position") and room.current_track
+                and payload.get("track_id") == room.current_track["id"]
+                and payload.get("position_captured_at_server_time", 0) > 0):
+            expected = room.effective_position(payload["position_captured_at_server_time"])
+            drift_ms = expected - payload["position"]
+            drift_valid = True
+        await conn.send("pong",
+                        {"client_time": payload["client_time"], "server_receive_time": recv,
+                         "server_send_time": now_ms(), "sequence": payload["sequence"],
+                         "drift_valid": drift_valid, "drift_ms": drift_ms,
+                         "state_mismatch": mismatch}, request_id)
+        return
+
+    if msg_type == "create_room":
+        if room is not None:
+            return await conn.error("already_in_room", "You are already in a room", request_id)
+        if not valid_username(payload.get("username")):
+            return await conn.error("invalid_username", "Invalid username", request_id)
+        if len(ROOMS) >= MAX_ROOMS:
+            return await conn.error("server_full", "Server is full", request_id)
+        code = new_room_code()
+        if code is None:
+            return await conn.error("server_full", "Server is full", request_id)
+        member = Member(uuid.uuid4().hex, payload["username"].strip(), secrets.token_urlsafe(32))
+        member.conn = conn
+        room = Room(code, member)
+        ROOMS[code] = room
+        TOKENS[member.token] = (code, member.user_id)
+        conn.room, conn.user_id = room, member.user_id
+        await conn.send("room_created", {"room_code": code, "user_id": member.user_id,
+                                         "session_token": member.token}, request_id)
+        return
+
+    if msg_type == "join_room":
+        if room is not None or conn.pending_room is not None:
+            return await conn.error("already_in_room", "You are already in a room", request_id)
+        if not valid_username(payload.get("username")):
+            return await conn.error("invalid_username", "Invalid username", request_id)
+        room = ROOMS.get((payload.get("room_code") or "").strip().upper())
+        if room is None:
+            return await conn.error("room_not_found", "Room not found", request_id)
+        if len(room.members) + len(room.pending) >= MAX_MEMBERS:
+            return await conn.error("room_full", "Room is full", request_id)
+        host = room.members.get(room.host_id)
+        if host is None or host.conn is None:
+            return await conn.error("host_unavailable", "Host is not available", request_id)
+        pending_id = uuid.uuid4().hex
+        conn.pending_room, conn.pending_user_id = room, pending_id
+
+        async def expire():
+            try:
+                await asyncio.sleep(JOIN_TIMEOUT_S)
+            except asyncio.CancelledError:
+                return
+            entry = room.pending.pop(pending_id, None)
+            if entry is not None:
+                entry[1].pending_room = entry[1].pending_user_id = None
+                try:
+                    await entry[1].send("join_rejected", {"reason": "Join request timed out"})
+                except Exception:
+                    pass
+
+        room.pending[pending_id] = (payload["username"].strip(), conn, asyncio.create_task(expire()))
+        await host.conn.send("join_request",
+                             {"user_id": pending_id, "username": payload["username"].strip()})
+        return
+
+    if msg_type == "reconnect":
+        entry = TOKENS.get(payload.get("session_token") or "")
+        if entry is None:
+            return await conn.error("session_not_found", "Session not found", request_id)
+        room = ROOMS.get(entry[0])
+        member = room.members.get(entry[1]) if room else None
+        if member is None:
+            return await conn.error("session_not_found", "Session not found", request_id)
+        if member.conn is not None and member.conn is not conn:
+            try:
+                await member.conn.ws.close(code=4000)
+            except Exception:
+                pass
+        if member.grace_task:
+            member.grace_task.cancel()
+            member.grace_task = None
+        was_disconnected = member.conn is None
+        member.conn = conn
+        conn.room, conn.user_id = room, member.user_id
+        await conn.send("reconnected",
+                        {"room_code": room.code, "user_id": member.user_id, "state": room.state(),
+                         "is_host": member.user_id == room.host_id}, request_id)
+        if was_disconnected:
+            await broadcast(room, "user_reconnected",
+                            {"user_id": member.user_id, "username": member.username},
+                            exclude_user_id=member.user_id)
+        return
+
+    # pesan berikut wajib sudah di dalam room
+    if room is None or user_id not in room.members:
+        return await conn.error("not_in_room", "You are not in a room", request_id)
+    is_host = user_id == room.host_id
+
+    if msg_type == "leave_room":
+        conn.room = conn.user_id = None
+        member = room.members.get(user_id)
+        if member is not None:
+            member.conn = None
+        await remove_member(room, user_id)
+        return
+
+    if msg_type in ("approve_join", "reject_join"):
+        if not is_host:
+            return await conn.error("not_host", "Only the host can do that", request_id)
+        entry = room.pending.pop(payload.get("user_id") or "", None)
+        if entry is None:
+            return await conn.error("user_not_found", "User not found in room", request_id)
+        username, guest_conn, task = entry
+        task.cancel()
+        guest_conn.pending_room = guest_conn.pending_user_id = None
+        if msg_type == "reject_join":
+            await guest_conn.send("join_rejected", {"reason": payload.get("reason") or "Rejected by host"})
+            return
+        member = Member(payload["user_id"], username, secrets.token_urlsafe(32))
+        member.conn = guest_conn
+        room.members[member.user_id] = member
+        TOKENS[member.token] = (room.code, member.user_id)
+        guest_conn.room, guest_conn.user_id = room, member.user_id
+        await guest_conn.send("join_approved",
+                              {"room_code": room.code, "user_id": member.user_id,
+                               "session_token": member.token, "state": room.state()})
+        await broadcast(room, "user_joined", {"user_id": member.user_id, "username": username},
+                        exclude_user_id=member.user_id)
+        return
+
+    if msg_type == "playback_action":
+        if not is_host:
+            return await conn.error("not_host", "Only the host can control playback", request_id)
+        p = payload
+        if p["position"] < 0 or not (0.0 <= p.get("volume", 1.0) <= 1.0):
+            return await conn.error("invalid_payload", "Invalid playback payload", request_id)
+        queue = p.get("queue") or []
+        if len(queue) > MAX_QUEUE or queue_wire_size(queue) > MAX_QUEUE_BYTES:
+            return await conn.error("queue_too_large", "Queue is too large", request_id)
+        if (p.get("track_info") and not valid_track(p["track_info"])) or \
+                any(not valid_track(t) for t in queue):
+            return await conn.error("invalid_payload", "Invalid track info", request_id)
+        async with room.lock:
+            out = apply_playback(room, p, user_id)
+        await broadcast(room, "sync_playback", out)  # termasuk host: echo antrean kanonis
+        if p["action"] == "change_track" and room.current_track:
+            if room.buffer_task:
+                room.buffer_task.cancel()
+            room.buffer_task = asyncio.create_task(
+                buffer_timeout(room, room.current_track["id"], room.revision))
+            await maybe_buffer_complete(room)
+        return
+
+    if msg_type == "buffer_ready":
+        room.buffer_ready[user_id] = (payload["track_id"], payload["track_revision"])
+        await maybe_buffer_complete(room)
+        return
+
+    if msg_type == "request_sync":
+        await conn.send("sync_state",
+                        {"current_track": room.current_track, "is_playing": room.is_playing,
+                         "position": room.position, "last_update": room.last_update,
+                         "queue": list(room.queue), "volume": room.volume,
+                         "revision": room.revision, "queue_title": room.queue_title}, request_id)
+        return
+
+    if msg_type == "kick_user":
+        if not is_host:
+            return await conn.error("not_host", "Only the host can do that", request_id)
+        target = room.members.get(payload.get("user_id") or "")
+        if target is None or target.user_id == user_id:
+            return await conn.error("user_not_found", "User not found in room", request_id)
+        if target.conn is not None:
+            await target.conn.send("kicked", {"reason": payload.get("reason") or "Kicked by host"})
+            target.conn.room = target.conn.user_id = None
+            target.conn = None
+        await remove_member(room, target.user_id)
+        return
+
+    if msg_type == "transfer_host":
+        if not is_host:
+            return await conn.error("not_host", "Only the host can do that", request_id)
+        target = room.members.get(payload.get("new_host_id") or "")
+        if target is None:
+            return await conn.error("user_not_found", "User not found in room", request_id)
+        room.host_id = target.user_id
+        await broadcast(room, "host_changed",
+                        {"new_host_id": target.user_id, "new_host_name": target.username})
+        return
+
+    if msg_type == "chat_message":
+        text = (payload.get("text") or "").strip()
+        if not text or len(text) > 1000:
+            return await conn.error("invalid_payload", "Chat message must be 1-1000 characters", request_id)
+        member = room.members[user_id]
+        await broadcast(room, "chat_message",
+                        {"message_id": payload.get("message_id") or uuid.uuid4().hex,
+                         "from_user_id": user_id, "from_username": member.username,
+                         "text": text, "sent_at_ms": now_ms()},
+                        only_feature="room_chat")
+        return
+
+    if msg_type == "suggest_track":
+        track = payload.get("track_info")
+        if not valid_track(track):
+            return await conn.error("invalid_payload", "Invalid track info", request_id)
+        if any(t["id"] == track["id"] for _, t in room.suggestions.values()):
+            return await conn.error("duplicate_suggestion", "Track already suggested", request_id)
+        suggestion_id = uuid.uuid4().hex
+        track = dict(track, suggested_by=room.members[user_id].username)
+        room.suggestions[suggestion_id] = (user_id, track)
+        await conn.send("suggestion_submitted",
+                        {"suggestion_id": suggestion_id, "track_info": track}, request_id)
+        host = room.members.get(room.host_id)
+        if host is not None and host.conn is not None and not is_host:
+            await host.conn.send("suggestion_received",
+                                 {"suggestion_id": suggestion_id, "from_user_id": user_id,
+                                  "from_username": room.members[user_id].username, "track_info": track})
+        return
+
+    if msg_type in ("approve_suggestion", "reject_suggestion"):
+        if not is_host:
+            return await conn.error("not_host", "Only the host can do that", request_id)
+        entry = room.suggestions.pop(payload.get("suggestion_id") or "", None)
+        if entry is None:
+            return await conn.error("suggestion_not_found", "Suggestion not found", request_id)
+        from_user_id, track = entry
+        if msg_type == "approve_suggestion":
+            room.queue = room.queue + [track]
+            room.revision += 1
+            room.last_update = now_ms()
+            await broadcast(room, "suggestion_approved",
+                            {"suggestion_id": payload["suggestion_id"], "track_info": track})
+            await broadcast(room, "sync_playback",
+                            {"action": "queue_add", "track_info": track, "queue": list(room.queue),
+                             "queue_title": room.queue_title, "volume": room.volume,
+                             "server_time": room.last_update, "revision": room.revision,
+                             "origin_user_id": user_id})
+        else:
+            await broadcast(room, "suggestion_rejected",
+                            {"suggestion_id": payload["suggestion_id"],
+                             "reason": payload.get("reason")})
+        await conn.send("ack", None, request_id)
+        return
+
+    await conn.error("unsupported", f"Unsupported message: {msg_type}", request_id)
+
+
+async def on_disconnect(conn: Conn):
+    if conn.pending_room is not None:
+        entry = conn.pending_room.pending.pop(conn.pending_user_id, None)
+        if entry is not None:
+            entry[2].cancel()
+        conn.pending_room = conn.pending_user_id = None
+    room, user_id = conn.room, conn.user_id
+    conn.room = conn.user_id = None
+    if room is None:
+        return
+    member = room.members.get(user_id)
+    if member is None or member.conn is not conn:
+        return
+    member.conn = None
+    await broadcast(room, "user_disconnected",
+                    {"user_id": user_id, "username": member.username}, exclude_user_id=user_id)
+    member.grace_task = asyncio.create_task(grace_expire(room, user_id))
+
+
+@router.websocket("/audici/relay")
+async def audici_relay(ws: WebSocket):
+    await ws.accept()
+    conn = Conn(ws)
+    try:
+        while True:
+            data = await ws.receive_bytes()
+            if not conn.rate_ok():
+                await conn.error("rate_limited", "Too many messages")
+                await ws.close(code=4029)
+                break
+            try:
+                msg_type, payload_bytes, request_id = decode_envelope(data)
+                payload = decode_payload(msg_type, payload_bytes)
+            except Exception:
+                await conn.error("invalid_message", "Invalid message")
+                continue
+            try:
+                await handle(conn, msg_type, payload, request_id)
+            except WebSocketDisconnect:
+                raise
+            except Exception:
+                try:
+                    await conn.error("server_error", "Server error", request_id)
+                except Exception:
+                    break
+    except WebSocketDisconnect:
+        pass
+    finally:
+        await on_disconnect(conn)
+
+
+@router.get("/audici/relay-status")
+async def audici_relay_status():
+    return {"ok": True, "version": SERVER_VERSION, "rooms": len(ROOMS),
+            "members": sum(len(r.members) for r in ROOMS.values()),
+            "features": FEATURES}
+
+
+if __name__ == "__main__":  # uji lokal: python audici_relay.py
+    import uvicorn
+    from fastapi import FastAPI
+    app = FastAPI()
+    app.include_router(router)
+    uvicorn.run(app, host="127.0.0.1", port=int(os.getenv("AUDICI_RELAY_PORT", "8791")))

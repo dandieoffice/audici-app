@@ -33,3 +33,24 @@ Relay hanya mengurus sinkron Listen Together: membuat room, meneruskan pesan pro
 ## Status
 
 Belum dibangun. Dibangun sesudah rebrand + build pertama lolos (lihat 04-ROADMAP.md). Selama relay belum live, build uji boleh memakai server bawaan Metrolist untuk mengetes Listen Together apa adanya.
+
+## Chat teks room (AuDuo)
+
+- Pesan baru `chat_message` (fitur `room_chat`): `ChatMessagePayload` di
+  `metroproto/listentogether.proto`, model `ChatMessagePayload` di
+  `shared/.../listentogether/network/Protocol.kt`, kedua codec
+  (`PortableMessageCodec`, JVM `MessageCodec`), dan relay Python
+  (`relay/audici_relay.py`, salinan deploy di `relay/DEPLOY.md`).
+- Field: 1 `message_id`, 2 `from_user_id`, 3 `from_username`, 4 `text`,
+  5 `sent_at_ms`. Klien kirim hanya `text` (plus `message_id` buat
+  dedup); relay mengisi pengirim + jam server lalu broadcast ke anggota
+  yang mengiklankan `room_chat`, termasuk pengirim. Teks max 1000 karakter.
+- Riwayat tidak disimpan; anggota baru tidak menerima pesan lama.
+- Backward compatible: relay tidak pernah mengirim chat ke koneksi tanpa
+  fitur `room_chat`, dan klien yang kirim chat ke relay lama hanya
+  mendapat error yang diabaikan diam-diam (room tetap jalan).
+- Catatan build: `ChatMessagePayload` di `.proto` hidup di submodule
+  upstream `metroproto`; codec JVM memakai class hasil generate dari
+  proto itu, jadi proto harus mendarat dulu di upstream (lalu pointer
+  submodule diperbarui) sebelum build JVM/CI bisa mengompile codec chat.
+  Codec Portable (iOS) dan relay tidak tergantung generate itu.

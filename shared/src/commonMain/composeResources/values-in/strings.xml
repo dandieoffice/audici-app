@@ -460,6 +460,10 @@
     <string name="listen_together_pending_suggestions">Saran yang menunggu persetujuan</string>
     <string name="listen_together_end_session">Akhiri sesi</string>
     <string name="listen_together_leave">Keluar</string>
+    <string name="listen_together_chat_title">Obrolan room</string>
+    <string name="listen_together_chat_placeholder">Tulis pesan untuk room…</string>
+    <string name="listen_together_chat_send">Kirim</string>
+    <string name="listen_together_chat_empty">Belum ada pesan. Sapa room dulu.</string>
     <string name="listen_together_guest_choice_title">AuDuo</string>
     <string name="listen_together_guest_choice_message">Tambahkan musik ini ke antrean ruangan atau keluar dari AuDuo dan dengarkan sendiri?</string>
     <string name="listen_together_guest_queue">Tambah ke antrean ruangan</string>

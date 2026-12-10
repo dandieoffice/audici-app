@@ -8,6 +8,7 @@ import com.metrolist.shared.listentogether.network.ApproveSuggestionPayload
 import com.metrolist.shared.listentogether.network.BufferCompletePayload
 import com.metrolist.shared.listentogether.network.BufferReadyPayload
 import com.metrolist.shared.listentogether.network.BufferWaitPayload
+import com.metrolist.shared.listentogether.network.ChatMessagePayload
 import com.metrolist.shared.listentogether.network.ClientCapabilities
 import com.metrolist.shared.listentogether.network.CreateRoomPayload
 import com.metrolist.shared.listentogether.network.ErrorPayload
@@ -255,6 +256,10 @@ class MessageCodecTest {
                 MessageTypes.SERVER_RESTARTING to ServerRestartingPayload(0L),
                 MessageTypes.SUGGESTION_SUBMITTED to SuggestionSubmittedPayload("suggestion", track),
                 MessageTypes.SUGGESTION_SUBMITTED to SuggestionSubmittedPayload("", TrackInfo("", "", "", duration = 0L)),
+                MessageTypes.CHAT_MESSAGE to
+                    ChatMessagePayload("msg-1", "guest-id", "Guest", "Halo room!", 1_700_000_000_000L),
+                MessageTypes.CHAT_MESSAGE to ChatMessagePayload(text = "lagu ini enak"),
+                MessageTypes.CHAT_MESSAGE to ChatMessagePayload("msg-2", "host-id", "Host", "x".repeat(1_000), 0L),
             )
 
         cases.forEach { (messageType, payload) ->
