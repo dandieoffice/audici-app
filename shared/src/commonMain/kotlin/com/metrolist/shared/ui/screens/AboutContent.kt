@@ -37,6 +37,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.about
 import com.metrolist.shared.generated.resources.brand_discord
 import com.metrolist.shared.generated.resources.brand_github
+import com.metrolist.shared.generated.resources.brand_instagram
 import com.metrolist.shared.generated.resources.brand_telegram
 import com.metrolist.shared.generated.resources.credits_android_designer
 import com.metrolist.shared.generated.resources.credits_android_developer
@@ -52,6 +53,7 @@ import com.metrolist.shared.generated.resources.credits_license_name
 import com.metrolist.shared.generated.resources.credits_lyrics_ui_services
 import com.metrolist.shared.generated.resources.credits_macos_developer
 import com.metrolist.shared.generated.resources.credits_multiplatform_developer
+import com.metrolist.shared.generated.resources.credits_upstream_creator
 import com.metrolist.shared.generated.resources.credits_wearos_designer
 import com.metrolist.shared.generated.resources.credits_windows_developer
 import com.metrolist.shared.generated.resources.discord_rpc_title
@@ -74,6 +76,7 @@ fun rememberAboutScreenText(): AboutScreenText =
         leadsSection = sharedStringResource(Res.string.credits_leads_section),
         collaborators = sharedStringResource(Res.string.credits_collaborators_section),
         creatorRole = sharedStringResource(Res.string.credits_creator),
+        upstreamCreatorRole = sharedStringResource(Res.string.credits_upstream_creator),
         androidLeadRole = sharedStringResource(Res.string.credits_android_lead),
         desktopLeadRole = sharedStringResource(Res.string.credits_desktop_lead),
         discordRichPresenceRole = sharedStringResource(Res.string.discord_rpc_title),
@@ -86,6 +89,7 @@ fun rememberAboutScreenText(): AboutScreenText =
         androidDesignerRole = sharedStringResource(Res.string.credits_android_designer),
         wearOsDesignerRole = sharedStringResource(Res.string.credits_wearos_designer),
         discord = sharedStringResource(Res.string.brand_discord),
+        instagram = sharedStringResource(Res.string.brand_instagram),
         telegram = sharedStringResource(Res.string.brand_telegram),
         github = sharedStringResource(Res.string.brand_github),
         license = sharedStringResource(Res.string.credits_license_name),
@@ -94,6 +98,7 @@ fun rememberAboutScreenText(): AboutScreenText =
 
 enum class AboutContributorRole {
     CREATOR,
+    UPSTREAM_CREATOR,
     ANDROID_LEAD,
     DESKTOP_LEAD,
     DISCORD_RICH_PRESENCE,
@@ -137,16 +142,23 @@ data class AboutContributor(
 object AboutContributors {
     val lead: AboutContributor =
         AboutContributor(
-            name = "Mo Agamy",
+            name = "Ahmad Dandi Subhani",
             role = AboutContributorRole.CREATOR,
-            githubHandle = "mostafaalagamy",
-            sponsorUrl = "https://buymeacoffee.com/mostafaalagamy",
+            githubHandle = "dandieoffice",
+            websiteUrl = "https://www.instagram.com/dandisubhani_/",
             avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
-            favoriteSongVideoId = "Mh2JWGWvy_Y",
         )
 
     val leads: List<AboutContributor> =
         listOf(
+            AboutContributor(
+                name = "Mo Agamy",
+                role = AboutContributorRole.UPSTREAM_CREATOR,
+                githubHandle = "mostafaalagamy",
+                sponsorUrl = "https://buymeacoffee.com/mostafaalagamy",
+                avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
+                favoriteSongVideoId = "Mh2JWGWvy_Y",
+            ),
             AboutContributor(
                 name = "Nyx",
                 role = AboutContributorRole.ANDROID_LEAD,
@@ -230,6 +242,7 @@ object AboutContributors {
 }
 
 enum class AboutCommunityLinkKind {
+    INSTAGRAM,
     DISCORD,
     TELEGRAM,
     REPOSITORY,
@@ -243,13 +256,12 @@ data class AboutCommunityLink(
 
 val aboutCommunityLinks: List<AboutCommunityLink> =
     listOf(
-        AboutCommunityLink(AboutCommunityLinkKind.DISCORD, "https://discord.com/invite/zrdbeRG2Mt"),
-        AboutCommunityLink(AboutCommunityLinkKind.TELEGRAM, "https://t.me/metrolistapp"),
-        AboutCommunityLink(AboutCommunityLinkKind.REPOSITORY, "https://github.com/MetrolistGroup/Metrolist"),
+        AboutCommunityLink(AboutCommunityLinkKind.INSTAGRAM, "https://www.instagram.com/dandisubhani_/"),
+        AboutCommunityLink(AboutCommunityLinkKind.REPOSITORY, "https://github.com/dandieoffice/audici-app"),
     )
 
 val aboutLicenseLink: AboutCommunityLink =
-    AboutCommunityLink(AboutCommunityLinkKind.LICENSE, "https://github.com/MetrolistGroup/Metrolist/blob/main/LICENSE")
+    AboutCommunityLink(AboutCommunityLinkKind.LICENSE, "https://github.com/dandieoffice/audici-app/blob/main/LICENSE")
 
 data class AboutScreenText(
     val title: String,
@@ -257,6 +269,7 @@ data class AboutScreenText(
     val leadsSection: String,
     val collaborators: String,
     val creatorRole: String,
+    val upstreamCreatorRole: String,
     val androidLeadRole: String,
     val desktopLeadRole: String,
     val discordRichPresenceRole: String,
@@ -269,6 +282,7 @@ data class AboutScreenText(
     val androidDesignerRole: String,
     val wearOsDesignerRole: String,
     val discord: String,
+    val instagram: String,
     val telegram: String,
     val github: String,
     val license: String,
@@ -277,6 +291,7 @@ data class AboutScreenText(
     fun roleLabel(role: AboutContributorRole): String =
         when (role) {
             AboutContributorRole.CREATOR -> creatorRole
+            AboutContributorRole.UPSTREAM_CREATOR -> upstreamCreatorRole
             AboutContributorRole.ANDROID_LEAD -> androidLeadRole
             AboutContributorRole.DESKTOP_LEAD -> desktopLeadRole
             AboutContributorRole.DISCORD_RICH_PRESENCE -> discordRichPresenceRole
@@ -292,6 +307,7 @@ data class AboutScreenText(
 
     fun communityLabel(kind: AboutCommunityLinkKind): String =
         when (kind) {
+            AboutCommunityLinkKind.INSTAGRAM -> instagram
             AboutCommunityLinkKind.DISCORD -> discord
             AboutCommunityLinkKind.TELEGRAM -> telegram
             AboutCommunityLinkKind.REPOSITORY -> github
