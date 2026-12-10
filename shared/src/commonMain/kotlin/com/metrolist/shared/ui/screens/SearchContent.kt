@@ -156,7 +156,6 @@ import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.shared.ui.theme.gridCellInset
 import com.metrolist.shared.ui.theme.gridCellShape
-import com.metrolist.shared.ui.theme.uiEnhanced
 import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableColumn
@@ -1239,8 +1238,8 @@ private fun TopResultCard(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceBright,
+        shape = ComponentShapes.CardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             if (mainItem.thumbnail != null) {
@@ -1257,7 +1256,7 @@ private fun TopResultCard(
                         modifier =
                             Modifier
                                 .matchParentSize()
-                                .artworkBlur(56.dp, MaterialTheme.colorScheme.surfaceBright)
+                                .artworkBlur(56.dp, MaterialTheme.colorScheme.surfaceContainerHigh)
                                 .graphicsLayer(alpha = 0.38f),
                         contentScale = ContentScale.Crop,
                     )
@@ -1267,7 +1266,7 @@ private fun TopResultCard(
                         Modifier
                             .matchParentSize()
                             .background(
-                                MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.66f),
+                                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.66f),
                             ),
                 )
             }
@@ -1288,7 +1287,7 @@ private fun TopResultCard(
                                 Modifier
                                     .weight(0.45f)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(uiEnhanced(6.dp, 12.dp)))
+                                    .clip(ComponentShapes.ThumbnailShape)
                                     .clickable {
                                         CollectionPreviews.record(mainItem)
                                         onItemClick(mainItem)
@@ -1440,7 +1439,7 @@ private fun TopResultCard(
                                     Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 72.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(ComponentShapes.ThumbnailShape)
                                         .clickable {
                                             CollectionPreviews.record(mainItem)
                                             onItemClick(mainItem)
@@ -1524,7 +1523,7 @@ private fun TopResultCard(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(ComponentShapes.ThumbnailShape)
                                             .clickable { onItemClick(mainItem) }
                                             .onSecondaryClick { onItemLongClick(mainItem) }
                                             .padding(horizontal = 8.dp, vertical = 16.dp),
@@ -1533,7 +1532,7 @@ private fun TopResultCard(
                                         modifier =
                                             Modifier
                                                 .size(if (isWide) 120.dp else 80.dp)
-                                                .clip(RoundedCornerShape(uiEnhanced(6.dp, 12.dp)))
+                                                .clip(ComponentShapes.ThumbnailShape)
                                                 .background(MaterialTheme.colorScheme.secondaryContainer),
                                         contentAlignment = Alignment.Center,
                                     ) {
@@ -1787,7 +1786,7 @@ private fun TopResultItem(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = 72.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(ComponentShapes.ThumbnailShape)
                 .clickable(onClick = onClick)
                 .onSecondaryClick(onMenuClick)
                 .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -1797,7 +1796,7 @@ private fun TopResultItem(
             modifier =
                 Modifier
                     .squareArtworkSlot(56.dp, item.thumbnailAspectRatio)
-                    .clip(RoundedCornerShape(uiEnhanced(6.dp, 12.dp)))
+                    .clip(ComponentShapes.ThumbnailShape)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
