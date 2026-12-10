@@ -38,7 +38,7 @@ import com.metrolist.android.ui.component.Material3SettingsItem
 import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_login
-import com.metrolist.shared.generated.resources.logo
+import com.metrolist.shared.generated.resources.logo_transparent
 import com.metrolist.shared.generated.resources.migrated
 import com.metrolist.shared.generated.resources.onboarding_account_picture
 import com.metrolist.shared.generated.resources.onboarding_no_saved_accounts

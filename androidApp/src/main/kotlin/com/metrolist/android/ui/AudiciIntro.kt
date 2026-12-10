@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.intro_tagline
-import com.metrolist.shared.generated.resources.logo
+import com.metrolist.shared.generated.resources.logo_transparent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
