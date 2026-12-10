@@ -206,7 +206,8 @@ class AndroidPlayerPlatform(
         val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) { KaraokeMonitor.start(); enabled = true }
         }
-        DisposableEffect(Unit) { onDispose { KaraokeMonitor.stop() } }
+        // Tanpa DisposableEffect stop: menutup kartu karaoke atau ganti lagu
+        // tidak boleh mematikan monitor, hanya sakelar user yang mematikan.
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
