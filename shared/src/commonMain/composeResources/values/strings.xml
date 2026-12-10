@@ -3387,6 +3387,8 @@
     <string name="listen_together_connected">Connected</string>
     <!-- Translators: Progress or status message for reconnecting in the AuDuo. -->
     <string name="listen_together_reconnecting">Reconnecting…</string>
+    <string name="listen_together_fallback_relay">Main relay unreachable, trying the backup relay</string>
+    <string name="listen_together_fallback_relay_new_room">Main relay unreachable, moving to the backup relay with a new room. Share the new room code again</string>
     <!-- Translators: Label for disconnected in the AuDuo. -->
     <string name="listen_together_disconnected">Disconnected</string>
     <!-- Translators: AuDuo room banner while reconnecting automatically. -->

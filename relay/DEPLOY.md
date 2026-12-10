@@ -91,3 +91,17 @@ AUDICI_RELAY_WS_URL=wss://api.mysika.my.id/audici/relay \
 AUDICI_RELAY_STATUS_URL=https://api.mysika.my.id/audici/relay-status \
   ~/workspace/tools/venv/bin/python relay/test_relay_reconnect.py
 ```
+
+## Relay cadangan di Koyeb
+
+Salinan relay yang sama juga jalan di instance Koyeb backend mysika:
+`wss://mysika.my.id/audici/relay`, status
+`https://mysika.my.id/audici/relay-status`. Jalur deploy-nya repo GitHub
+`dandienter/mysikea` cabang `main`: berkas `backend/routers/audici_relay.py`
++ satu baris `"routers.audici_relay"` di `ROUTER_MODULES` pada
+`backend/main.py`. Push ke `main` otomatis deploy ke Koyeb (terbukti
+11 Des 2026, live sekitar 2 menit sesudah push) DAN memicu workflow
+`.github/workflows/deploy.yml` yang me-reset checkout mysika di VPS lalu
+me-restart service backend di sana, jadi push repo itu berdampak ke dua
+instance sekaligus. Perbarui kedua salinan relay bersamaan supaya versinya
+tidak timpang. Desain fallback klien: `docs/02-RELAY.md`.

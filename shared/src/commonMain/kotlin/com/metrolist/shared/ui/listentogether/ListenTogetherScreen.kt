@@ -203,6 +203,8 @@ import com.metrolist.shared.generated.resources.listen_together_pending_users
 import com.metrolist.shared.generated.resources.listen_together_queue_too_large
 import com.metrolist.shared.generated.resources.listen_together_reconnect_hint
 import com.metrolist.shared.generated.resources.listen_together_reconnecting
+import com.metrolist.shared.generated.resources.listen_together_fallback_relay_new_room
+import com.metrolist.shared.generated.resources.listen_together_fallback_relay
 import com.metrolist.shared.generated.resources.listen_together_room
 import com.metrolist.shared.generated.resources.listen_together_room_code
 import com.metrolist.shared.generated.resources.listen_together_room_created
@@ -2746,6 +2748,8 @@ internal fun listenTogetherPresentationMessages(): Map<ListenTogetherText, Strin
         ListenTogetherText.BECAME_HOST to stringResource(Res.string.listen_together_became_host),
         ListenTogetherText.SUGGESTION_RECEIVED to stringResource(Res.string.listen_together_log_suggestion_received),
         ListenTogetherText.VOICE_MIC_PERMISSION_DENIED to stringResource(Res.string.listen_together_voice_mic_permission_denied),
+        ListenTogetherText.FALLBACK_RELAY to stringResource(Res.string.listen_together_fallback_relay),
+        ListenTogetherText.FALLBACK_RELAY_NEW_ROOM to stringResource(Res.string.listen_together_fallback_relay_new_room),
     )
 
 @Composable

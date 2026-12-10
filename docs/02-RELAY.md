@@ -95,3 +95,42 @@ message VoiceStatePayload {
 Sesudah skema di atas masuk upstream, ganti cabang manual di codec JVM dengan
 tipe hasil generate `Listentogether.VoiceSignalPayload` dan
 `Listentogether.VoiceStatePayload`, dan hapus komentar penanda di `MessageCodec`.
+
+## Dua relay: utama (VPS) + cadangan (Koyeb)
+
+Relay AuDuo yang sama (`relay/audici_relay.py`, `audici-relay/1.3`) jalan di
+dua tempat, nempel backend mysika di kedua instance:
+
+- **Utama**: `wss://api.mysika.my.id/audici/relay` di VPS
+  (service `mysikea`), status `https://api.mysika.my.id/audici/relay-status`.
+- **Cadangan**: `wss://mysika.my.id/audici/relay` di Koyeb, status
+  `https://mysika.my.id/audici/relay-status`. Sumbernya repo backend
+  `dandienter/mysikea`: berkas `backend/routers/audici_relay.py` didaftarkan
+  di daftar `ROUTER_MODULES` pada `backend/main.py`. Push ke `main` repo itu
+  otomatis deploy ke Koyeb (terbukti 11 Des 2026: relay-status berubah dari
+  halaman SPA menjadi `audici-relay/1.3` sekitar 2 menit sesudah push) dan
+  juga memicu workflow deploy VPS yang me-restart backend mysika di VPS.
+
+State kedua relay terpisah total (memori masing-masing): room yang dibuat di
+relay utama tidak ada di cadangan, begitu juga sebaliknya. Tidak ada sinkron
+antar-relay.
+
+### Fallback otomatis di klien
+
+Hanya untuk server bawaan Audici; server custom pilihan user tidak pernah
+dialihkan. Sekali pindah per episode, tidak bolak-balik:
+
+- Buat/gabung room baru: relay utama gagal dihubungi sekali, klien langsung
+  mencoba relay cadangan dan menampilkan pemberitahuan. Catatan jujur: gabung
+  room yang host-nya masih di relay utama akan gagal di cadangan
+  (`room_not_found`) karena room itu memang tidak ada di sana; fallback
+  gabung hanya menolong bila host juga sudah pindah ke cadangan.
+- Sudah di dalam room lalu putus: klien mencoba relay asal room sampai 5 kali
+  sambung ulang. Sesudah itu host membuat room BARU di relay cadangan (kode
+  room baru, wajib dibagikan ulang ke tamu) dan tamu mencoba gabung kode yang
+  sama di cadangan. Sesi/token lama dibuang karena tidak dikenal relay
+  cadangan. Pemberitahuan UI menjelaskan perpindahan ini.
+- Permintaan room baru, keluar room, atau ganti server manual mereset
+  fallback: percobaan berikutnya mulai dari relay utama lagi.
+- Sesi yang tersimpan dari room di relay cadangan menyambung ulang ke
+  cadangan (tempat room berada), tanpa mengubah pilihan server user.

@@ -172,7 +172,13 @@ class ListenTogetherManager(
 
     private companion object {
         const val DEFAULT_SERVER_URL = "wss://api.mysika.my.id/audici/relay"
+
+        // Relay cadangan (Koyeb) untuk server bawaan Audici. Room tidak berpindah
+        // antar-relay: fallback hanya untuk sambungan baru, atau room baru sesudah
+        // relay utama gagal dihubungi berkali-kali (lihat handleDisconnect).
+        const val FALLBACK_SERVER_URL = "wss://mysika.my.id/audici/relay"
         const val MAX_RECONNECT_ATTEMPTS = 15
+        const val FALLBACK_AFTER_RECONNECT_ATTEMPTS = 5
         const val MAX_LOG_ENTRIES = 500
         const val OUTGOING_CAPACITY = 64
         const val INITIAL_PING_INTERVAL_MS = 2_000L
@@ -372,6 +378,14 @@ class ListenTogetherManager(
 
     private var reconnectAttempts = 0
     private var sessionReconnectRejected = false
+
+    // Relay yang dipakai percobaan sambung berikutnya bila berbeda dari pilihan
+    // user (fallback cadangan). Sekali pindah per episode, tidak bolak-balik:
+    // direset saat permintaan room baru, keluar room, atau ganti server manual.
+    @Volatile
+    private var relayOverrideUrl: String? = null
+    private var fallbackRelayTried = false
+    private var connectionServerUrl: String? = null
     private var pingSequence = 0L
     private var lastPongSequence = 0L
     private val outstandingPings = LinkedHashMap<Long, OutstandingPing>()
@@ -493,7 +507,9 @@ class ListenTogetherManager(
                 var transport: DefaultClientWebSocketSession? = null
                 try {
                     if (!Settings.shared.listenTogetherEnabled) return@launch
-                    val session = httpClientProvider().webSocketSession { url(_serverUrl.value) }
+                    val targetUrl = relayOverrideUrl ?: _serverUrl.value
+                    connectionServerUrl = targetUrl
+                    val session = httpClientProvider().webSocketSession { url(targetUrl) }
                     transport = session
                     if (!Settings.shared.listenTogetherEnabled || closed || generation != connectionGeneration) {
                         session.close()
@@ -585,6 +601,8 @@ class ListenTogetherManager(
                 if (!playbackParticipationAllowed || hasActiveOrPendingRoom || username.isBlank() || closed) return false
                 if (overrideUsername != null) setUsername(username)
                 pendingAction = PendingAction.Create
+                relayOverrideUrl = null
+                fallbackRelayTried = false
                 awaitingRoomResponse = false
                 requestedRoomCode = null
                 ++roomRequestGeneration
@@ -607,6 +625,8 @@ class ListenTogetherManager(
                 if (code.isBlank()) return false
                 if (overrideUsername != null) setUsername(username)
                 pendingAction = PendingAction.Join(code)
+                relayOverrideUrl = null
+                fallbackRelayTried = false
                 _joinRequestPending.value = true
                 awaitingRoomResponse = false
                 requestedRoomCode = code
@@ -885,6 +905,8 @@ class ListenTogetherManager(
             requestTypes.clear()
             outstandingPings.clear()
             restartDelayMs = null
+            relayOverrideUrl = null
+            fallbackRelayTried = false
             _connectionState.value = ListenTogetherConnectionState.DISCONNECTED
             _serverUrl.value = normalized
             Settings.shared.listenTogetherServerUrl = normalized
@@ -1487,6 +1509,44 @@ class ListenTogetherManager(
             val announcedDelay = restartDelayMs
             restartDelayMs = null
             if (announcedDelay == null) reconnectAttempts++
+            // Fallback relay cadangan, hanya untuk server bawaan Audici dan
+            // sekali per episode supaya tidak loop pindah-pindah.
+            // - Buat/gabung room baru: relay utama gagal sekali, langsung coba
+            //   cadangan (room memang belum ada di mana pun).
+            // - Sudah di dalam room: coba relay asal room dulu sampai
+            //   FALLBACK_AFTER_RECONNECT_ATTEMPTS kali. Sesudah itu host membuat
+            //   room BARU di cadangan (kode baru, harus dibagikan ulang) dan tamu
+            //   mencoba gabung kode yang sama di cadangan; sesi lama dibuang
+            //   karena tokennya tidak dikenal relay cadangan.
+            val fallbackAvailable =
+                _serverUrl.value == DEFAULT_SERVER_URL && !fallbackRelayTried &&
+                    connectionServerUrl == DEFAULT_SERVER_URL
+            if (fallbackAvailable && pendingAction != null && !_isInRoom.value) {
+                fallbackRelayTried = true
+                relayOverrideUrl = FALLBACK_SERVER_URL
+                emitNotice(ListenTogetherText.FALLBACK_RELAY)
+            } else if (fallbackAvailable && _isInRoom.value &&
+                reconnectAttempts >= FALLBACK_AFTER_RECONNECT_ATTEMPTS
+            ) {
+                fallbackRelayTried = true
+                relayOverrideUrl = FALLBACK_SERVER_URL
+                val wasHost = _role.value == ListenTogetherRoomRole.HOST
+                val oldRoomCode = _roomState.value?.roomCode ?: restoredRoomCode
+                sessionToken = null
+                _persistedRoomSession.value = false
+                if (sessionPersistenceEnabled) Settings.shared.listenTogetherDesktopSession = ""
+                pendingAction =
+                    if (wasHost || oldRoomCode.isNullOrBlank()) {
+                        PendingAction.Create
+                    } else {
+                        PendingAction.Join(oldRoomCode)
+                    }
+                awaitingRoomResponse = false
+                _joinRequestSubmitted.value = false
+                _joinRequestPending.value = pendingAction is PendingAction.Join
+                requestedRoomCode = (pendingAction as? PendingAction.Join)?.roomCode
+                emitNotice(ListenTogetherText.FALLBACK_RELAY_NEW_ROOM)
+            }
             val attempt = reconnectAttempts.coerceAtLeast(1)
             val delayMs = (announcedDelay ?: reconnectDelayMillis(attempt)).coerceAtLeast(0L)
             _connectionState.value = ListenTogetherConnectionState.RECONNECTING
@@ -2683,6 +2743,8 @@ class ListenTogetherManager(
         }
         reconnectAttempts = 0
         sessionReconnectRejected = false
+        relayOverrideUrl = null
+        fallbackRelayTried = false
         resetHostObservation()
         revisionFilter.reset()
         serverClock.reset()
@@ -2882,7 +2944,7 @@ class ListenTogetherManager(
                 _username.value,
                 isHost.toString(),
                 sessionStartedAt.toString(),
-                _serverUrl.value,
+                connectionServerUrl ?: _serverUrl.value,
             ).joinToString(SESSION_SEPARATOR)
     }
 
@@ -2901,7 +2963,14 @@ class ListenTogetherManager(
         }
         if (_username.value.isBlank()) _username.value = fields[2]
         sessionStartedAt = fields[4].toLongOrNull() ?: 0L
-        _serverUrl.value = restoredUrl
+        if (restoredUrl == FALLBACK_SERVER_URL && _serverUrl.value == DEFAULT_SERVER_URL) {
+            // Sesi hidup di relay cadangan; pilihan server user tetap utama,
+            // sambung ulang diarahkan ke cadangan tempat room berada.
+            relayOverrideUrl = FALLBACK_SERVER_URL
+            fallbackRelayTried = true
+        } else {
+            _serverUrl.value = restoredUrl
+        }
     }
 
     private fun emitNotice(key: ListenTogetherText) {
