@@ -293,7 +293,7 @@ internal fun SharedSettingsRegistryScreen(
                         }
                         Surface(
                             modifier = Modifier.fillMaxWidth().weight(1f),
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(32.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                         ) {
                             PredictiveNavigationContent(
@@ -1019,7 +1019,7 @@ internal fun SettingsNavigationRow(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val shape = segmentedGroupShape(first, last, pressed)
+    val shape = segmentedGroupShape(first, last, pressed, outer = 24.dp)
     val containerColor by animateColorAsState(
         if (pressed) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer,
         label = "settingsRootRow",
@@ -1037,9 +1037,19 @@ internal fun SettingsNavigationRow(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val resolvedIconTint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant
+        // AccountMenu passes an explicit green tint and wants a bare icon; the settings
+        // home rows (no explicit tint) get the Audici icon tile instead.
+        val useIconTile = iconTint == null
+        val resolvedIconTint = iconTint ?: MaterialTheme.colorScheme.onPrimaryContainer
         Box(
-            modifier = Modifier.size(iconSize + 8.dp),
+            modifier =
+                if (useIconTile) {
+                    Modifier
+                        .size(40.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp))
+                } else {
+                    Modifier.size(iconSize + 8.dp)
+                },
             contentAlignment = Alignment.Center,
         ) {
             if (customIcon != null) {
@@ -1152,7 +1162,7 @@ private fun SettingsItemRow(
     if (item.control == SettingsControl.CUSTOM) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = connectedShape(first, last, outer = 20.dp, inner = 5.dp),
+            shape = connectedShape(first, last, outer = 24.dp, inner = 5.dp),
             color = MaterialTheme.colorScheme.settingsRowContainerColor(),
         ) {
             Box(Modifier.alpha(if (item.enabled) 1f else 0.38f)) {
@@ -1163,7 +1173,7 @@ private fun SettingsItemRow(
     }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val shape = segmentedGroupShape(first, last, pressed)
+    val shape = segmentedGroupShape(first, last, pressed, outer = 24.dp)
     val background by animateColorAsState(
         targetValue =
             if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.settingsRowContainerColor(pressed),
@@ -1347,7 +1357,7 @@ private fun NavigationPaneItem(
     onClick: () -> Unit,
 ) {
     val background by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
         label = "settingsNavigationItem",
     )
     Row(
@@ -1355,7 +1365,7 @@ private fun NavigationPaneItem(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
-                .clip(connectedShape(first, last, outer = 20.dp, inner = 5.dp))
+                .clip(connectedShape(first, last, outer = 24.dp, inner = 5.dp))
                 .background(background)
                 .selectable(selected = selected, role = Role.Tab, onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -1365,7 +1375,7 @@ private fun NavigationPaneItem(
             Icon(
                 imageVector = page.icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp),
             )
         }

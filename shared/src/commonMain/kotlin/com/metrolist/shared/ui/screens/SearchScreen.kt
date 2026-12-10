@@ -304,6 +304,7 @@ fun SearchBar(
                                 Icon(
                                     imageVector = MetrolistIcons.Default.Search,
                                     contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(24.dp),
                                 )
                             }
@@ -371,7 +372,7 @@ fun SearchBar(
                             imageVector = MetrolistIcons.Default.Search,
                             contentDescription = null,
                             modifier = Modifier.size(iconSize),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     }
 

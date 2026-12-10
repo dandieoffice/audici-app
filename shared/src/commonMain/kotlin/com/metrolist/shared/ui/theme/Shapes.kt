@@ -31,7 +31,7 @@ object ComponentShapes {
     val MenuGroupShape = RoundedCornerShape(20.dp)
     val MenuItemShape = RoundedCornerShape(8.dp)
     val SearchExteriorCornerRadius = 24.dp
-    val SearchItemCornerRadius = 6.dp
+    val SearchItemCornerRadius = 12.dp
 }
 
 fun <T> uiEnhanced(
