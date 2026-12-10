@@ -262,6 +262,8 @@ fun LyricsView(
     isBuffering: Boolean = false,
     isVisible: Boolean = true,
     isLiquidBackground: Boolean = Settings.shared.playerBackgroundStyle == PlayerBackgroundStyle.LIQUID,
+    // True only in an AuDuo room with a partner; solo karaoke is all your color.
+    karaokeHasPartner: Boolean = false,
 ) {
     val textColor = resolveLyricsTextColor(textColor)
     val translationShimmer = rememberTranslationShimmer(translationProgress.isTranslating && isVisible)
@@ -1592,6 +1594,7 @@ fun LyricsView(
                                                                     karaokeAgentOrder,
                                                                     Settings.shared.karaokeTurnPattern,
                                                                     Settings.shared.karaokeEnabled,
+                                                                    karaokeHasPartner,
                                                                 ),
                                                             textMeasurer = textMeasurer,
                                                             isPlaying = isPlaying && isVisible,

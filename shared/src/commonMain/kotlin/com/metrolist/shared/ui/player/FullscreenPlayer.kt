@@ -813,6 +813,7 @@ private fun SubtitleOverlay(
                                         karaokeAgentOrder,
                                         Settings.shared.karaokeTurnPattern,
                                         Settings.shared.karaokeEnabled,
+                                        LocalPlayerPlatform.current.hasKaraokePartner(),
                                     ),
                                 lyricStyle = style,
                                 textMeasurer = rememberTextMeasurer(),

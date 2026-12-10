@@ -837,7 +837,14 @@ internal fun InlineLyricsLine(
     val lyricsLineSpacing = Settings.shared.lyricsLineSpacing
 
     // Unlit lines stay at 0.55 so they remain readable over artwork backgrounds; word highlighting still contrasts with 1.0.
-    val unlitAlpha = if (isPlusLighter) 0.2f else 0.55f
+    // Karaoke turn colors stay a touch brighter when unlit so Kamu/Dia lines
+    // remain readable on black; the active line still wins at full alpha.
+    val unlitAlpha =
+        when {
+            isPlusLighter -> 0.2f
+            karaokeTextColor != null -> 0.62f
+            else -> 0.55f
+        }
     val targetFocusedAlpha = unlitAlpha
     val targetAlpha = if (isActive) 1f else unlitAlpha
     val targetTranslationAlpha = if (isActive) 0.5f else unlitAlpha

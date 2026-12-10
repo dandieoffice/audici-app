@@ -136,80 +136,52 @@ internal data class WrappedPalette(
 
 @Composable
 internal fun wrappedPalette(chapter: WrappedChapter): WrappedPalette {
-    val c = MaterialTheme.colorScheme
-    val pureBlack = c.surface == Color.Black && c.surfaceContainer == Color.Black
-    val darkTheme = c.surface.luminance() < 0.5f
-    val light: Color
-    val deep: Color
-    val container: Color
-    val onContainer: Color
-    val accent: Color
-    // Posters alternate light and dark and rotate through the three accent hues in chapter order.
-    val inverted = chapter.ordinal % 2 == 1
-    when (chapter.ordinal % 3) {
-        0 -> {
-            light = c.primaryFixed
-            deep = c.onPrimaryFixed
-            container = c.primaryContainer
-            onContainer = c.onPrimaryContainer
-            accent = c.tertiaryFixedDim
-        }
-
-        1 -> {
-            light = c.tertiaryFixed
-            deep = c.onTertiaryFixed
-            container = c.tertiaryContainer
-            onContainer = c.onTertiaryContainer
-            accent = c.primaryFixedDim
-        }
-
-        else -> {
-            light = c.secondaryFixed
-            deep = c.onSecondaryFixed
-            container = c.secondaryContainer
-            onContainer = c.onSecondaryContainer
-            accent = if (inverted) c.tertiaryFixedDim else c.primaryFixedDim
-        }
-    }
-    return when {
-        pureBlack || inverted -> {
-            val background = if (pureBlack) Color.Black else deep
-            WrappedPalette(background, light, accent, accent, deep, light, deep, accent, accent)
-        }
-
-        // In dark theme the light posters move to the theme's dark containers instead of glowing pastel grounds.
-        // High-contrast dark schemes have light containers, so those keep the light poster.
-        darkTheme && container.luminance() < 0.5f -> {
-            WrappedPalette(container, onContainer, accent, accent, deep, onContainer, container, deep, accent)
-        }
-
-        else -> {
-            WrappedPalette(light, deep, deep, deep, accent, deep, light, deep, accent)
-        }
-    }
+    // Audici identity in every chapter: bold green on near-black, rotating
+    // through deep green grounds so chapters still feel distinct while the
+    // recap never leaves the brand. Ink is near-white, stickers are the
+    // bright Audici green with black text, pills are pale lime.
+    val backgrounds =
+        listOf(
+            Color(0xFF04150A),
+            Color(0xFF07331A),
+            Color(0xFF02100A),
+            Color(0xFF0A4023),
+        )
+    val background = backgrounds[chapter.ordinal % backgrounds.size]
+    val ink = Color(0xFFF4FFF6)
+    val accent = Color(0xFF2FD35F)
+    return WrappedPalette(
+        background = background,
+        ink = ink,
+        fill = accent,
+        sticker = accent,
+        onSticker = Color.Black,
+        pill = Color(0xFFD9F99D),
+        onPill = Color(0xFF052E12),
+        vinyl = accent,
+        glow = Color(0xFF22C55E),
+    )
 }
 
 /** Poster colors for the shared summary image: a lit background, a dark hero card and one color per ranking. */
 @Composable
-internal fun wrappedShareColors(): StatisticsImageColors {
-    val c = MaterialTheme.colorScheme
-    return StatisticsImageColors(
-        background = c.primaryFixed,
-        glow = c.tertiaryFixedDim,
-        content = c.onPrimaryFixed,
-        muted = c.onPrimaryFixed,
-        accent = c.onPrimaryFixed,
-        heroContainer = c.onPrimaryFixed,
-        heroContent = c.primaryFixed,
+internal fun wrappedShareColors(): StatisticsImageColors =
+    StatisticsImageColors(
+        background = Color(0xFF04150A),
+        glow = Color(0xFF22C55E),
+        content = Color(0xFFF4FFF6),
+        muted = Color(0xFFB9D8C2),
+        accent = Color(0xFF2FD35F),
+        heroContainer = Color(0xFF0A4023),
+        heroContent = Color(0xFFF4FFF6),
         sections =
             listOf(
-                StatisticsImageSection(c.tertiaryFixedDim, c.onTertiaryFixed, c.onTertiaryFixed, c.onTertiaryFixed),
-                StatisticsImageSection(c.onSecondaryFixed, c.secondaryFixed, c.tertiaryFixedDim, c.secondaryFixed),
-                StatisticsImageSection(c.primaryFixedDim, c.onPrimaryFixed, c.onPrimaryFixed, c.onPrimaryFixed),
+                StatisticsImageSection(Color(0xFF07331A), Color(0xFFF4FFF6), Color(0xFF2FD35F), Color(0xFFD9F99D)),
+                StatisticsImageSection(Color(0xFF0A4023), Color(0xFFF4FFF6), Color(0xFFD9F99D), Color(0xFF2FD35F)),
+                StatisticsImageSection(Color(0xFF02100A), Color(0xFFF4FFF6), Color(0xFF2FD35F), Color(0xFFF4FFF6)),
             ),
-        artworkPlaceholder = c.secondaryFixedDim,
+        artworkPlaceholder = Color(0xFF14532D),
     )
-}
 
 /** The poster ground: the chapter color, lit by soft pools of the accent color that drift like light on water. */
 @Composable

@@ -10,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -495,8 +496,39 @@ private val LocalWrappedStage = staticCompositionLocalOf { 340.dp }
 
 @Composable
 private fun WrappedMessage(message: String) {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(message, style = MaterialTheme.typography.bodyLarge)
+    Box(
+        Modifier.fillMaxSize().background(Color(0xFF04150A)).padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = Color(0xFF07331A),
+            contentColor = Color(0xFFF4FFF6),
+            border = BorderStroke(1.dp, Color(0xFF1E5B36)),
+        ) {
+            Column(
+                modifier = Modifier.padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(64.dp).background(Color(0xFF2FD35F), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        MetrolistIcons.Outlined.MusicNote,
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
+                Text(
+                    message,
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
     }
 }
 
@@ -1150,7 +1182,7 @@ private fun WrappedCover(
     motionEnabled: Boolean,
     spin: () -> Float,
 ) {
-    val items = state.tracks.take(3)
+    val items = state.tracks.take(5)
     WrappedStage(WrappedPattern.RAYS, palette, motionEnabled, spin) { side ->
         items.getOrNull(1)?.let {
             WrappedShapedArtwork(
@@ -1174,6 +1206,30 @@ private fun WrappedCover(
                 delayMillis = 220,
                 turnMillis = 22_000,
                 tilt = 8f,
+            )
+        }
+        items.getOrNull(3)?.let {
+            WrappedShapedArtwork(
+                it,
+                MaterialShapes.Cookie9Sided,
+                visible,
+                motionEnabled,
+                Modifier.size(side * 0.24f).align(Alignment.TopEnd),
+                delayMillis = 300,
+                turnMillis = 26_000,
+                tilt = 12f,
+            )
+        }
+        items.getOrNull(4)?.let {
+            WrappedShapedArtwork(
+                it,
+                MaterialShapes.Clover8Leaf,
+                visible,
+                motionEnabled,
+                Modifier.size(side * 0.22f).align(Alignment.BottomStart),
+                delayMillis = 380,
+                turnMillis = 24_000,
+                tilt = -8f,
             )
         }
         items.firstOrNull()?.let {

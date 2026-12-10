@@ -1517,7 +1517,7 @@
     <!-- Translators: Error message about login required; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Error message about login; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Error message about connection in the scrobbling settings. -->
-    <string name="scrobble_connection_failed">Connection failed</string>
+    <string name="scrobble_connection_failed">Connection lost. Check your internet, then reconnect.</string>
     <!-- Translators: Option or section label for sensitivity in the scrobbling settings. -->
     <!-- Translators: Option or section label for delay in the scrobbling settings. -->
     <string name="scrobble_delay">Scrobble delay</string>
@@ -1742,6 +1742,14 @@
     <string name="listen_together_chat_placeholder">Message the room…</string>
     <string name="listen_together_chat_send">Send</string>
     <string name="listen_together_chat_empty">No messages yet. Say hello to the room.</string>
+    <string name="listen_together_chat_sending">Sending</string>
+    <string name="listen_together_chat_sent">Sent</string>
+    <string name="listen_together_chat_failed">Not sent</string>
+    <string name="listen_together_chat_retry_send">Tap to resend</string>
+    <string name="listen_together_chat_send_failed">Your message could not be sent. The room server did not confirm it, so please try again.</string>
+    <string name="listen_together_chat_offline">You are disconnected from the room, so messages cannot be sent yet.</string>
+    <string name="listen_together_reconnect">Reconnect</string>
+    <string name="listen_together_server_rejected">The room server turned that request down. Please try again in a moment.</string>
     <!-- Translators: Heading for guest choice in the AuDuo. -->
     <string name="listen_together_guest_choice_title">AuDuo</string>
     <!-- Translators: Confirmation prompt for guest choice in the AuDuo. -->
@@ -2468,7 +2476,7 @@
     <!-- Translators: Label for log room created in the AuDuo. -->
     <string name="listen_together_log_room_created">Room created</string>
     <!-- Translators: Error message about log server in the AuDuo. -->
-    <string name="listen_together_log_server_error">Server error</string>
+    <string name="listen_together_log_server_error">The room server could not process that request. Please try again in a moment.</string>
     <!-- Translators: Label for log suggestion approved; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for log suggestion received in the AuDuo. -->
     <string name="listen_together_log_suggestion_received">Song suggestion received</string>
@@ -4104,6 +4112,7 @@
     <string name="karaoke_partner">Partner</string>
     <!-- Translators: Vocal suppression strength as a percentage. %1$d is the strength from 0 to 100. -->
     <string name="karaoke_strength_percent">%1$d%%</string>
+    <string name="karaoke_turn_label">Singing turns</string>
     <!-- Translators: Error message about error; retained for translation compatibility but not currently referenced by app code. -->
     <string name="error">Error</string>
     <!-- Translators: Imperative action label for start in the desktop player. -->

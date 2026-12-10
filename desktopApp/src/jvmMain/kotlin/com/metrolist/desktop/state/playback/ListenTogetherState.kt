@@ -90,6 +90,9 @@ object ListenTogetherState {
         presentationTextMap[ListenTogetherText.TRACK_LOAD_FAILED] = getString(Res.string.listen_together_track_load_failed)
         presentationTextMap[ListenTogetherText.BECAME_HOST] = getString(Res.string.listen_together_became_host)
         presentationTextMap[ListenTogetherText.SUGGESTION_RECEIVED] = getString(Res.string.listen_together_log_suggestion_received)
+        presentationTextMap[ListenTogetherText.VOICE_MIC_PERMISSION_DENIED] = getString(Res.string.listen_together_voice_mic_permission_denied)
+        presentationTextMap[ListenTogetherText.CHAT_SEND_FAILED] = getString(Res.string.listen_together_chat_send_failed)
+        presentationTextMap[ListenTogetherText.SERVER_REJECTED] = getString(Res.string.listen_together_server_rejected)
     }
 
     private val httpClientDelegate =

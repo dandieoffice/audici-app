@@ -36,6 +36,14 @@ interface PlayerPlatform {
     @Composable
     fun isListenTogetherGuest(): Boolean
 
+    /**
+     * True only while inside an AuDuo room with at least one other member.
+     * Karaoke turn colors and the turn pattern picker key off this, so solo
+     * listening never shows a partner who is not there.
+     */
+    @Composable
+    fun hasKaraokePartner(): Boolean = false
+
     @Composable
     fun isDeviceConnectActive(): Boolean
 

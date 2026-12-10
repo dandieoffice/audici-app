@@ -103,6 +103,8 @@ enum class ListenTogetherText {
     TRACK_LOAD_FAILED,
     BECAME_HOST,
     VOICE_MIC_PERMISSION_DENIED,
+    CHAT_SEND_FAILED,
+    SERVER_REJECTED,
 }
 
 enum class ListenTogetherLogLevel { INFO, WARNING, ERROR, DEBUG }
@@ -138,12 +140,16 @@ data class ListenTogetherJoinRequest(
     val username: String,
 )
 
+enum class ListenTogetherChatStatus { SENDING, SENT, FAILED }
+
 data class ListenTogetherChatMessage(
     val messageId: String,
     val fromUserId: String,
     val fromUsername: String,
     val text: String,
     val sentAtMs: Long,
+    // SENDING until the relay echoes the message back; only then is it SENT.
+    val status: ListenTogetherChatStatus = ListenTogetherChatStatus.SENT,
 )
 
 data class ListenTogetherSuggestion(
