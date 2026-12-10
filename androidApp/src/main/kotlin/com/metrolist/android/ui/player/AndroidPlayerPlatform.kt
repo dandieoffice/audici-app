@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -449,6 +450,11 @@ class AndroidPlayerPlatform(
             },
             modifier = modifier,
             shapes = ButtonDefaults.shapes(),
+            colors =
+                ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color.White,
+                ),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f)),
         ) {
             Text(stringResource(if (subscribed) Res.string.audici_following else Res.string.audici_follow))
         }

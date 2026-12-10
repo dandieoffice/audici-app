@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,19 +83,20 @@ internal fun PlayerBelowCards(
         if (lines.isNotEmpty()) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f),
+                color = Color.Black.copy(alpha = 0.38f),
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenLyrics),
             ) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = stringResource(Res.string.lyrics),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color.White.copy(alpha = 0.75f),
                     )
                     Text(
                         text = lines[activeIndex].text.trim(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
+                        color = Color.White,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -102,7 +104,7 @@ internal fun PlayerBelowCards(
                         Text(
                             text = next.text.trim(),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color.White.copy(alpha = 0.75f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -113,7 +115,7 @@ internal fun PlayerBelowCards(
         if (!artistName.isNullOrBlank()) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f),
+                color = Color.Black.copy(alpha = 0.38f),
                 modifier =
                     Modifier.fillMaxWidth().then(
                         if (artistId != null) Modifier.clickable { onNavigateToArtist(artistId) } else Modifier,
@@ -152,12 +154,13 @@ internal fun PlayerBelowCards(
                         Text(
                             text = stringResource(Res.string.audici_about_artist),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color.White.copy(alpha = 0.75f),
                         )
                         Text(
                             text = artistName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
+                            color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
