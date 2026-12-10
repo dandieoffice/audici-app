@@ -258,6 +258,7 @@ fun KaraokeBar(
                 // Mic suara berdua wajib ada di layar karaoke, satu keadaan
                 // dengan pemutar dan halaman Ruangan.
                 LocalPlayerPlatform.current.AuDuoVoiceMicControl()
+                LocalPlayerPlatform.current.KaraokeMonitorControl()
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth(),

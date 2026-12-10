@@ -33,6 +33,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
@@ -71,6 +73,7 @@ import com.metrolist.android.App
 import com.metrolist.android.LocalPlaylistAdder
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.listentogether.AndroidListenTogetherManager
+import com.metrolist.android.playback.KaraokeMonitor
 import com.metrolist.android.playback.PlayerConnection
 import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
@@ -86,7 +89,11 @@ import com.metrolist.shared.db.entities.KIND_DOWNLOAD
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.audici_continue
 import com.metrolist.shared.generated.resources.audici_follow
-import com.metrolist.shared.generated.resources.audici_following
+import com.metrolist.shared.generated.resources.audici_voice_monitor
+import com.metrolist.shared.generated.resources.audici_voice_monitor_hint
+import com.metrolist.shared.generated.resources.audici_follow
+import com.metrolist.shared.generated.resources.audici_voice_monitor
+import com.metrolist.shared.generated.resources.audici_voice_monitor_hinting
 import com.metrolist.shared.generated.resources.audici_lines_selected
 import com.metrolist.shared.generated.resources.audici_pick_lyrics
 import com.metrolist.shared.generated.resources.cancel
@@ -191,6 +198,34 @@ class AndroidPlayerPlatform(
             },
             modifier = modifier,
         )
+    }
+
+    @Composable
+    override fun KaraokeMonitorControl(modifier: Modifier) {
+        var enabled by remember { mutableStateOf(KaraokeMonitor.isRunning) }
+        var volume by remember { mutableStateOf(KaraokeMonitor.volume) }
+        val context = LocalContext.current
+        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) { KaraokeMonitor.start(); enabled = true }
+        }
+        DisposableEffect(Unit) { onDispose { KaraokeMonitor.stop() } }
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.audici_voice_monitor), style = MaterialTheme.typography.labelLarge, color = Color.White)
+                    Text(stringResource(Res.string.audici_voice_monitor_hint), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f))
+                }
+                Switch(checked = enabled, onCheckedChange = { on ->
+                    if (!on) { KaraokeMonitor.stop(); enabled = false }
+                    else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        KaraokeMonitor.start(); enabled = true
+                    } else launcher.launch(Manifest.permission.RECORD_AUDIO)
+                })
+            }
+            if (enabled) {
+                Slider(value = volume, onValueChange = { volume = it; KaraokeMonitor.volume = it }, valueRange = 0f..1f)
+            }
+        }
     }
 
     @Composable

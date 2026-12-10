@@ -6088,4 +6088,6 @@
     <string name="audici_main_artist">Main artist</string>
     <string name="audici_songs_by">Songs by %1$s</string>
     <string name="audici_similar_to">Similar to %1$s</string>
+    <string name="audici_voice_monitor">Hear my voice</string>
+    <string name="audici_voice_monitor_hint">Use earphones so the speaker does not feed back</string>
 </resources>

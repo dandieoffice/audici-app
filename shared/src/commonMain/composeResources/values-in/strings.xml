@@ -2955,4 +2955,6 @@
     <string name="audici_main_artist">Artis utama</string>
     <string name="audici_songs_by">Lagu oleh %1$s</string>
     <string name="audici_similar_to">Serupa dengan %1$s</string>
+    <string name="audici_voice_monitor">Dengar suara sendiri</string>
+    <string name="audici_voice_monitor_hint">Pakai earphone biar speaker tidak feedback</string>
 </resources>

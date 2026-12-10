@@ -61,6 +61,9 @@ interface PlayerPlatform {
     fun AuDuoVoiceMicControl(modifier: Modifier = Modifier) = Unit
 
     @Composable
+    fun KaraokeMonitorControl(modifier: Modifier = Modifier) = Unit
+
+    @Composable
     fun isDeviceConnectActive(): Boolean
 
     @Composable
