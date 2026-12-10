@@ -62,6 +62,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -251,6 +252,17 @@ import com.metrolist.shared.generated.resources.listen_together_username_require
 import com.metrolist.shared.generated.resources.listen_together_users
 import com.metrolist.shared.generated.resources.listen_together_voice_headset_hint
 import com.metrolist.shared.generated.resources.listen_together_voice_mic_off
+import com.metrolist.shared.generated.resources.listen_together_voice_call_title
+import com.metrolist.shared.generated.resources.listen_together_voice_connecting
+import com.metrolist.shared.generated.resources.listen_together_voice_connected
+import com.metrolist.shared.generated.resources.listen_together_voice_failed
+import com.metrolist.shared.generated.resources.listen_together_voice_idle
+import com.metrolist.shared.generated.resources.listen_together_voice_partner_speaking
+import com.metrolist.shared.generated.resources.listen_together_voice_speaker
+import com.metrolist.shared.generated.resources.listen_together_voice_earpiece
+import com.metrolist.shared.generated.resources.listen_together_voice_end
+import com.metrolist.shared.generated.resources.listen_together_voice_mute
+import com.metrolist.shared.generated.resources.listen_together_voice_unmute
 import com.metrolist.shared.generated.resources.listen_together_voice_mic_on
 import com.metrolist.shared.generated.resources.listen_together_voice_mic_permission_denied
 import com.metrolist.shared.generated.resources.listen_together_voice_peer_mic_on
@@ -280,6 +292,7 @@ import com.metrolist.shared.generated.resources.unblock
 import com.metrolist.shared.generated.resources.username
 import com.metrolist.shared.generated.resources.username_to_block
 import com.metrolist.shared.listentogether.ListenTogetherChatMessage
+import com.metrolist.shared.listentogether.AuDuoVoiceCallState
 import com.metrolist.shared.listentogether.ListenTogetherChatStatus
 import com.metrolist.shared.listentogether.ListenTogetherConnectionState
 import com.metrolist.shared.listentogether.ListenTogetherEvent
@@ -2017,14 +2030,16 @@ private fun ListenTogetherRoomScreen(
                     }
                 }
                 item {
-                    VoiceMicButton(
+                    VoiceCallCard(
+                        manager = manager,
                         micEnabled = micEnabled,
                         onToggleMic = {
-                            if (!manager.voiceEngineAvailable) {
-                                manager.setVoiceMicEnabled(true)
-                            } else if (micEnabled) {
+                            if (micEnabled) {
                                 manager.setVoiceMicEnabled(false)
                             } else {
+                                // Izin mic diminta pas mulai, selalu, sebelum
+                                // cek mesin/relay, biar user tidak bingung
+                                // kenapa tidak ada permintaan izin.
                                 onRequestMicrophonePermission { granted ->
                                     if (granted) manager.setVoiceMicEnabled(true) else manager.onVoiceMicPermissionDenied()
                                 }
@@ -2297,47 +2312,152 @@ private fun RoomChatInput(
 }
 
 @Composable
-private fun VoiceMicButton(
+private fun VoiceCallCard(
+    manager: ListenTogetherManager,
     micEnabled: Boolean,
     onToggleMic: () -> Unit,
 ) {
-    Column(
+    val callState by manager.voiceCallState.collectAsState()
+    val diagnostics by manager.voiceDiagnostics.collectAsState()
+    val partnerSpeaking by manager.voicePartnerSpeaking.collectAsState()
+    val speakerEnabled by manager.voiceSpeakerEnabled.collectAsState()
+    val statusText =
+        stringResource(
+            when {
+                partnerSpeaking && callState == AuDuoVoiceCallState.CONNECTED ->
+                    Res.string.listen_together_voice_partner_speaking
+                callState == AuDuoVoiceCallState.CONNECTING -> Res.string.listen_together_voice_connecting
+                callState == AuDuoVoiceCallState.CONNECTED -> Res.string.listen_together_voice_connected
+                callState == AuDuoVoiceCallState.FAILED -> Res.string.listen_together_voice_failed
+                else -> Res.string.listen_together_voice_idle
+            },
+        )
+    Surface(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        ExpressiveButton(
-            onClick = onToggleMic,
-            modifier = Modifier.widthIn(min = 200.dp),
-            colors =
-                if (micEnabled) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(
-                imageVector = MetrolistIcons.Rounded.Mic,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-            Text(
-                text = stringResource(if (micEnabled) Res.string.listen_together_voice_mic_on else Res.string.listen_together_voice_mic_off),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (micEnabled) {
-            Text(
-                text = stringResource(Res.string.listen_together_voice_headset_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when (callState) {
+                                    AuDuoVoiceCallState.CONNECTED -> Color(0xFF2ECC71)
+                                    AuDuoVoiceCallState.CONNECTING -> Color(0xFFF5C542)
+                                    AuDuoVoiceCallState.FAILED -> MaterialTheme.colorScheme.error
+                                    AuDuoVoiceCallState.IDLE -> MaterialTheme.colorScheme.outline
+                                },
+                            ),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.listen_together_voice_call_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color =
+                            if (partnerSpeaking) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ExpressiveButton(
+                    onClick = onToggleMic,
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    colors =
+                        if (micEnabled) {
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        } else {
+                            ButtonDefaults.buttonColors()
+                        },
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Rounded.Mic,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(
+                        text =
+                            stringResource(
+                                if (micEnabled) {
+                                    Res.string.listen_together_voice_mute
+                                } else {
+                                    Res.string.listen_together_voice_unmute
+                                },
+                            ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                FilterChip(
+                    selected = speakerEnabled,
+                    onClick = { manager.setVoiceSpeakerEnabled(!speakerEnabled) },
+                    label = {
+                        Text(
+                            stringResource(
+                                if (speakerEnabled) {
+                                    Res.string.listen_together_voice_speaker
+                                } else {
+                                    Res.string.listen_together_voice_earpiece
+                                },
+                            ),
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = MetrolistIcons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    shape = CircleShape,
+                )
+            }
+            if (micEnabled || callState != AuDuoVoiceCallState.IDLE) {
+                TextButton(
+                    onClick = manager::endVoiceCall,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Text(stringResource(Res.string.listen_together_voice_end))
+                }
+            }
+            if (diagnostics.isNotBlank() && callState != AuDuoVoiceCallState.IDLE) {
+                Text(
+                    text = diagnostics,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (micEnabled) {
+                Text(
+                    text = stringResource(Res.string.listen_together_voice_headset_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

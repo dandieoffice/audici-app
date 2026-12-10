@@ -198,7 +198,7 @@ class ListenTogetherManager(
 
         // A cold resolve waits for a PO token and can exceed 10 s; a load failure still ends the wait early.
         const val READY_TIMEOUT_MS = 30_000L
-        const val BARRIER_TIMEOUT_MS = 25_000L
+        const val BARRIER_TIMEOUT_MS = 8_000L
         const val MAX_TRACKED_REQUESTS = 128
         const val SYNC_RETRY_DELAY_MS = 1_100L
         val BACKGROUND_REQUEST_TYPES =
@@ -342,6 +342,25 @@ class ListenTogetherManager(
     val peerVoiceMic: StateFlow<Map<String, Boolean>> = _peerVoiceMic.asStateFlow()
     private val _voiceSignalingAvailable = MutableStateFlow(false)
     val voiceSignalingAvailable: StateFlow<Boolean> = _voiceSignalingAvailable.asStateFlow()
+
+    /** Keadaan panggilan suara gaya call; IDLE bila tidak ada mesin suara. */
+    val voiceCallState: StateFlow<AuDuoVoiceCallState> =
+        voiceEngine?.callState ?: MutableStateFlow(AuDuoVoiceCallState.IDLE).asStateFlow()
+    val voiceDiagnostics: StateFlow<String> =
+        voiceEngine?.diagnostics ?: MutableStateFlow("").asStateFlow()
+    val voicePartnerSpeaking: StateFlow<Boolean> =
+        voiceEngine?.partnerSpeaking ?: MutableStateFlow(false).asStateFlow()
+    val voiceSpeakerEnabled: StateFlow<Boolean> =
+        voiceEngine?.speakerEnabled ?: MutableStateFlow(true).asStateFlow()
+
+    fun setVoiceSpeakerEnabled(enabled: Boolean) {
+        voiceEngine?.setSpeakerEnabled(enabled)
+    }
+
+    /** Akhiri suara: mic mati, partner tetap di room. */
+    fun endVoiceCall() {
+        setVoiceMicEnabled(false)
+    }
     private val _logs = MutableStateFlow<List<ListenTogetherLogEntry>>(emptyList())
     val logs: StateFlow<List<ListenTogetherLogEntry>> = _logs.asStateFlow()
     private val _events = MutableSharedFlow<ListenTogetherEvent>(extraBufferCapacity = 32)
@@ -1328,6 +1347,11 @@ class ListenTogetherManager(
         // partner leaves or the room state clears.
         voiceEngine?.let { engine ->
             scope.launch {
+                engine.diagnostics.collect { line ->
+                    if (line.isNotBlank()) log(ListenTogetherLogLevel.INFO, line)
+                }
+            }
+            scope.launch {
                 combine(_roomState, _userId) { state, selfUserId ->
                     selfUserId to
                         state
@@ -1517,8 +1541,25 @@ class ListenTogetherManager(
                     lastQueueSnapshot = upcoming
                     lastTrackId = trackId
                     lastTrackInstanceId = instanceId
-                    lastPlaying = null
                     lastPositionBucket = null
+                    // Kirim PLAY/PAUSE saat itu juga, jangan tunggu tick
+                    // pengamat berikutnya: tamu menunggu di barrier dan
+                    // transisi lagu terasa macet kalau PLAY telat.
+                    if (
+                        sendPlaybackAction(
+                            PlaybackActionPayload(
+                                if (playing) PlaybackActions.PLAY else PlaybackActions.PAUSE,
+                                trackId,
+                                position,
+                                hostSequence = nextHostSequence(),
+                                capturedAtServerTime = capturedAt,
+                            ),
+                        )
+                    ) {
+                        lastPlaying = playing
+                    } else {
+                        lastPlaying = null
+                    }
                 }
             }
             sendQueueSnapshot(upcoming)
@@ -2333,6 +2374,18 @@ class ListenTogetherManager(
         }
         _roomState.value = _roomState.value?.let { ListenTogetherProtocolReducer.reduce(it, payload) }
         if (_role.value != ListenTogetherRoomRole.GUEST) return
+        // Setiap aksi host menaikkan revisi server. Ack buffer_ready tamu
+        // membawa revisi change_track; tanpa kirim ulang dengan revisi
+        // terbaru, relay menganggap tamu belum siap dan barrier macet
+        // sampai timeout belasan detik (gejala: ganti lagu harus pause dulu).
+        if (payload.revision > latestTrackRevision &&
+            (payload.trackId == null || payload.trackId == pendingBarrier?.trackId)
+        ) {
+            latestTrackRevision = payload.revision
+            pendingBarrier?.takeIf { it.ready }?.let { pending ->
+                scope.launch { send(MessageTypes.BUFFER_READY, BufferReadyPayload(pending.trackId, latestTrackRevision)) }
+            }
+        }
         when (payload.action) {
             PlaybackActions.PLAY -> {
                 if (updatePendingBarrier(payload, playing = true)) return
@@ -2810,8 +2863,17 @@ class ListenTogetherManager(
         readinessRecoveryJob =
             scope.launch {
                 delay(BARRIER_TIMEOUT_MS.milliseconds)
-                if (pendingBarrier?.trackId == trackId) {
+                val pending = pendingBarrier?.takeIf { it.trackId == trackId }
+                if (pending != null) {
+                    // Barrier tidak kunjung selesai dari server: jangan
+                    // diam membeku. Mainkan sesuai status terakhir host
+                    // lalu minta sinkron buat koreksi posisi.
+                    log(ListenTogetherLogLevel.WARNING, "Buffer barrier timeout, starting locally")
                     pendingBarrier = null
+                    if (pending.playing) {
+                        syncPosition(pending.position, pending.effectiveAtServerTime, true)
+                    }
+                    playback.setPlayingFromRemote(pending.playing)
                     requestSync()
                 }
             }

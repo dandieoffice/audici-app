@@ -95,6 +95,28 @@ private class DesktopAuDuoVoiceEngine(
     private val _micError = MutableStateFlow<AuDuoVoiceMicError?>(null)
     override val micError: StateFlow<AuDuoVoiceMicError?> = _micError.asStateFlow()
 
+    private val _callState = MutableStateFlow(AuDuoVoiceCallState.IDLE)
+    override val callState: StateFlow<AuDuoVoiceCallState> = _callState.asStateFlow()
+
+    private val _diagnostics = MutableStateFlow("suara: belum mulai")
+    override val diagnostics: StateFlow<String> = _diagnostics.asStateFlow()
+
+    private val _partnerSpeaking = MutableStateFlow(false)
+    override val partnerSpeaking: StateFlow<Boolean> = _partnerSpeaking.asStateFlow()
+
+    private val _speakerEnabled = MutableStateFlow(true)
+    override val speakerEnabled: StateFlow<Boolean> = _speakerEnabled.asStateFlow()
+
+    override fun setSpeakerEnabled(enabled: Boolean) {
+        // Desktop tidak punya earpiece; sakelar hanya mencatat pilihan.
+        _speakerEnabled.value = enabled
+    }
+
+    private fun diag(message: String) {
+        _diagnostics.value = message
+        Logger.i(TAG, message)
+    }
+
     // Everything below is only touched on the executor thread.
     private var selfUserId: String? = null
     private var partnerUserId: String? = null
@@ -572,6 +594,16 @@ private class DesktopAuDuoVoiceEngine(
             override fun onIceConnectionChange(state: RTCIceConnectionState) {
                 post {
                     if (gen != generation) return@post
+                    diag("suara: ICE " + state.name.lowercase())
+                    _callState.value =
+                        when (state) {
+                            RTCIceConnectionState.CONNECTED,
+                            RTCIceConnectionState.COMPLETED,
+                            -> AuDuoVoiceCallState.CONNECTED
+                            RTCIceConnectionState.FAILED -> AuDuoVoiceCallState.FAILED
+                            RTCIceConnectionState.CLOSED -> AuDuoVoiceCallState.IDLE
+                            else -> AuDuoVoiceCallState.CONNECTING
+                        }
                     when (state) {
                         RTCIceConnectionState.CONNECTED,
                         RTCIceConnectionState.COMPLETED,

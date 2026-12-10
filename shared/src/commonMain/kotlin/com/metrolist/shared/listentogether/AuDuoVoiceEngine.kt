@@ -45,7 +45,24 @@ enum class AuDuoVoiceMicError {
  * offer is answered receive-only until the user turns the mic on.
  */
 
+/** Keadaan panggilan suara AuDuo gaya call, buat UI dan diagnostik. */
+enum class AuDuoVoiceCallState { IDLE, CONNECTING, CONNECTED, FAILED }
+
 interface AuDuoVoiceEngine {
+    /** Menyambungkan/terhubung/gagal, jujur dari keadaan ICE. */
+    val callState: StateFlow<AuDuoVoiceCallState>
+
+    /** Baris diagnostik terakhir: ICE, kandidat, byte audio kirim/terima. */
+    val diagnostics: StateFlow<String>
+
+    /** Partner sedang bicara (level audio masuk di atas ambang). */
+    val partnerSpeaking: StateFlow<Boolean>
+
+    /** Suara partner keluar speaker (true) atau earpiece (false). */
+    val speakerEnabled: StateFlow<Boolean>
+
+    fun setSpeakerEnabled(enabled: Boolean)
+
     /** True while the local mic is live and sending audio to the room. */
     val micEnabled: StateFlow<Boolean>
 

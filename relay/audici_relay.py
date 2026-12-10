@@ -655,9 +655,12 @@ async def maybe_buffer_complete(room: Room):
     if not room.current_track:
         return
     track_id, revision = room.current_track["id"], room.revision
+    # Ack tamu cukup cocok lagunya: revisi server naik tiap aksi host
+    # (termasuk PLAY sesudah change_track), jadi menuntut revisi persis
+    # membuat barrier macet sampai timeout walau tamu sudah siap.
     waiting = [m for m in room.members.values()
                if m.user_id != room.host_id and m.conn is not None
-               and room.buffer_ready.get(m.user_id) != (track_id, revision)]
+               and (room.buffer_ready.get(m.user_id) or (None,))[0] != track_id]
     if waiting:
         host = room.members.get(room.host_id)
         if host is not None and host.conn is not None:

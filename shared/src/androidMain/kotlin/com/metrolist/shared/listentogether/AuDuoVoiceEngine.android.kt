@@ -9,6 +9,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaRecorder
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -91,6 +92,28 @@ private class AndroidAuDuoVoiceEngine(
     private val _micError = MutableStateFlow<AuDuoVoiceMicError?>(null)
     override val micError: StateFlow<AuDuoVoiceMicError?> = _micError.asStateFlow()
 
+    private val _callState = MutableStateFlow(AuDuoVoiceCallState.IDLE)
+    override val callState: StateFlow<AuDuoVoiceCallState> = _callState.asStateFlow()
+
+    private val _diagnostics = MutableStateFlow("suara: belum mulai")
+    override val diagnostics: StateFlow<String> = _diagnostics.asStateFlow()
+
+    private val _partnerSpeaking = MutableStateFlow(false)
+    override val partnerSpeaking: StateFlow<Boolean> = _partnerSpeaking.asStateFlow()
+
+    private val _speakerEnabled = MutableStateFlow(true)
+    override val speakerEnabled: StateFlow<Boolean> = _speakerEnabled.asStateFlow()
+
+    override fun setSpeakerEnabled(enabled: Boolean) {
+        _speakerEnabled.value = enabled
+        post { applyCallAudioMode() }
+    }
+
+    private fun diag(message: String) {
+        _diagnostics.value = message
+        Log.i(TAG, message)
+    }
+
     // Everything below is only touched on the executor thread.
     private var selfUserId: String? = null
     private var partnerUserId: String? = null
@@ -107,6 +130,11 @@ private class AndroidAuDuoVoiceEngine(
     private var iceRestartAttempts = 0
     private var disconnectedRestartJob: Job? = null
     private val pendingRemoteCandidates = mutableListOf<IceCandidate>()
+    private var savedAudioMode: Int? = null
+    private var savedSpeakerphone: Boolean? = null
+    private var iceCandidatesSent = 0
+    private var iceCandidatesReceived = 0
+    private var statsJob: Job? = null
 
     override suspend fun setMicrophoneEnabled(enabled: Boolean): Boolean {
         if (closed) return false
@@ -171,6 +199,7 @@ private class AndroidAuDuoVoiceEngine(
             // is really released while the partner stays audible.
             peerConnection?.setAudioRecording(false)
             _micEnabled.value = false
+            diag("suara: mic dimatikan (mute), partner tetap bisa didengar")
             return true
         }
         val context = applicationContext() ?: run {
@@ -190,6 +219,8 @@ private class AndroidAuDuoVoiceEngine(
         }
         micWanted = true
         _micError.value = null
+        applyCallAudioMode()
+        diag("suara: izin mic ada, track audio lokal dibuat, mic dinyalakan")
         localTrack?.setEnabled(true)
         peerConnection?.setAudioRecording(true)
         _micEnabled.value = true
@@ -213,6 +244,8 @@ private class AndroidAuDuoVoiceEngine(
             micWanted = false
             _micEnabled.value = false
             teardownAudio()
+            restoreAudioMode()
+            _callState.value = AuDuoVoiceCallState.IDLE
             return
         }
         if (micWanted) connectToPartnerIfNeeded()
@@ -240,6 +273,8 @@ private class AndroidAuDuoVoiceEngine(
     }
 
     private fun onRemoteOffer(sdp: String) {
+        diag("suara: offer partner diterima, m=audio=" + sdp.contains("m=audio"))
+        applyCallAudioMode()
         val pc = ensurePeerConnection() ?: return
         val collision = makingOffer || pc.signalingState() != PeerConnection.SignalingState.STABLE
         if (collision && !auDuoVoiceIsPolite(selfUserId, partnerUserId.orEmpty())) {
@@ -280,6 +315,7 @@ private class AndroidAuDuoVoiceEngine(
     }
 
     private fun onRemoteAnswer(sdp: String) {
+        diag("suara: answer partner diterima, m=audio=" + sdp.contains("m=audio"))
         val pc = peerConnection ?: return
         if (pc.signalingState() != PeerConnection.SignalingState.HAVE_LOCAL_OFFER) return
         val gen = generation
@@ -305,6 +341,7 @@ private class AndroidAuDuoVoiceEngine(
             }
             return
         }
+        iceCandidatesReceived++
         pc.addIceCandidate(candidate)
     }
 
@@ -342,6 +379,7 @@ private class AndroidAuDuoVoiceEngine(
                 pc.addTrack(track, listOf(STREAM_ID)) != null
             }
         if (attached) {
+            diag("suara: track mic nempel ke peer connection")
             localTrackAttached = true
             pc.setAudioRecording(micWanted)
         }
@@ -364,7 +402,7 @@ private class AndroidAuDuoVoiceEngine(
                             onSetSuccess = {
                                 makingOffer = false
                                 if (gen == generation) {
-                                    sendSignal(MessageTypes.VOICE_OFFER, sdp.description)
+                                    diag("suara: offer terkirim, m=audio=" + sdp.description.contains("m=audio")); _callState.value = AuDuoVoiceCallState.CONNECTING; sendSignal(MessageTypes.VOICE_OFFER, sdp.description)
                                 }
                             },
                             onFailure = {
@@ -396,7 +434,7 @@ private class AndroidAuDuoVoiceEngine(
                         sdpObserver(
                             onSetSuccess = {
                                 if (gen == generation) {
-                                    sendSignal(MessageTypes.VOICE_ANSWER, sdp.description)
+                                    diag("suara: answer terkirim, m=audio=" + sdp.description.contains("m=audio")); _callState.value = AuDuoVoiceCallState.CONNECTING; sendSignal(MessageTypes.VOICE_ANSWER, sdp.description)
                                 }
                             },
                             onFailure = { Log.w(TAG, "setLocalDescription(answer) failed: $it") },
@@ -483,7 +521,7 @@ private class AndroidAuDuoVoiceEngine(
                 ).setAudioAttributes(
                     AudioAttributes
                         .Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build(),
                 ).createAudioDeviceModule()
@@ -505,6 +543,12 @@ private class AndroidAuDuoVoiceEngine(
 
     private fun teardownPeerConnection() {
         generation++
+        statsJob?.cancel()
+        statsJob = null
+        _partnerSpeaking.value = false
+        if (_callState.value != AuDuoVoiceCallState.FAILED) {
+            _callState.value = AuDuoVoiceCallState.IDLE
+        }
         disconnectedRestartJob?.cancel()
         disconnectedRestartJob = null
         pendingRemoteCandidates.clear()
@@ -533,6 +577,88 @@ private class AndroidAuDuoVoiceEngine(
         audioDeviceModule = null
     }
 
+    /**
+     * Mode panggilan ala call BBM: MODE_IN_COMMUNICATION + speaker.
+     * Tanpa mode ini, tangkap VOICE_COMMUNICATION di banyak HP menghasilkan
+     * senyap dan audio partner ketelan routing media. Musik tetap jalan
+     * lewat speaker yang sama; mode lama dipulihkan pas suara berakhir.
+     */
+    private fun applyCallAudioMode() {
+        val context = applicationContext() ?: return
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        runCatching {
+            if (savedAudioMode == null) {
+                savedAudioMode = audioManager.mode
+                @Suppress("DEPRECATION")
+                savedSpeakerphone = audioManager.isSpeakerphoneOn
+            }
+            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+            @Suppress("DEPRECATION")
+            audioManager.isSpeakerphoneOn = _speakerEnabled.value
+        }.onFailure { Log.w(TAG, "applyCallAudioMode failed", it) }
+    }
+
+    private fun restoreAudioMode() {
+        val context = applicationContext() ?: return
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        runCatching {
+            savedSpeakerphone?.let {
+                @Suppress("DEPRECATION")
+                audioManager.isSpeakerphoneOn = it
+            }
+            savedAudioMode?.let { audioManager.mode = it }
+        }
+        savedAudioMode = null
+        savedSpeakerphone = null
+    }
+
+    private fun startStatsLoop(gen: Int) {
+        statsJob?.cancel()
+        statsJob =
+            delayScope.launch {
+                while (true) {
+                    delay(STATS_INTERVAL_MS)
+                    post {
+                        if (gen != generation) return@post
+                        val pc = peerConnection ?: return@post
+                        pc.getStats { report ->
+                            var bytesSent = 0L
+                            var bytesReceived = 0L
+                            var audioLevel = 0.0
+                            var pair = ""
+                            for (stats in report.statsMap.values) {
+                                when (stats.type) {
+                                    "outbound-rtp" ->
+                                        bytesSent += (stats.members["bytesSent"] as? Number)?.toLong() ?: 0L
+                                    "inbound-rtp" -> {
+                                        bytesReceived +=
+                                            (stats.members["bytesReceived"] as? Number)?.toLong() ?: 0L
+                                        audioLevel =
+                                            maxOf(
+                                                audioLevel,
+                                                (stats.members["audioLevel"] as? Number)?.toDouble() ?: 0.0,
+                                            )
+                                    }
+                                    "candidate-pair" -> {
+                                        if (stats.members["state"]?.toString() == "succeeded" &&
+                                            stats.members["nominated"] == true
+                                        ) {
+                                            pair = " pasangan kandidat terpilih"
+                                        }
+                                    }
+                                }
+                            }
+                            _partnerSpeaking.value = audioLevel > SPEAKING_LEVEL_THRESHOLD
+                            diag(
+                                "suara: terhubung$pair, byte terkirim=$bytesSent diterima=$bytesReceived" +
+                                    ", level partner=" + (audioLevel * 100).toInt() + "%",
+                            )
+                        }
+                    }
+                }
+            }
+    }
+
     private fun scheduleIceRestart(gen: Int) {
         if (iceRestartAttempts >= MAX_ICE_RESTARTS) {
             Log.w(TAG, "ICE still failing after $MAX_ICE_RESTARTS restarts, giving up")
@@ -555,6 +681,26 @@ private class AndroidAuDuoVoiceEngine(
             override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) {
                 post {
                     if (gen != generation) return@post
+                    diag(
+                        "suara: ICE " + state.name.lowercase() +
+                            ", kandidat terkirim=" + iceCandidatesSent +
+                            " diterima=" + iceCandidatesReceived,
+                    )
+                    when (state) {
+                        PeerConnection.IceConnectionState.CHECKING ->
+                            _callState.value = AuDuoVoiceCallState.CONNECTING
+                        PeerConnection.IceConnectionState.CONNECTED,
+                        PeerConnection.IceConnectionState.COMPLETED,
+                        -> {
+                            _callState.value = AuDuoVoiceCallState.CONNECTED
+                            startStatsLoop(gen)
+                        }
+                        PeerConnection.IceConnectionState.FAILED ->
+                            _callState.value = AuDuoVoiceCallState.FAILED
+                        PeerConnection.IceConnectionState.CLOSED ->
+                            _callState.value = AuDuoVoiceCallState.IDLE
+                        else -> Unit
+                    }
                     when (state) {
                         PeerConnection.IceConnectionState.CONNECTED,
                         PeerConnection.IceConnectionState.COMPLETED,
@@ -593,6 +739,7 @@ private class AndroidAuDuoVoiceEngine(
             override fun onIceCandidate(candidate: IceCandidate) {
                 post {
                     if (gen != generation) return@post
+                    iceCandidatesSent++
                     sendSignal(
                         MessageTypes.VOICE_ICE,
                         encodeAuDuoIceCandidate(
@@ -632,6 +779,11 @@ private class AndroidAuDuoVoiceEngine(
                 (receiver.track() as? AudioTrack)?.let { track ->
                     track.setEnabled(true)
                     track.setVolume(1.0)
+                    post {
+                        applyCallAudioMode()
+                        diag("suara: track audio partner diterima, diputar ke " +
+                            if (_speakerEnabled.value) "speaker" else "earpiece")
+                    }
                 }
             }
         }
@@ -669,6 +821,8 @@ private class AndroidAuDuoVoiceEngine(
         const val MAX_PENDING_CANDIDATES = 100
         const val MAX_ICE_RESTARTS = 3
         const val DISCONNECTED_RESTART_DELAY_MS = 5_000L
+        const val STATS_INTERVAL_MS = 2_000L
+        const val SPEAKING_LEVEL_THRESHOLD = 0.02
 
         val webRtcInitialized = AtomicBoolean(false)
 

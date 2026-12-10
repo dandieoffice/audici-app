@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,10 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +40,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.constants.KaraokeTurnPattern
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.karaoke_title
+import com.metrolist.shared.generated.resources.karaoke_collapse
+import com.metrolist.shared.generated.resources.karaoke_expand
 import com.metrolist.shared.generated.resources.karaoke_partner
 import com.metrolist.shared.generated.resources.karaoke_strength_percent
 import com.metrolist.shared.generated.resources.karaoke_turn_alternating
@@ -76,6 +84,8 @@ fun KaraokeBar(
     val strength = Settings.shared.karaokeStrength
     val songAccent = LocalSongAccent.current
     val pattern = Settings.shared.karaokeTurnPattern
+    // Keadaan lipat diingat selama sesi pemutar, biar lirik kelihatan penuh.
+    var collapsed by rememberSaveable { mutableStateOf(false) }
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
         shape = RoundedCornerShape(24.dp),
@@ -91,6 +101,12 @@ fun KaraokeBar(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { collapsed = !collapsed }
+                        .padding(vertical = 2.dp),
             ) {
                 Box(
                     modifier =
@@ -108,7 +124,10 @@ fun KaraokeBar(
                     )
                 }
                 Text(
-                    text = stringResource(Res.string.karaoke_vocal_suppression),
+                    text =
+                        stringResource(
+                            if (collapsed) Res.string.karaoke_title else Res.string.karaoke_vocal_suppression,
+                        ),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = KaraokeCardContent,
@@ -128,6 +147,12 @@ fun KaraokeBar(
                     )
                 }
             }
+            AnimatedVisibility(
+                visible = !collapsed,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Slider(
                 value = strength,
                 onValueChange = { Settings.shared.karaokeStrength = it },
@@ -175,6 +200,8 @@ fun KaraokeBar(
                         )
                     }
                 }
+            }
+            }
             }
         }
     }
