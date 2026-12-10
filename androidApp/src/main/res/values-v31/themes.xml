@@ -2,7 +2,7 @@
 <resources>
     <style name="Theme.Audici.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/startup_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_notification_large</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.Audici</item>
     </style>
 </resources>

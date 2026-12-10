@@ -9,7 +9,7 @@
     <!-- Bottom navigation -->
     <!-- Translators: Label for app name in the multiple app screens. -->
     <string name="app_name" translatable="false">Audici</string>
-    <string name="intro_tagline">AuDuo, in sync.</string>
+    <string name="intro_tagline">Listen together, karaoke together</string>
     <string name="account_menu_license" translatable="false">Audici (fork Metrolist) - GPL-3.0</string>
     <!-- Translators: Apple mobile platform name displayed in application information. -->
     <!-- Translators: Navigation label for home in the multiple app screens. -->
@@ -3398,6 +3398,10 @@
     <string name="listen_together_connected">Connected</string>
     <!-- Translators: Progress or status message for reconnecting in the AuDuo. -->
     <string name="listen_together_reconnecting">Reconnecting…</string>
+    <string name="listen_together_disconnect_session">Disconnect session</string>
+    <string name="listen_together_delete_session">Delete session</string>
+    <string name="listen_together_old_session_room">Old session: room %1$s</string>
+    <string name="listen_together_reconnect_timed_out">Reconnecting took too long, so it was stopped. You can create or join a new room.</string>
     <string name="listen_together_fallback_relay">Main relay unreachable, trying the backup relay</string>
     <string name="listen_together_fallback_relay_new_room">Main relay unreachable, moving to the backup relay with a new room. Share the new room code again</string>
     <!-- Translators: Label for disconnected in the AuDuo. -->
@@ -3566,7 +3570,7 @@
     <!-- Translators: Supporting text beneath the welcome option in the onboarding. -->
     <string name="onboarding_welcome_description">Listen together, sing along, and relive your favourite songs. A few quick setup steps come first.</string>
     <!-- Translators: Official Audici tagline beneath the welcome heading in the onboarding. -->
-    <string name="audici_tagline">Listen together, sing together</string>
+    <string name="audici_tagline">Listen together, karaoke together</string>
     <!-- Translators: Pill in the Audici header when an app update is available. -->
     <string name="audici_update_available">Update available</string>
     <!-- Translators: Heading for the AuDuo feature highlight in the onboarding. -->
@@ -5329,7 +5333,7 @@
     <!-- Translators: Imperative action label for buy me a coffee in the About screen. -->
     <!-- Translators: Message explaining want to play their favorite song in the About screen. -->
     <!-- Translators: Message explaining project stands with Palestine in the About screen. -->
-    <string name="stands_with_palestine">Audici - AuDuo, in sync</string>
+    <string name="stands_with_palestine">Audici - Listen together, karaoke together</string>
     <!-- Translators: Snackbar shown after long-pressing a contributor in the About screen. -->
     <string name="about_play_favorite_song">Do you want to play their favorite song?</string>
     <!-- Translators: Label for about mini player follow artist in the mini player. -->

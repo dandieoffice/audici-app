@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,8 +90,12 @@ fun AudiciIntroOverlay() {
             Image(
                 painter = painterResource(Res.drawable.logo),
                 contentDescription = null,
+                // Padding di dalam kotak: artwork logo menyentuh tepi bawah
+                // kanvasnya, tanpa ruang napas ini logo kelihatan terpotong.
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(168.dp)
+                    .size(196.dp)
+                    .padding(22.dp)
                     .scale(logoScale.value)
                     .alpha(logoAlpha.value),
             )

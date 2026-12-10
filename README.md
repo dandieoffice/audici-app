@@ -6,7 +6,7 @@
 
 **Music player universal dengan AuDuo sebagai fitur andalan.**
 
-*Dengerin bareng, nyanyi bareng.*
+*Dengerin bareng, karaoke bareng.*
 
 Putar musik, bikin room, ajak orang tersayang dengerin lagu yang sama di detik yang sama.
 

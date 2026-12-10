@@ -178,6 +178,9 @@ class ListenTogetherManager(
         // relay utama gagal dihubungi berkali-kali (lihat handleDisconnect).
         const val FALLBACK_SERVER_URL = "wss://mysika.my.id/audici/relay"
         const val MAX_RECONNECT_ATTEMPTS = 15
+        // Sesi lama yang belum masuk room tidak boleh menghubungkan ulang
+        // selamanya dan mengunci halaman AuDuo.
+        const val SESSION_RECONNECT_DEADLINE_MS = 45_000L
         const val FALLBACK_AFTER_RECONNECT_ATTEMPTS = 5
         const val MAX_LOG_ENTRIES = 500
         const val OUTGOING_CAPACITY = 64
@@ -304,6 +307,8 @@ class ListenTogetherManager(
     val roomRequestPending: StateFlow<Boolean> = _roomRequestPending.asStateFlow()
     private val _persistedRoomSession = MutableStateFlow(false)
     val persistedRoomSession: StateFlow<Boolean> = _persistedRoomSession.asStateFlow()
+    private val _persistedRoomCode = MutableStateFlow<String?>(null)
+    val persistedRoomCode: StateFlow<String?> = _persistedRoomCode.asStateFlow()
     private val _joinRequestPending = MutableStateFlow(false)
     val joinRequestPending: StateFlow<Boolean> = _joinRequestPending.asStateFlow()
     private val _joinRequestSubmitted = MutableStateFlow(false)
@@ -360,6 +365,8 @@ class ListenTogetherManager(
     private var connectJob: Job? = null
     private var pingJob: Job? = null
     private var reconnectJob: Job? = null
+    private var reconnectDeadlineJob: Job? = null
+    @Volatile private var sessionReconnectSuppressed = false
     private var remotePlaybackJob: Job? = null
     private val activeQueueImport = MutableStateFlow<QueueImportJob?>(null)
     private var sameTrackChangeJob: Job? = null
@@ -471,7 +478,10 @@ class ListenTogetherManager(
         startDuoPlayRecorder()
         scope.launch {
             delay(500.milliseconds)
-            if (hasPersistedSession) connect()
+            if (hasPersistedSession && !sessionReconnectSuppressed) {
+                startSessionReconnectDeadline()
+                connect()
+            }
         }
     }
 
@@ -497,6 +507,7 @@ class ListenTogetherManager(
     }
 
     fun connect() {
+        if (sessionReconnectSuppressed && !hasPendingRoomRequest && !_isInRoom.value) return
         if (!Settings.shared.listenTogetherEnabled || !playbackParticipationAllowed || closed || connectJob?.isActive == true ||
             socket != null || (!hasPendingRoomRequest && !hasPersistedSession && !_isInRoom.value)
         ) {
@@ -606,7 +617,11 @@ class ListenTogetherManager(
         val requestGeneration =
             synchronized(participationLock) {
                 if (!Settings.shared.listenTogetherEnabled) return false
-                if (!playbackParticipationAllowed || hasActiveOrPendingRoom || username.isBlank() || closed) return false
+                if (!playbackParticipationAllowed || username.isBlank() || closed) return false
+                // Buat ruang tetap bisa walau sesi lama masih menghubungkan
+                // ulang: sesi lama dibuang, sambungan lama dihentikan.
+                if (_isInRoom.value || hasPendingRoomRequest) return false
+                discardOldSessionLocked()
                 if (overrideUsername != null) setUsername(username)
                 pendingAction = PendingAction.Create
                 relayOverrideUrl = null
@@ -628,7 +643,9 @@ class ListenTogetherManager(
         val requestGeneration =
             synchronized(participationLock) {
                 if (!Settings.shared.listenTogetherEnabled) return false
-                if (!playbackParticipationAllowed || hasActiveOrPendingRoom || username.isBlank() || closed) return false
+                if (!playbackParticipationAllowed || username.isBlank() || closed) return false
+                if (_isInRoom.value || hasPendingRoomRequest) return false
+                discardOldSessionLocked()
                 val code = sanitizeRoomCode(roomCode)
                 if (code.isBlank()) return false
                 if (overrideUsername != null) setUsername(username)
@@ -643,6 +660,105 @@ class ListenTogetherManager(
         startRoomRequestTimeout(requestGeneration)
         if (socket != null) scope.launch { sendPendingAction() } else connect()
         return true
+    }
+
+
+    /**
+     * Putuskan sesi lama: berhenti menghubungkan ulang sekarang juga.
+     * Sesi tersimpan tidak dihapus, tapi tidak disambung ulang otomatis
+     * lagi di proses ini. User bebas buat atau gabung ruang baru.
+     */
+    fun disconnectSession() {
+        val session: DefaultClientWebSocketSession?
+        val connection: Job?
+        synchronized(participationLock) {
+            sessionReconnectSuppressed = true
+            reconnectDeadlineJob?.cancel()
+            reconnectDeadlineJob = null
+            reconnectJob?.cancel()
+            reconnectJob = null
+            session = socket
+            connection = connectJob
+            socket = null
+            connectJob = null
+            ++connectionGeneration
+            pingJob?.cancel()
+            pingJob = null
+            reconnectAttempts = 0
+            _connectionState.value = ListenTogetherConnectionState.DISCONNECTED
+        }
+        session?.cancel()
+        connection?.cancel()
+    }
+
+    /** Hapus sesi lama sepenuhnya, termasuk yang tersimpan di perangkat. */
+    fun deleteSession() {
+        disconnectSession()
+        synchronized(participationLock) {
+            sessionReconnectSuppressed = false
+            cleanupRoom(clearSession = true)
+            _connectionState.value = ListenTogetherConnectionState.DISCONNECTED
+        }
+    }
+
+    // Buang sesi lama sebelum permintaan room baru. Dipanggil di dalam
+    // participationLock; transport lama dibatalkan di luar kunci lewat
+    // generation baru supaya frame lama tidak ikut campur.
+    private fun discardOldSessionLocked() {
+        if (!hasPersistedSession && reconnectJob?.isActive != true && socket == null) return
+        sessionReconnectSuppressed = false
+        reconnectDeadlineJob?.cancel()
+        reconnectDeadlineJob = null
+        reconnectJob?.cancel()
+        reconnectJob = null
+        val session = socket
+        val connection = connectJob
+        socket = null
+        connectJob = null
+        ++connectionGeneration
+        pingJob?.cancel()
+        pingJob = null
+        sessionToken = null
+        restoredRoomCode = null
+        _persistedRoomSession.value = false
+        _persistedRoomCode.value = null
+        if (sessionPersistenceEnabled) Settings.shared.listenTogetherDesktopSession = ""
+        reconnectAttempts = 0
+        sessionReconnectRejected = false
+        relayOverrideUrl = null
+        fallbackRelayTried = false
+        session?.cancel()
+        connection?.cancel()
+    }
+
+    // Batas waktu sambung ulang sesi lama yang belum masuk room. Lewat batas,
+    // berhenti dan status jujur ERROR; kartu sesi di UI menawarkan putuskan
+    // atau hapus sesi, dan tombol buat/gabung ruang tetap hidup.
+    private fun startSessionReconnectDeadline() {
+        reconnectDeadlineJob?.cancel()
+        reconnectDeadlineJob =
+            scope.launch {
+                delay(SESSION_RECONNECT_DEADLINE_MS.milliseconds)
+                val session: DefaultClientWebSocketSession?
+                val connection: Job?
+                synchronized(participationLock) {
+                    if (_isInRoom.value || hasPendingRoomRequest || !hasPersistedSession) return@launch
+                    sessionReconnectSuppressed = true
+                    reconnectJob?.cancel()
+                    reconnectJob = null
+                    session = socket
+                    connection = connectJob
+                    socket = null
+                    connectJob = null
+                    ++connectionGeneration
+                    pingJob?.cancel()
+                    pingJob = null
+                    _connectionState.value = ListenTogetherConnectionState.ERROR
+                }
+                session?.cancel()
+                connection?.cancel()
+                log(ListenTogetherLogLevel.WARNING, "Session reconnect timed out")
+            }
     }
 
     fun cancelJoinRequest() {
@@ -1664,6 +1780,7 @@ class ListenTogetherManager(
                 val oldRoomCode = _roomState.value?.roomCode ?: restoredRoomCode
                 sessionToken = null
                 _persistedRoomSession.value = false
+                _persistedRoomCode.value = null
                 if (sessionPersistenceEnabled) Settings.shared.listenTogetherDesktopSession = ""
                 pendingAction =
                     if (wasHost || oldRoomCode.isNullOrBlank()) {
@@ -2005,6 +2122,7 @@ class ListenTogetherManager(
         sessionToken = payload.sessionToken
         _persistedRoomSession.value = !sessionToken.isNullOrBlank()
         restoredRoomCode = payload.roomCode
+        _persistedRoomCode.value = payload.roomCode
         sessionStartedAt = wallClockMs()
         _userId.value = payload.userId
         _role.value = ListenTogetherRoomRole.HOST
@@ -2049,6 +2167,7 @@ class ListenTogetherManager(
         sessionToken = payload.sessionToken
         _persistedRoomSession.value = !sessionToken.isNullOrBlank()
         restoredRoomCode = payload.roomCode
+        _persistedRoomCode.value = payload.roomCode
         sessionStartedAt = wallClockMs()
         _userId.value = payload.userId
         _role.value = ListenTogetherRoomRole.GUEST
@@ -2314,6 +2433,7 @@ class ListenTogetherManager(
             if (closed) return
             if (!payload.isHost || _roomState.value?.roomCode != payload.roomCode) autoApprovingSuggestions.clear()
             restoredRoomCode = payload.roomCode
+        _persistedRoomCode.value = payload.roomCode
             _userId.value = payload.userId
             _role.value = if (payload.isHost) ListenTogetherRoomRole.HOST else ListenTogetherRoomRole.GUEST
             // Clear before publications can see authentication, so markers they add afterwards survive.
@@ -2850,6 +2970,9 @@ class ListenTogetherManager(
     }
 
     private fun markRoomActive() {
+        reconnectDeadlineJob?.cancel()
+        reconnectDeadlineJob = null
+        sessionReconnectSuppressed = false
         _isInRoom.value = true
         scope.launch { playback.setPlaybackSpeedFromRemote(1f) }
     }
@@ -2860,6 +2983,7 @@ class ListenTogetherManager(
             restoredRoomCode = null
             sessionStartedAt = 0L
             _persistedRoomSession.value = false
+            _persistedRoomCode.value = null
         }
         val wasInRoom = _isInRoom.value
         clearRoomRequest()
@@ -3107,10 +3231,12 @@ class ListenTogetherManager(
         sessionToken = fields[0].takeIf { it.isNotBlank() }
         restoredRoomCode = fields[1].takeIf { it.isNotBlank() }
         _persistedRoomSession.value = !sessionToken.isNullOrBlank() && !restoredRoomCode.isNullOrBlank()
+        _persistedRoomCode.value = restoredRoomCode.takeIf { _persistedRoomSession.value }
         if (sessionToken == null || restoredRoomCode == null) {
             sessionToken = null
             restoredRoomCode = null
             _persistedRoomSession.value = false
+            _persistedRoomCode.value = null
             return
         }
         if (_username.value.isBlank()) _username.value = fields[2]

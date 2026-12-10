@@ -1030,6 +1030,7 @@ fun MetrolistApp(
                             onNavigateToIntegrations = { navigator.navigate(Screen.Integrations) },
                             onNavigateToSettings = { navigator.navigate(Screen.Settings) },
                             onNavigateToHistory = { navigator.navigate(Screen.History) },
+                            onNavigateToRecap = { navigator.navigate(Screen.Wrapped) },
                             onLogout = {
                                 coroutineScope.launch {
                                     authManager.clearAllCredentials()
@@ -1553,19 +1554,7 @@ fun MetrolistApp(
                                                             playbackNetworkState.connected,
                                                     onUpdateClick = { navigator.navigate(Screen.Updates) },
                                                 ) {
-                                                    if (!useDesktopUi && displayedTopBarRoute == Screen.Home) {
-                                                        AudiciHeaderAction(
-                                                            icon = AudiciIcons.Search,
-                                                            contentDescription = stringResource(Res.string.search),
-                                                            onClick = { navigator.navigate(Screen.Search) },
-                                                            modifier =
-                                                                Modifier.tvFocusHighlight(
-                                                                    CircleShape,
-                                                                    scale = 1.08f,
-                                                                    bringIntoView = false,
-                                                                ),
-                                                        )
-                                                    }
+                                                    // Pencarian tidak di header: sudah ada tab Cari di navbar.
                                                     if (displayedTopBarRoute == Screen.Library &&
                                                         downloadRequests.any { it.state.isRunnable }
                                                     ) {
@@ -1604,17 +1593,7 @@ fun MetrolistApp(
                                                                 ),
                                                         )
                                                     }
-                                                    AudiciHeaderAction(
-                                                        icon = AudiciIcons.Settings,
-                                                        contentDescription = stringResource(Res.string.settings),
-                                                        onClick = { navigator.navigate(Screen.Settings) },
-                                                        modifier =
-                                                            Modifier.tvFocusHighlight(
-                                                                CircleShape,
-                                                                scale = 1.08f,
-                                                                bringIntoView = false,
-                                                            ),
-                                                    )
+                                                    // Pengaturan tidak di header: lewat lembar akun (avatar).
                                                     if (!hasDesktopCaption) {
                                                         appAccountButton(Modifier)
                                                     }

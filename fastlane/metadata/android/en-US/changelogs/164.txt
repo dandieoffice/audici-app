@@ -1,0 +1,2 @@
+v14.1.4
+Dengerin bareng, karaoke bareng. AuDuo tidak ngegantung lagi, header bersih, navbar gaya baru, Rekap pindah ke menu akun.

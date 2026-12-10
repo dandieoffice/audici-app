@@ -5,7 +5,6 @@ package com.metrolist.shared.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -47,7 +46,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -72,15 +70,15 @@ import com.metrolist.shared.generated.resources.account_login_with_token
 import com.metrolist.shared.generated.resources.account_login_with_token_hint
 import com.metrolist.shared.generated.resources.account_logout_confirm
 import com.metrolist.shared.generated.resources.account_logout_message
-import com.metrolist.shared.generated.resources.account_menu_license
 import com.metrolist.shared.generated.resources.account_menu_title
 import com.metrolist.shared.generated.resources.account_sign_in
+import com.metrolist.shared.generated.resources.audici_stands_with_palestine
 import com.metrolist.shared.generated.resources.audici_tagline
+import com.metrolist.shared.generated.resources.recap
 import com.metrolist.shared.generated.resources.account_user_icon
 import com.metrolist.shared.generated.resources.action_logout
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.integrations
-import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.statistics
@@ -89,7 +87,6 @@ import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
-import com.metrolist.shared.ui.settings.SettingsNavigationRow
 import com.metrolist.shared.ui.utils.rememberCopyAppDiagnostics
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import kotlinx.coroutines.delay
@@ -112,6 +109,7 @@ fun AccountMenu(
     onNavigateToSettings: () -> Unit,
     onLogout: (onSuccess: () -> Unit) -> Unit,
     onNavigateToHistory: (() -> Unit)? = null,
+    onNavigateToRecap: (() -> Unit)? = null,
     isLoggingOut: Boolean = false,
     showStatistics: Boolean = true,
     showIntegrations: Boolean = true,
@@ -189,6 +187,7 @@ fun AccountMenu(
                 onNavigateToIntegrations = onNavigateToIntegrations,
                 onNavigateToSettings = onNavigateToSettings,
                 onNavigateToHistory = onNavigateToHistory,
+                onNavigateToRecap = onNavigateToRecap,
                 onLogout = { onLogout(animateDismiss) },
                 isLoggingOut = isLoggingOut,
                 showStatistics = showStatistics,
@@ -228,6 +227,7 @@ internal fun AccountMenuContent(
     onNavigateToSettings: () -> Unit,
     onLogout: () -> Unit,
     onNavigateToHistory: (() -> Unit)? = null,
+    onNavigateToRecap: (() -> Unit)? = null,
     isLoggingOut: Boolean = false,
     showStatistics: Boolean = true,
     showIntegrations: Boolean = true,
@@ -246,139 +246,101 @@ internal fun AccountMenuContent(
         modifier = Modifier.verticalScrollWithDrag(rememberScrollState()).then(modifier),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AccountMenuGroup(Modifier.expressiveEntrance(0)) {
-            AccountMenuHero(
-                isSignedIn = isSignedIn,
-                accountName = accountName,
-                accountSubtitle = accountSubtitle,
-                accountImageUrl = accountImageUrl,
-                onClick = {
-                    onDismiss(if (isSignedIn) onNavigateToSettings else onSignIn)
-                },
-                onAvatarClick = {
-                    onDismiss(if (isSignedIn) onSwitchChannel else onSignIn)
-                },
-                onLogout = { showLogoutDialog = true },
-                isLoggingOut = isLoggingOut,
-                initialFocusRequester = initialFocusRequester,
+        // Kepala ringkas: avatar, nama, status masuk. Tanpa kartu gradasi besar.
+        AccountMenuHero(
+            isSignedIn = isSignedIn,
+            accountName = accountName,
+            accountSubtitle = accountSubtitle,
+            accountImageUrl = accountImageUrl,
+            onClick = {
+                onDismiss(if (isSignedIn) onNavigateToSettings else onSignIn)
+            },
+            onAvatarClick = {
+                onDismiss(if (isSignedIn) onSwitchChannel else onSignIn)
+            },
+            onLogout = { showLogoutDialog = true },
+            isLoggingOut = isLoggingOut,
+            initialFocusRequester = initialFocusRequester,
+            focusModifier = focusModifier,
+            modifier = Modifier.expressiveEntrance(0),
+        )
+
+        // Satu kartu daftar ramping. Rekap paling atas: keluar dari navbar,
+        // tempatnya di sini.
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .expressiveEntrance(1)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colorScheme.surfaceContainer)
+                    .padding(vertical = 4.dp),
+        ) {
+            if (onNavigateToRecap != null) {
+                AccountMenuRow(
+                    title = stringResource(Res.string.recap),
+                    icon = AudiciIcons.Recap,
+                    focusModifier = focusModifier,
+                    onClick = { onDismiss(onNavigateToRecap) },
+                )
+            }
+            if (showHistory) {
+                AccountMenuRow(
+                    title = stringResource(Res.string.menu_history),
+                    icon = AudiciIcons.History,
+                    focusModifier = focusModifier,
+                    onClick = { onDismiss(onNavigateToHistory) },
+                )
+            }
+            if (statisticsVisible) {
+                AccountMenuRow(
+                    title = stringResource(Res.string.statistics),
+                    icon = AudiciIcons.Chart,
+                    focusModifier = focusModifier,
+                    onClick = { onDismiss(onNavigateToStatistics) },
+                )
+            }
+            if (showIntegrations) {
+                AccountMenuRow(
+                    title = stringResource(Res.string.integrations),
+                    icon = AudiciIcons.Plug,
+                    focusModifier = focusModifier,
+                    onClick = { onDismiss(onNavigateToIntegrations) },
+                )
+            }
+            AccountMenuRow(
+                title = stringResource(Res.string.settings),
+                icon = AudiciIcons.Settings,
                 focusModifier = focusModifier,
+                onClick = { onDismiss(onNavigateToSettings) },
             )
-            val tokenInteraction = remember { MutableInteractionSource() }
-            val tokenPressed by tokenInteraction.collectIsPressedAsState()
-            val tokenShape = RoundedCornerShape(20.dp)
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .then(focusModifier(tokenShape))
-                        .clip(tokenShape)
-                        .background(colorScheme.surfaceContainer)
-                        .border(1.dp, colorScheme.primary.copy(alpha = 0.18f), tokenShape)
-                        .clickable(interactionSource = tokenInteraction, indication = ripple(), role = Role.Button) {
-                            onDismiss(onTokenLogin)
-                        }.padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        AudiciIcons.Key,
-                        contentDescription = null,
-                        tint = colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Text(
+        }
+
+        // Masuk dengan token: kartu terpisah, tetap ramping.
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .expressiveEntrance(2)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colorScheme.surfaceContainer)
+                    .padding(vertical = 4.dp),
+        ) {
+            AccountMenuRow(
+                title =
                     stringResource(
                         if (isSignedIn) Res.string.account_login_with_token_hint else Res.string.account_login_with_token,
                     ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    AudiciIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-
-        if (showHistory || statisticsVisible) {
-            AccountMenuGroup(Modifier.expressiveEntrance(2)) {
-                if (showHistory) {
-                    SettingsNavigationRow(
-                        title = stringResource(Res.string.menu_history),
-                        icon = AudiciIcons.History,
-                        iconSize = 24.dp,
-                        trailingContent = { AccountMenuChevron() },
-                        first = true,
-                        last = true,
-                        onClick = {
-                            onDismiss(onNavigateToHistory)
-                        },
-                        focusModifier = focusModifier,
-                    )
-                }
-                if (statisticsVisible) {
-                    SettingsNavigationRow(
-                        title = stringResource(Res.string.statistics),
-                        icon = AudiciIcons.Chart,
-                        iconSize = 24.dp,
-                        trailingContent = { AccountMenuChevron() },
-                        first = true,
-                        last = true,
-                        onClick = {
-                            onDismiss(onNavigateToStatistics)
-                        },
-                        focusModifier = focusModifier,
-                    )
-                }
-            }
-        }
-
-        AccountMenuGroup(Modifier.expressiveEntrance(3)) {
-            if (showIntegrations) {
-                SettingsNavigationRow(
-                    title = stringResource(Res.string.integrations),
-                    icon = AudiciIcons.Plug,
-                    iconSize = 24.dp,
-                    trailingContent = { AccountMenuChevron() },
-                    first = true,
-                    last = true,
-                    onClick = {
-                        onDismiss(onNavigateToIntegrations)
-                    },
-                    focusModifier = focusModifier,
-                )
-            }
-            SettingsNavigationRow(
-                title = stringResource(Res.string.settings),
-                icon = AudiciIcons.Settings,
-                iconSize = 24.dp,
-                trailingContent = { AccountMenuChevron() },
-                first = true,
-                last = true,
-                onClick = {
-                    onDismiss(onNavigateToSettings)
-                },
+                icon = AudiciIcons.Key,
                 focusModifier = focusModifier,
+                onClick = { onDismiss(onTokenLogin) },
             )
         }
 
         afterMenuContent?.invoke(this, onDismiss)
 
         Column(
-            modifier = Modifier.fillMaxWidth().expressiveEntrance(4).padding(top = 4.dp, bottom = 6.dp),
+            modifier = Modifier.fillMaxWidth().expressiveEntrance(3).padding(top = 2.dp, bottom = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -386,24 +348,22 @@ internal fun AccountMenuContent(
                 stringResource(Res.string.account_menu_title, BuildConfig.APP_VERSION),
                 modifier =
                     Modifier
-                        .heightIn(min = 48.dp)
                         .clip(CircleShape)
-                        .background(colorScheme.primaryContainer)
                         .clickable(role = Role.Button, onClick = copyDiagnostics)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = colorScheme.onPrimaryContainer,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.primary,
                 textAlign = TextAlign.Center,
             )
             Text(
                 stringResource(Res.string.audici_tagline),
                 style = MaterialTheme.typography.bodySmall,
-                color = colorScheme.primary,
+                color = colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Text(
-                stringResource(Res.string.account_menu_license),
+                stringResource(Res.string.audici_stands_with_palestine),
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -479,6 +439,55 @@ private fun AccountMenuChevron() {
     )
 }
 
+/** Baris menu akun ramping: ubin ikon kecil, judul, chevron. */
+@Composable
+private fun AccountMenuRow(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    focusModifier: @Composable (Shape) -> Modifier,
+    onClick: () -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .padding(horizontal = 6.dp)
+                .then(focusModifier(shape))
+                .clip(shape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp),
+    ) {
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        AccountMenuChevron()
+    }
+}
+
 @Composable
 private fun AccountMenuGroup(
     modifier: Modifier = Modifier,
@@ -502,7 +511,7 @@ private fun AccountMenuHero(
     focusModifier: @Composable (Shape) -> Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val heroShape = RoundedCornerShape(28.dp)
+    val heroShape = RoundedCornerShape(18.dp)
     val avatarShape = CircleShape
     val reveal = remember { Animatable(0f) }
     val spatial = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
@@ -530,22 +539,14 @@ private fun AccountMenuHero(
                 .fillMaxWidth()
                 .then(focusModifier(heroShape))
                 .clip(heroShape)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            colorScheme.primary.copy(alpha = 0.28f),
-                            colorScheme.surfaceContainer,
-                        ),
-                    ),
-                ).border(1.dp, colorScheme.primary.copy(alpha = 0.30f), heroShape)
                 .clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
-                .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = if (isSignedIn) 4.dp else 16.dp),
+                .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = if (isSignedIn) 0.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier =
                 Modifier
-                    .size(64.dp)
+                    .size(52.dp)
                     .then(initialFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                     .then(focusModifier(avatarShape))
                     .clip(avatarShape)
@@ -564,7 +565,7 @@ private fun AccountMenuHero(
             if (isSignedIn && !accountImageUrl.isNullOrBlank()) {
                 AsyncImage(
                     url = accountImageUrl,
-                    modifier = Modifier.size(56.dp).clip(avatarShape),
+                    modifier = Modifier.size(46.dp).clip(avatarShape),
                     shape = avatarShape,
                 )
             } else {
@@ -572,16 +573,16 @@ private fun AccountMenuHero(
                     AudiciIcons.Profile,
                     contentDescription = null,
                     tint = colorScheme.onPrimary,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(28.dp),
                 )
             }
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

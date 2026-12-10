@@ -11,5 +11,4 @@ import com.metrolist.shared.viewmodels.SearchViewModel as SharedSearchViewModel
 
 class SearchViewModel : ViewModel() {
     val shared = SharedSearchViewModel(viewModelScope)
-    var hasRequestedInitialFocus = false
 }

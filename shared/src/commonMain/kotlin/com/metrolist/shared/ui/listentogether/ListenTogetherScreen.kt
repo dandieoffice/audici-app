@@ -212,6 +212,10 @@ import com.metrolist.shared.generated.resources.listen_together_pending_users
 import com.metrolist.shared.generated.resources.listen_together_queue_too_large
 import com.metrolist.shared.generated.resources.listen_together_reconnect_hint
 import com.metrolist.shared.generated.resources.listen_together_reconnect
+import com.metrolist.shared.generated.resources.listen_together_disconnect_session
+import com.metrolist.shared.generated.resources.listen_together_delete_session
+import com.metrolist.shared.generated.resources.listen_together_old_session_room
+import com.metrolist.shared.generated.resources.listen_together_reconnect_timed_out
 import com.metrolist.shared.generated.resources.listen_together_reconnecting
 import com.metrolist.shared.generated.resources.listen_together_voice_mic_unavailable
 import com.metrolist.shared.generated.resources.listen_together_voice_mic_not_found
@@ -357,6 +361,8 @@ fun ListenTogetherScreen(
     val serverUrl by manager.serverUrl.collectAsState()
     val connectionState by manager.connectionState.collectAsState()
     val joinRequestPending by manager.joinRequestPending.collectAsState()
+    val persistedRoomSession by manager.persistedRoomSession.collectAsState()
+    val persistedRoomCode by manager.persistedRoomCode.collectAsState()
     val joinRequestSubmitted by manager.joinRequestSubmitted.collectAsState()
     val pendingJoinRequests by manager.pendingJoinRequests.collectAsState()
     val pendingSuggestions by manager.pendingSuggestions.collectAsState()
@@ -393,6 +399,9 @@ fun ListenTogetherScreen(
             joinRequestPending = joinRequestPending,
             joinRequestSubmitted = joinRequestSubmitted,
             onCancelJoin = manager::cancelJoinRequest,
+            oldSessionRoomCode = persistedRoomCode.takeIf { persistedRoomSession },
+            onDisconnectSession = manager::disconnectSession,
+            onDeleteSession = manager::deleteSession,
             usernameError = usernameError,
             roomCodeError = roomCodeError,
             onUsernameChange = {
@@ -969,6 +978,9 @@ private fun ListenTogetherCreateJoinScreen(
     joinRequestPending: Boolean,
     joinRequestSubmitted: Boolean,
     onCancelJoin: () -> Unit,
+    oldSessionRoomCode: String?,
+    onDisconnectSession: () -> Unit,
+    onDeleteSession: () -> Unit,
     usernameError: String?,
     roomCodeError: String?,
     onUsernameChange: (String) -> Unit,
@@ -980,10 +992,9 @@ private fun ListenTogetherCreateJoinScreen(
     bottomInset: Dp,
     onDebugUpload: (() -> Unit)?,
 ) {
-    val isConnecting =
-        connectionState == ListenTogetherConnectionState.CONNECTING ||
-            connectionState == ListenTogetherConnectionState.RECONNECTING
-    val enabled = !isConnecting && !joinRequestPending
+    // Buat/gabung ruang tidak dikunci status menghubungkan ulang sesi lama:
+    // manajer membuang sesi lama begitu permintaan room baru masuk.
+    val enabled = !joinRequestPending
     var joinMode by remember(initialJoinMode) { mutableStateOf(initialJoinMode) }
     var showUsernameDialog by remember { mutableStateOf(false) }
 
@@ -1035,6 +1046,16 @@ private fun ListenTogetherCreateJoinScreen(
                         onSelectHost = { joinMode = false },
                         onSelectJoin = { joinMode = true },
                     )
+                }
+                if (oldSessionRoomCode != null) {
+                    item {
+                        OldSessionCard(
+                            roomCode = oldSessionRoomCode,
+                            connectionState = connectionState,
+                            onDisconnectSession = onDisconnectSession,
+                            onDeleteSession = onDeleteSession,
+                        )
+                    }
                 }
             }
             val formItems: LazyListScope.() -> Unit = {
@@ -1137,6 +1158,92 @@ private fun ListenTogetherCreateJoinScreen(
                     headerItems()
                     formItems()
                 }
+            }
+        }
+    }
+}
+
+
+/**
+ * Kartu sesi lama: status menghubungkan ulang tidak boleh ngegantung.
+ * User bisa putuskan sesi (berhenti menyambung ulang) atau hapus sesi
+ * (buang yang tersimpan), dan tombol buat/gabung ruang tetap hidup.
+ */
+@Composable
+private fun OldSessionCard(
+    roomCode: String,
+    connectionState: ListenTogetherConnectionState,
+    onDisconnectSession: () -> Unit,
+    onDeleteSession: () -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(GroupShape)
+                .background(colorScheme.surfaceContainer)
+                .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFE0B040)),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text =
+                        when (connectionState) {
+                            ListenTogetherConnectionState.RECONNECTING,
+                            ListenTogetherConnectionState.CONNECTING,
+                            -> stringResource(Res.string.listen_together_reconnecting)
+
+                            ListenTogetherConnectionState.ERROR ->
+                                stringResource(Res.string.listen_together_reconnect_timed_out)
+
+                            else -> stringResource(Res.string.listen_together_old_session_room, roomCode)
+                        },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (connectionState == ListenTogetherConnectionState.RECONNECTING ||
+                    connectionState == ListenTogetherConnectionState.CONNECTING
+                ) {
+                    Text(
+                        text = stringResource(Res.string.listen_together_old_session_room, roomCode),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(
+                onClick = onDisconnectSession,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                shape = ButtonRadius,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colorScheme.primaryContainer,
+                        contentColor = colorScheme.onPrimaryContainer,
+                    ),
+            ) {
+                Text(stringResource(Res.string.listen_together_disconnect_session))
+            }
+            OutlinedButton(
+                onClick = onDeleteSession,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                shape = ButtonRadius,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colorScheme.error),
+                border = BorderStroke(1.5.dp, colorScheme.error.copy(alpha = 0.7f)),
+            ) {
+                Text(stringResource(Res.string.listen_together_delete_session))
             }
         }
     }

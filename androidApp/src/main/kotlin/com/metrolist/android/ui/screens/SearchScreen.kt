@@ -278,7 +278,6 @@ fun SearchScreen(
     DisposableEffect(searchViewModel, context) {
         onDispose {
             if (context.findActivity()?.isChangingConfigurations != true) {
-                searchViewModel.hasRequestedInitialFocus = false
             }
             dismissKeyboardAndFocus()
             onSearchResultsVisible(false)
@@ -306,7 +305,6 @@ fun SearchScreen(
     val returnToMainSearch = {
         dismissKeyboardAndFocus()
         isResultsPage = false
-        searchViewModel.hasRequestedInitialFocus = false
         selectedFilterState?.let { searchViewModel.shared.clearFilter() }
         searchViewModel.shared.resetSearch()
     }
@@ -409,14 +407,11 @@ fun SearchScreen(
         if (initialQuery != null) onInitialQueryConsumed()
     }
 
-    LaunchedEffect(isQuerySubmitted, initialQuery, isTv, isPlayerExpanded) {
+    // Halaman Pencarian dibuka tanpa keyboard: rekomendasi/album/genre
+    // kelihatan dulu. Keyboard hanya muncul saat user mengetuk kolom cari.
+    LaunchedEffect(isTv, isPlayerExpanded) {
         if (isTv || isPlayerExpanded) {
             keyboardController?.hide()
-        } else if (!isQuerySubmitted && initialQuery.isNullOrBlank()) {
-            if (!searchViewModel.hasRequestedInitialFocus && query.isEmpty()) {
-                searchViewModel.hasRequestedInitialFocus = true
-                focusRequester.requestFocus()
-            }
         }
     }
 

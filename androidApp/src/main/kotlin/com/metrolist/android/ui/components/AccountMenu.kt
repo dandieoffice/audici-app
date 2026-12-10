@@ -23,6 +23,7 @@ fun AccountMenu(
     onNavigateToIntegrations: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToHistory: () -> Unit,
+    onNavigateToRecap: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -50,6 +51,7 @@ fun AccountMenu(
         onNavigateToIntegrations = onNavigateToIntegrations,
         onNavigateToSettings = onNavigateToSettings,
         onNavigateToHistory = onNavigateToHistory,
+        onNavigateToRecap = onNavigateToRecap,
         onLogout = { onSuccess ->
             logoutAfterClose = true
             onSuccess()

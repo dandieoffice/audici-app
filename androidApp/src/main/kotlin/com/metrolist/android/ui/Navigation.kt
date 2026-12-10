@@ -256,11 +256,12 @@ fun MetrolistNavigationScaffold(
 }
 
 /**
- * Urutan tab Audici: Beranda, Cari, Koleksi, AuDuo, Rekap.
+ * Urutan tab Audici: Beranda, Cari, Koleksi, AuDuo.
+ * Rekap bukan tab navbar, tempatnya di lembar akun.
  * Dipakai dock navigasi dan arah transisi antar tab.
  */
 val audiciTabOrder: List<Screen> =
-    listOf(Screen.Home, Screen.Search, Screen.Library, Screen.ListenTogether, Screen.Wrapped)
+    listOf(Screen.Home, Screen.Search, Screen.Library, Screen.ListenTogether)
 
 private fun audiciNavigationItems(): List<Screen> =
     buildList {
@@ -268,7 +269,6 @@ private fun audiciNavigationItems(): List<Screen> =
         if (Settings.shared.showBottomNavSearch) add(Screen.Search)
         if (Settings.shared.showBottomNavLibrary) add(Screen.Library)
         if (Settings.shared.listenTogetherEnabled) add(Screen.ListenTogether)
-        add(Screen.Wrapped)
         if (isEmpty()) add(Screen.EasterEgg)
     }
 

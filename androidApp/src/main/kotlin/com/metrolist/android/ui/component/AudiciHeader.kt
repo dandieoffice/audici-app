@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -54,10 +55,11 @@ private val HeaderLogoSize = 44.dp
 
 /**
  * Header khas Audici untuk tab utama: logo ADS berbingkai hijau di kiri,
- * nama layar besar dengan tagline resmi di bawahnya, lalu aksi lingkaran
- * di kanan. Latarnya gradasi hitam yang memudar ke konten, bukan bilah
- * Material polos. Tingginya tetap [TabTopBarHeight] di bawah status bar
- * supaya padding konten tab tidak berubah.
+ * nama layar dengan tagline resmi utuh di bawahnya, kanan hanya avatar
+ * (pencarian dan pengaturan tidak di header). Latar padat dengan batas
+ * bawah jelas supaya isi halaman yang digulir tidak nembus di belakang
+ * header. Tingginya tetap [TabTopBarHeight] di bawah status bar supaya
+ * padding konten tab tidak berubah.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,22 +72,19 @@ fun AudiciHeader(
     actions: @Composable RowScope.() -> Unit,
 ) {
     val surface = MaterialTheme.colorScheme.surface
-    Row(
+    Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors =
-                            listOf(
-                                surface.copy(alpha = 0.97f),
-                                surface.copy(alpha = 0.88f),
-                                surface.copy(alpha = 0f),
-                            ),
-                    ),
-                ).windowInsetsPadding(TopAppBarDefaults.windowInsets.exclude(WindowInsets.captionBar))
+                .background(surface)
+                .windowInsetsPadding(TopAppBarDefaults.windowInsets.exclude(WindowInsets.captionBar)),
+    ) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
                 .height(TabTopBarHeight)
-                .padding(start = 16.dp, end = 8.dp),
+                .padding(start = 16.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
@@ -95,6 +94,8 @@ fun AudiciHeader(
                 Modifier
                     .size(HeaderLogoSize)
                     .clip(RoundedCornerShape(14.dp))
+                    .background(Color.Black)
+                    .padding(4.dp)
                     .border(
                         width = 1.5.dp,
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
@@ -106,22 +107,14 @@ fun AudiciHeader(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.Center,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Box(
-                    Modifier
-                        .padding(start = 6.dp)
-                        .size(7.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                )
-            }
+            Text(
+                text = title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             when {
                 showUpdatePill -> {
                     Text(
@@ -154,6 +147,11 @@ fun AudiciHeader(
             }
         }
         actions()
+    }
+    HorizontalDivider(
+        thickness = 1.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+    )
     }
 }
 
