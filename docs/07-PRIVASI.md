@@ -10,7 +10,7 @@ Audici bisa dipakai penuh tanpa akun. Login Google bersifat opsional, hanya untu
 
 Riwayat dengar, playlist lokal, unduhan, pengaturan, dan statistik recap disimpan lokal di perangkat. Tidak ada server Audici yang mengumpulkan data dengar kamu.
 
-## Dengerin bareng (Listen Together)
+## AuDuo
 
 Saat kamu membuat atau bergabung ke room, relay sinkron Audici hanya mengoper kode room, ID lagu, dan posisi putar antaranggota room. Audio tidak pernah melewati relay. Room bersifat sementara di memori server dan terhapus otomatis sesudah kosong. Relay tidak menyimpan isi pesan dan tidak mengumpulkan data pribadi.
 

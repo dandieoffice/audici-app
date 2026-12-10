@@ -3,7 +3,7 @@
 - Material 3 Expressive design
 - Discord Rich Presence, Scrobbling thru Last.fm and Listenbrainz
 - No ads
-- Listen Together with other people online in real-time
+- AuDuo with other people online in real-time
 - Casting to Google Cast, F-Cast, SONOS speakers, and over DLNA
 - Importing backups/playlists from 30+ other clients and 6 different services
 - Music recognition thru Shazam

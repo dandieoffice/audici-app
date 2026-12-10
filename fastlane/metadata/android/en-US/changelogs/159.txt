@@ -7,6 +7,6 @@ Rombak tampilan Audici tahap 1+2.
 - Lagu mulai lebih cepat (buffer awal diturunkan)
 - Layar Tentang diperbaiki: logo ADS tampil asli, avatar kreator, tagline Audici
 - Kartu Recap hanya tampil bila ada data dengar tahun ini
-- Menu dengerin bareng bernama AuDuo, animasi pembuka logo ADS
+- Menu AuDuo resmi, animasi pembuka logo ADS
 
 Timpa install langsung bisa, data dan pengaturan aman.

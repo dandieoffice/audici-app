@@ -86,8 +86,8 @@ class MessageCodec(
         payload: Any?,
         requestId: Long,
     ): ByteArray {
-        require(msgType in knownMessageTypes) { "Unsupported Listen Together message type: $msgType" }
-        require(payloadMatchesMessageType(msgType, payload)) { "Invalid payload for Listen Together message type: $msgType" }
+        require(msgType in knownMessageTypes) { "Unsupported AuDuo message type: $msgType" }
+        require(payloadMatchesMessageType(msgType, payload)) { "Invalid payload for AuDuo message type: $msgType" }
         var payloadBytes = byteArrayOf()
         var compressed = false
 
@@ -102,7 +102,7 @@ class MessageCodec(
             payloadBytes =
                 toChatPayloadBytes(payload) ?: toVoicePayloadBytes(payload)
                     ?: toProtoMessage(payload).toByteArray()
-            require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "Listen Together payload exceeds the size limit" }
+            require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "AuDuo payload exceeds the size limit" }
 
             if (compressionEnabled && payloadBytes.size > COMPRESSION_THRESHOLD) {
                 val compressedBytes = compressData(payloadBytes)
@@ -125,21 +125,21 @@ class MessageCodec(
                 .build()
 
         return envelope.toByteArray().also {
-            require(it.size <= MAX_ENVELOPE_BYTES) { "Listen Together envelope exceeds the size limit" }
+            require(it.size <= MAX_ENVELOPE_BYTES) { "AuDuo envelope exceeds the size limit" }
         }
     }
 
     private fun decodeProtobuf(data: ByteArray): ListenTogetherEnvelope {
-        require(data.size <= MAX_ENVELOPE_BYTES) { "Listen Together envelope exceeds the size limit" }
+        require(data.size <= MAX_ENVELOPE_BYTES) { "AuDuo envelope exceeds the size limit" }
         val envelope = Listentogether.Envelope.parseFrom(data)
-        require(envelope.type in knownMessageTypes) { "Unsupported Listen Together message type: ${envelope.type}" }
+        require(envelope.type in knownMessageTypes) { "Unsupported AuDuo message type: ${envelope.type}" }
 
         var payloadBytes = envelope.payload.toByteArray()
 
         if (envelope.compressed) {
             payloadBytes = decompressData(payloadBytes)
         }
-        require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "Listen Together payload exceeds the size limit" }
+        require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "AuDuo payload exceeds the size limit" }
 
         return ListenTogetherEnvelope(envelope.type, payloadBytes, envelope.requestId)
     }
@@ -161,14 +161,14 @@ class MessageCodec(
                     val count = gzip.read(buffer)
                     if (count < 0) break
                     require(output.size() + count <= MAX_PAYLOAD_BYTES) {
-                        "Compressed Listen Together payload exceeds the size limit"
+                        "Compressed AuDuo payload exceeds the size limit"
                     }
                     output.write(buffer, 0, count)
                 }
                 output.toByteArray()
             }
         } catch (e: Exception) {
-            throw IllegalArgumentException("Invalid compressed Listen Together payload", e)
+            throw IllegalArgumentException("Invalid compressed AuDuo payload", e)
         }
     }
 
@@ -508,8 +508,8 @@ class MessageCodec(
         msgType: String,
         payloadBytes: ByteArray,
     ): Any? {
-        require(msgType in knownMessageTypes) { "Unsupported Listen Together message type: $msgType" }
-        require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "Listen Together payload exceeds the size limit" }
+        require(msgType in knownMessageTypes) { "Unsupported AuDuo message type: $msgType" }
+        require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "AuDuo payload exceeds the size limit" }
         if (payloadBytes.isEmpty() && msgType in payloadlessMessageTypes) return null
 
         return decodeProtobufPayload(msgType, payloadBytes).also(::validatePlaybackPayload)
@@ -766,7 +766,7 @@ class MessageCodec(
             }
 
             else -> {
-                throw IllegalArgumentException("Unsupported Listen Together message type: $msgType")
+                throw IllegalArgumentException("Unsupported AuDuo message type: $msgType")
             }
         }
 

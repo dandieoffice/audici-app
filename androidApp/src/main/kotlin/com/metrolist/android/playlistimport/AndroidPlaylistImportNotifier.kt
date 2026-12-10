@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
+import com.metrolist.android.utils.applyAudiciBranding
 import com.metrolist.shared.playlistimport.ImportProgressState
 import com.metrolist.shared.playlistimport.PlaylistImportManager
 
@@ -89,6 +90,7 @@ object AndroidPlaylistImportNotifier {
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(context)
                 .setContentTitle(context.getString(R.string.import_notification_in_progress, playlistTitle))
                 .setContentText(statusText)
                 .setContentIntent(pendingIntent)
@@ -121,6 +123,7 @@ object AndroidPlaylistImportNotifier {
             NotificationCompat
                 .Builder(context, RESULT_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(context)
                 .setContentTitle(context.getString(R.string.import_status_completed))
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -145,6 +148,7 @@ object AndroidPlaylistImportNotifier {
             NotificationCompat
                 .Builder(context, RESULT_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(context)
                 .setContentTitle(context.getString(R.string.import_status_failed))
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -166,6 +170,7 @@ object AndroidPlaylistImportNotifier {
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(context)
                 .setContentTitle(cancelled.destinationName)
                 .setContentText(message)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(message))

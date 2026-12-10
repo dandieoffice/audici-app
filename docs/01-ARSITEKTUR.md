@@ -8,15 +8,15 @@
 | Donor fitur audio | ArchiveTune 14.1.0 | Sama-sama Kotlin/Compose, keturunan InnerTune, GPL-3.0 |
 | Mesin katalog | InnerTubeX (dependensi eksternal Metrolist) | Klien Innertube YouTube Music |
 | Solver stream | NewPipe Extractor di dalam aplikasi | Memecahkan signatureCipher + parameter n dari base.js resmi |
-| Relay sinkron | Server Go bikinan sendiri | Protokol protobuf Listen Together dari repo Metrolist (`listenTogetherProto` + submodule `metroproto`) |
+| Relay sinkron | Server Go bikinan sendiri | Protokol protobuf AuDuo dari repo Metrolist (`listenTogetherProto` + submodule `metroproto`) |
 
 ## Modul (warisan Metrolist, tidak diubah strukturnya)
 
 - `androidApp` - UI Android, lifecycle, integrasi playback.
 - `desktopApp` - UI desktop (fase belakangan).
 - `iosApp` - host Swift/Xcode (fase belakangan).
-- `shared` - logika + UI bersama (commonMain), termasuk Listen Together di `shared/src/commonMain/kotlin/com/metrolist/shared/listentogether`.
-- `listenTogetherProto` - generasi protobuf JVM untuk protokol Listen Together.
+- `shared` - logika + UI bersama (commonMain), termasuk AuDuo di `shared/src/commonMain/kotlin/com/metrolist/shared/listentogether`.
+- `listenTogetherProto` - generasi protobuf JVM untuk protokol AuDuo.
 - `opusDecoder` - decoder Opus JNI bawaan.
 
 ## Aliran putar lagu (tanpa server)
@@ -28,9 +28,9 @@
 
 Login Google (cookie WebView + SAPISIDHASH) hanya untuk fitur akun: library, playlist pribadi, lagu disukai, subscription. Cari dan putar jalan anonim.
 
-## Aliran sinkron Listen Together
+## Aliran sinkron AuDuo
 
-1. Satu pengguna membuat room dari menu Listen Together; server memberi kode room.
+1. Satu pengguna membuat room dari menu AuDuo; server memberi kode room.
 2. Pengguna lain join dengan kode itu. Ada peran host dan tamu, persis pola Metrolist.
 3. Semua aksi (putar, jeda, seek, ganti lagu, antrean) dikirim sebagai pesan protobuf lewat WebSocket ke relay.
 4. Relay meneruskan pesan ke anggota room yang sama. State lagu tidak disimpan permanen; room hidup di memori.

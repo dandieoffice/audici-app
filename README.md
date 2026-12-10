@@ -1,40 +1,73 @@
+<div align="center">
+
+<img src="assets/ic_launcher-playstore.png" alt="Logo Audici" width="160" />
+
 # Audici
 
-Music player universal untuk Android (nanti juga iOS dan desktop), berbasis fork Metrolist dengan fitur khas Audici. Dengerin bareng (Listen Together) adalah fitur andalan, bukan satu-satunya isi: Audici tetap music player lengkap buat siapa aja, bisa dipakai full tanpa pernah masuk room.
+**Music player universal dengan AuDuo sebagai fitur andalan.**
 
-**ADS** - Audio, Dandi, Suci. Nama publiknya Audici; logo monogram ADS nomor 2 (A-D-S bertumpuk, D berisi tombol play, S berbentuk waveform, hijau di atas hitam).
+Putar musik, bikin room, ajak orang tersayang dengerin lagu yang sama di detik yang sama.
 
-## Status
+[![Rilis terbaru](https://img.shields.io/github/v/release/dandieoffice/audici-app?label=rilis&color=22c55e)](https://github.com/dandieoffice/audici-app/releases/latest)
+[![Lisensi](https://img.shields.io/badge/lisensi-GPL--3.0-22c55e)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Windows-22c55e)](#unduh)
 
-- Tahap: persiapan rilis private pertama.
-- Basis kode: fork [Metrolist](https://github.com/MetrolistGroup/Metrolist) v14.1.0 (Kotlin Multiplatform, GPL-3.0).
-- Rebrand tahap 1 selesai: nama Audici, applicationId `com.audici.app`, ikon launcher ADS.
+</div>
 
-## Fitur
+## Tentang Audici
 
-Rincian lengkap di [docs/03-FITUR.md](docs/03-FITUR.md). Ringkasnya:
+Audici adalah music player lengkap untuk Android dan Windows. Tanpa akun Google pun semua fitur inti jalan: cari lagu, putar di latar, unduh untuk offline, lirik tersinkron, playlist, dan library. Login hanya diperlukan untuk library YouTube Music pribadi.
 
-- **Bawaan basis (Metrolist):** putar YouTube Music tanpa iklan dan tanpa akun wajib, latar + Android Auto, unduh offline, file lokal, lirik tersinkron + terjemahan, playlist/library, impor playlist, scrobble Last.fm/ListenBrainz, Discord Rich Presence, casting, tema warna dinamis + gonta-ganti aksen/gaya player, Listen Together (bikin room / join kode).
-- **Combo dari ArchiveTune:** normalisasi volume EBU R128, mode hi-res/lossless, EQ + spatial lebih dalam, tempo/pitch.
-- **Khas Audici:** karaoke (tekan vokal + lirik giliran warna), chat teks di room, suara berdua di room, recap pribadi + recap Duo, relay sinkron milik sendiri, UI + animasi khas Audici.
+Nama Audici lahir dari monogram **ADS**: Audio, Dandi, Suci. Logo ADS hijau di atas hitam adalah identitas resmi Audici di semua platform.
 
-## Cara kerja singkat
+## Fitur unggulan
 
-- Lagu diputar **langsung dari HP** lewat jalur Innertube YouTube Music (solver NewPipe di dalam aplikasi). Tidak ada server unduh, tidak butuh VPS.
-- Sinkron dengerin bareng dibantu **relay mungil berbahasa Go** milik sendiri di Koyeb (satu repo dengan backend mysika). Relay hanya mengoper kode room, ID lagu, dan posisi detik - audio tidak pernah lewat relay. Lihat [docs/02-RELAY.md](docs/02-RELAY.md).
-- Tanpa akun Google pun semua fitur inti jalan. Login hanya untuk library YouTube Music pribadi.
+- **AuDuo, sesi dengar bersama.** Bikin room, bagikan kode atau tautan `audici://auduo/<KODE>`, lalu putar, jeda, dan ganti lagu tersinkron untuk semua anggota room. Sinkronisasi dibantu relay milik Audici sendiri; audio tetap diputar langsung dari perangkat masing-masing, tidak pernah lewat relay.
+- **Karaoke.** Tekan vokal, lirik berjalan bergiliran warna, nyanyi bergantian di room yang sama.
+- **Chat teks room.** Ngobrol tanpa keluar dari pemutar.
+- **Suara berdua.** Ngobrol suara langsung dengan pasangan room sambil lagu tetap jalan.
+- **Recap pribadi dan Duo.** Ringkasan lagu, artis, dan menit di AuDuo, gaya Wrapped.
+- **Pemutar lengkap.** Putar tanpa iklan, latar dan Android Auto, unduh offline, berkas lokal, lirik tersinkron plus terjemahan, impor playlist, scrobble Last.fm dan ListenBrainz, Discord Rich Presence, casting, tema warna dinamis, dan audio yang dirawat serius (normalisasi volume EBU R128, EQ, tempo dan pitch).
+
+## Unduh
+
+Rilis resmi hanya dari halaman [GitHub Releases](https://github.com/dandieoffice/audici-app/releases/latest):
+
+- **Android:** berkas `Audici-v<versi>.apk`, pasang langsung. Versi baru menimpa versi lama, data tetap aman.
+- **Windows:** berkas installer `.exe` satu berkas, pasang per pengguna tanpa admin. Karena belum ditandatangani sertifikat berbayar, Windows SmartScreen mungkin muncul; pilih **More info**, lalu **Run anyway**.
+
+Cek pembaruan di dalam aplikasi selalu mengarah ke repo ini, bukan ke server lain.
+
+## Cara build
+
+Butuh JDK 21 dan Android SDK. Build rilis resmi berjalan di GitHub Actions; build lokal untuk pengembangan:
+
+```bash
+# Android (APK release)
+./gradlew :androidApp:assembleRelease
+
+# Windows (installer EXE, dijalankan di Windows)
+./gradlew :desktopApp:packageReleaseExe
+```
+
+Detail jalur build dan rilis ada di [docs/05-BUILD.md](docs/05-BUILD.md).
 
 ## Dokumentasi
 
-- [docs/01-ARSITEKTUR.md](docs/01-ARSITEKTUR.md) - basis, modul, aliran data.
-- [docs/02-RELAY.md](docs/02-RELAY.md) - spesifikasi relay Go dan keamanannya.
-- [docs/03-FITUR.md](docs/03-FITUR.md) - daftar fitur per sumber dan statusnya.
-- [docs/04-ROADMAP.md](docs/04-ROADMAP.md) - urutan pengerjaan.
-- [docs/05-BUILD.md](docs/05-BUILD.md) - jalur build dan rilis.
-- [docs/06-LISENSI.md](docs/06-LISENSI.md) - kewajiban GPL-3.0 dan aturan branding.
+- [Arsitektur](docs/01-ARSITEKTUR.md) - basis, modul, aliran data.
+- [Relay AuDuo](docs/02-RELAY.md) - spesifikasi relay dan keamanannya.
+- [Fitur](docs/03-FITUR.md) - daftar fitur dan statusnya.
+- [Roadmap](docs/04-ROADMAP.md) - urutan pengerjaan.
+- [Build dan rilis](docs/05-BUILD.md) - jalur build resmi.
+- [Lisensi](docs/06-LISENSI.md) - kewajiban GPL-3.0 dan aturan branding.
+- [Privasi](docs/07-PRIVASI.md) - data apa saja yang disentuh Audici.
 
-Indeks dokumentasi juga tersedia di [docs/README.md](docs/README.md).
+## Kreator
+
+Audici dibuat dan dirawat oleh **Ahmad Dandi Subhani** ([@dandisubhani_](https://www.instagram.com/dandisubhani_) di Instagram).
+
+**Audici mendukung Palestina.** Audici stands with Palestine. 🇵🇸
 
 ## Lisensi
 
-GPL-3.0, mengikuti basis Metrolist dan ArchiveTune. Nama, logo, dan branding Metrolist/ArchiveTune tidak ikut dilisensikan dan tidak dipakai; Audici memakai nama dan logo sendiri. Lihat [docs/06-LISENSI.md](docs/06-LISENSI.md).
+Audici adalah fork tidak resmi dari [Metrolist](https://github.com/MetrolistGroup/Metrolist) dengan sumbangan fitur dari ArchiveTune, dirilis di bawah lisensi [GPL-3.0](LICENSE). Nama, logo, dan branding Metrolist serta ArchiveTune adalah milik proyek masing-masing, tidak ikut dilisensikan, dan tidak dipakai di Audici. Audici bukan rilis resmi Metrolist maupun ArchiveTune.

@@ -2836,7 +2836,7 @@
     <string name="go_forward">Vai avanti</string>
     <string name="youtube_request_failed">Impossibile caricare il contenuto da YouTube Music. Riprova.</string>
     <string name="youtube_request_failed_http">YouTube Music non ha potuto completare la richiesta (HTTP %1$d). Riprova più tardi.</string>
-    <string name="app_icon_metromallow">Metromallow</string>
+    <string name="app_icon_metromallow">Mallow</string>
     <string name="view_artists">Visualizza artisti</string>
     <string name="desktop_show_taskbar_progress">Mostra l'avanzamento della riproduzione nella barra delle applicazioni</string>
     <string name="desktop_show_taskbar_progress_desc">Mostra l'avanzamento del brano attuale nella barra delle applicazioni</string>

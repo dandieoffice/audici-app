@@ -20,6 +20,7 @@ import com.metrolist.android.BuildConfig
 import com.metrolist.android.MainActivity
 import com.metrolist.android.R
 import com.metrolist.android.ui.screens.CrashActivity
+import com.metrolist.android.utils.applyAudiciBranding
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.updates_notification_text
 import com.metrolist.shared.generated.resources.updates_notification_title
@@ -813,6 +814,7 @@ object AppUpdateManager {
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(context)
                 .setContentTitle(context.getString(titleRes))
                 .setContentText(context.getString(textRes))
                 .setContentIntent(pendingIntent)
@@ -873,6 +875,7 @@ object AppUpdateManager {
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(context)
                 .setContentTitle(context.getString(titleRes))
                 .setContentText(bodyText)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(bodyText))
@@ -963,6 +966,7 @@ object AppUpdateManager {
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
+                .applyAudiciBranding(context)
                 .setContentTitle(getString(Res.string.updates_notification_title, release.version))
                 .setContentText(getString(Res.string.updates_notification_text))
                 .setContentIntent(pendingIntent)
