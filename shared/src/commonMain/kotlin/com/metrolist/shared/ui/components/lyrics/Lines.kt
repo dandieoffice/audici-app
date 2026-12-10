@@ -318,8 +318,8 @@ fun ActiveLyricsLineContent(
         }
     val styledLyricStyle =
         when (displayStyleSetting) {
-            "MINIMAL" -> lyricStyle.copy(fontSize = lyricStyle.fontSize * 0.85f)
-            "PANGGUNG" -> lyricStyle.copy(fontSize = lyricStyle.fontSize * 1.35f)
+            "MINIMAL" -> lyricStyle.copy(fontSize = lyricStyle.fontSize * 0.78f, fontWeight = FontWeight.Medium)
+            "PANGGUNG" -> lyricStyle.copy(fontSize = lyricStyle.fontSize * 1.45f, fontWeight = FontWeight.ExtraBold)
             else -> lyricStyle
         }
     val showTranslations = Settings.shared.lyricsShowTranslations
@@ -328,6 +328,7 @@ fun ActiveLyricsLineContent(
         remember(
             entry,
             lyricStyle,
+            displayStyleSetting,
             romanizationEnabled,
             romanizeAsMainSetting,
             showOriginalLyrics,
@@ -770,9 +771,17 @@ internal fun InlineLyricsLine(
     // Karaoke turn color replaces the plain lyrics color for this line only;
     // null keeps lyrics exactly as before.
     val effectiveTextColor = karaokeTextColor ?: textColor
+    val displayStyleSetting = Settings.shared.lyricsDisplayStyle
+    val motionStyleSetting = Settings.shared.lyricsMotionStyle
     val animStyle =
-        remember(Settings.shared.lyricsAnimationStyle) {
-            LyricsAnimationStyle.fromString(Settings.shared.lyricsAnimationStyle)
+        remember(Settings.shared.lyricsAnimationStyle, displayStyleSetting, motionStyleSetting) {
+            when {
+                displayStyleSetting == "KARAOKE" -> LyricsAnimationStyle.BRACCATO
+                motionStyleSetting == "PUDAR" -> LyricsAnimationStyle.SIMPLE
+                motionStyleSetting == "MEMBESAR" -> LyricsAnimationStyle.EXPRESSIVE
+                motionStyleSetting == "ISIAN" -> LyricsAnimationStyle.BRACCATO
+                else -> LyricsAnimationStyle.fromString(Settings.shared.lyricsAnimationStyle)
+            }
         }
     val isRomanizationEnabled = Settings.shared.isLyricsRomanizationActive
     val showOriginalLyrics = Settings.shared.lyricsShowOriginalLyrics
@@ -849,7 +858,14 @@ internal fun InlineLyricsLine(
 
     val colorScheme = MaterialTheme.colorScheme
     val alwaysShowBackgroundLines = Settings.shared.lyricsAlwaysShowBackgroundLines
-    val lyricsTextSize = Settings.shared.lyricsTextSize * textSizeMultiplier
+    val styleSizeMultiplier =
+        when (displayStyleSetting) {
+            "MINIMAL" -> 0.78f
+            "PANGGUNG" -> 1.45f
+            "KARAOKE" -> 1.08f
+            else -> 1f
+        }
+    val lyricsTextSize = Settings.shared.lyricsTextSize * textSizeMultiplier * styleSizeMultiplier
     val lyricsLineSpacing = Settings.shared.lyricsLineSpacing
 
     // Unlit lines stay at 0.55 so they remain readable over artwork backgrounds; word highlighting still contrasts with 1.0.
@@ -868,7 +884,9 @@ internal fun InlineLyricsLine(
     val staggerDurationMs = (750 + staggerDelayMs).toInt()
     val scaleStaggerDurationMs = (800 + staggerDelayMs * 2).toInt()
     val targetScale =
-        if (isActive || !isAutoScrollEnabled || isSelectionMode) {
+        if (isActive && motionStyleSetting == "MEMBESAR") {
+            1.06f
+        } else if (isActive || !isAutoScrollEnabled || isSelectionMode) {
             1.0f
         } else if (isLrcSynced) {
             when (distance) {
@@ -925,6 +943,7 @@ internal fun InlineLyricsLine(
 
     val visualAlignment =
         when {
+            displayStyleSetting == "PANGGUNG" -> TextAlign.Center
             alignment == TextAlign.Center || alignment == TextAlign.Justify -> TextAlign.Center
             isVisuallyRightAligned -> TextAlign.Right
             else -> TextAlign.Left
@@ -932,10 +951,15 @@ internal fun InlineLyricsLine(
 
     val bodyStyle = MaterialTheme.typography.bodyLarge
     val mainStyle =
-        remember(lyricsTextSize, lyricsLineSpacing, hasJoiningScript, visualAlignment, isRtlContent, bodyStyle) {
+        remember(lyricsTextSize, lyricsLineSpacing, hasJoiningScript, visualAlignment, isRtlContent, bodyStyle, displayStyleSetting) {
             TextStyle(
                 fontSize = lyricsTextSize.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight =
+                    when (displayStyleSetting) {
+                        "MINIMAL" -> FontWeight.Medium
+                        "PANGGUNG" -> FontWeight.ExtraBold
+                        else -> FontWeight.Bold
+                    },
                 lineHeight = (lyricsTextSize * lyricsLineSpacing).sp,
                 letterSpacing = if (hasJoiningScript) 0.sp else (-0.5).sp,
                 textAlign = visualAlignment,

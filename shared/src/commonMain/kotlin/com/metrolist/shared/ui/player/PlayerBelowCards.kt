@@ -10,13 +10,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import FilterChip
 import androidx.compose.material3.MaterialTheme
+import ModalBottomSheet
+import OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +39,20 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.audici_about_artist
 import com.metrolist.shared.generated.resources.lyrics
+import com.metrolist.shared.generated.resources.lyrics_indonesian_translation
+import com.metrolist.shared.generated.resources.lyrics_motion
+import com.metrolist.shared.generated.resources.lyrics_motion_fade
+import com.metrolist.shared.generated.resources.lyrics_motion_fill
+import com.metrolist.shared.generated.resources.lyrics_motion_grow
+import com.metrolist.shared.generated.resources.lyrics_motion_slide
+import com.metrolist.shared.generated.resources.lyrics_style
+import com.metrolist.shared.generated.resources.lyrics_style_classic
+import com.metrolist.shared.generated.resources.lyrics_style_karaoke
+import com.metrolist.shared.generated.resources.lyrics_style_minimal
+import com.metrolist.shared.generated.resources.lyrics_style_stage
+import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.model.LyricsEntry
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -147,6 +166,88 @@ internal fun PlayerBelowCards(
                             artistId = artistId,
                             artistName = artistName,
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Pengaturan lirik dibuka dengan ketuk area lirik di pemutar, tidak harus
+ * lewat karaoke: gaya, animasi, terjemahan, bagikan, buka lirik penuh.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LyricsStyleSheet(
+    onDismiss: () -> Unit,
+    onOpenFullLyrics: () -> Unit,
+    onShareLyrics: (() -> Unit)?,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.lyrics),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(stringResource(Res.string.lyrics_style), style = MaterialTheme.typography.labelLarge)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    "KLASIK" to Res.string.lyrics_style_classic,
+                    "KARAOKE" to Res.string.lyrics_style_karaoke,
+                    "MINIMAL" to Res.string.lyrics_style_minimal,
+                    "PANGGUNG" to Res.string.lyrics_style_stage,
+                ).forEach { (id, label) ->
+                    FilterChip(
+                        selected = Settings.shared.lyricsDisplayStyle == id,
+                        onClick = { Settings.shared.lyricsDisplayStyle = id },
+                        label = { Text(stringResource(label)) },
+                    )
+                }
+            }
+            Text(stringResource(Res.string.lyrics_motion), style = MaterialTheme.typography.labelLarge)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    "PUDAR" to Res.string.lyrics_motion_fade,
+                    "GESER" to Res.string.lyrics_motion_slide,
+                    "MEMBESAR" to Res.string.lyrics_motion_grow,
+                    "ISIAN" to Res.string.lyrics_motion_fill,
+                ).forEach { (id, label) ->
+                    FilterChip(
+                        selected = Settings.shared.lyricsMotionStyle == id,
+                        onClick = { Settings.shared.lyricsMotionStyle = id },
+                        label = { Text(stringResource(label)) },
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = Settings.shared.lyricsIndonesianTranslation,
+                    onClick = {
+                        Settings.shared.updateLyricsIndonesianTranslation(
+                            !Settings.shared.lyricsIndonesianTranslation,
+                        )
+                    },
+                    label = { Text(stringResource(Res.string.lyrics_indonesian_translation)) },
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 16.dp)) {
+                Button(onClick = onOpenFullLyrics) {
+                    Text(stringResource(Res.string.lyrics))
+                }
+                if (onShareLyrics != null) {
+                    OutlinedButton(onClick = onShareLyrics) {
+                        Text(stringResource(Res.string.share))
                     }
                 }
             }

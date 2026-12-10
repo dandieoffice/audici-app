@@ -951,6 +951,7 @@ fun PlayerScreen(
     var showSongDetails by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showLyricsMenu by remember { mutableStateOf(false) }
+    var showLyricsStyleSheet by remember { mutableStateOf(false) }
     var showLyricsOffsetEditor by rememberSaveable(currentSong?.id) { mutableStateOf(false) }
     val hapticManager = rememberMetrolistHaptics()
     var seekFeedback by remember { mutableStateOf<SeekFeedback?>(null) }
@@ -3038,7 +3039,7 @@ fun PlayerScreen(
                                         artistThumbnail =
                                             currentSong?.artists?.firstOrNull()?.thumbnail
                                                 ?: currentSong?.displayThumbnail,
-                                        onOpenLyrics = { viewModel.setLyricsVisible(true) },
+                                        onOpenLyrics = { showLyricsStyleSheet = true },
                                         onNavigateToArtist = onNavigateToArtist,
                                     )
                                 }
@@ -3380,6 +3381,23 @@ fun PlayerScreen(
                                     },
                                     onStopAfterCurrentSong = { fadeOut -> playerConnection?.stopAfterCurrentSong(fadeOut) },
                                     onCancelTimer = { playerConnection?.cancelSleepTimer() },
+                                )
+                            }
+
+                            if (showLyricsStyleSheet) {
+                                LyricsStyleSheet(
+                                    onDismiss = { showLyricsStyleSheet = false },
+                                    onOpenFullLyrics = {
+                                        showLyricsStyleSheet = false
+                                        viewModel.setLyricsVisible(true)
+                                    },
+                                    onShareLyrics =
+                                        shareLyricsCard?.let { openShare ->
+                                            {
+                                                showLyricsStyleSheet = false
+                                                openShare("")
+                                            }
+                                        },
                                 )
                             }
 
