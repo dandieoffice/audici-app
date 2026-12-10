@@ -4,7 +4,9 @@ import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.Handler
 import android.net.Uri
 import android.os.Build
 import android.os.Looper
@@ -455,7 +457,7 @@ class ExoPlaybackPlayer(
                 },
             )
         silence.renderersFactory.setEnableAudioOutputPlaybackParameters(Settings.shared.audioTrackPlaybackParams)
-        val handleAudioFocus = role.handlesAudioFocus && appMayTakeAudioFocus(context)
+        val handleAudioFocus = false
         return ExoPlayer
             .Builder(context)
             .setRenderersFactory(silence.renderersFactory)
@@ -682,6 +684,80 @@ class ExoPlaybackPlayer(
     private var liveSessionAccumulatedMs = 0L
 
     private var sleepTimerGain = 1f
+
+    // Fokus audio dipegang sendiri: kehilangan fokus sementara (mis. tidak
+    // sengaja nonton video sosmed) cukup mengecilkan volume, tidak pause.
+    // Pause hanya buat panggilan dan kehilangan fokus permanen.
+    private var duckGain = 1f
+    private var pausedByAudioFocus = false
+    private val audioManager = context.getSystemService(AudioManager::class.java)
+    private val audioFocusListener =
+        AudioManager.OnAudioFocusChangeListener { change ->
+            scope.launch {
+                when (change) {
+                    AudioManager.AUDIOFOCUS_GAIN -> {
+                        duckGain = 1f
+                        applyPlaybackGains()
+                        if (pausedByAudioFocus) {
+                            pausedByAudioFocus = false
+                            exo.play()
+                        }
+                    }
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
+                    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+                    -> {
+                        val inCall =
+                            audioManager?.mode == AudioManager.MODE_IN_CALL ||
+                                audioManager?.mode == AudioManager.MODE_IN_COMMUNICATION
+                        if (inCall) {
+                            if (exo.playWhenReady) {
+                                pausedByAudioFocus = true
+                                exo.pause()
+                            }
+                        } else {
+                            duckGain = 0.2f
+                            applyPlaybackGains()
+                        }
+                    }
+                    AudioManager.AUDIOFOCUS_LOSS -> {
+                        duckGain = 1f
+                        if (exo.playWhenReady) exo.pause()
+                    }
+                }
+            }
+        }
+    private val audioFocusRequest: AudioFocusRequest? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            AudioFocusRequest
+                .Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(
+                    android.media.AudioAttributes
+                        .Builder()
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .build(),
+                ).setWillPauseWhenDucked(false)
+                .setOnAudioFocusChangeListener(audioFocusListener, Handler(Looper.getMainLooper()))
+                .build()
+        } else {
+            null
+        }
+
+    private fun requestAudioFocus() {
+        if (!appMayTakeAudioFocus(context)) return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                audioFocusRequest?.let { audioManager?.requestAudioFocus(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                audioManager?.requestAudioFocus(
+                    audioFocusListener,
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN,
+                )
+            }
+        }
+    }
     private var transitionGain = 1f
     private var nextTransitionGain = 0f
 
@@ -761,6 +837,7 @@ class ExoPlaybackPlayer(
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (source !== exo || controllerClock != null) return
+                if (isPlaying) requestAudioFocus()
                 _isPlaying.value = isPlaying
                 sabrPlaybackCache.setPlaying(isPlaying)
                 recordPlaybackState("Android audio rendering changed.")
@@ -2232,7 +2309,7 @@ class ExoPlaybackPlayer(
         exo.volume =
             playbackOutputGain(
                 effectivePlaybackVolume(_volume.value, audioOutputEnabled),
-                sleepTimerGain,
+                sleepTimerGain * duckGain,
                 transitionGain,
                 currentResource.normalizationGain().coerceAtMost(1f),
             )
@@ -2240,7 +2317,7 @@ class ExoPlaybackPlayer(
             player.volume =
                 playbackOutputGain(
                     effectivePlaybackVolume(_volume.value, audioOutputEnabled),
-                    sleepTimerGain,
+                    sleepTimerGain * duckGain,
                     nextTransitionGain,
                     nextResource.normalizationGain().coerceAtMost(1f),
                 )
@@ -2558,7 +2635,7 @@ class ExoPlaybackPlayer(
                 },
                 enablePromotedPlayer = {
                     applyPlaybackGains()
-                    candidate.setAudioAttributes(playbackAudioAttributes, appMayTakeAudioFocus(context))
+                    candidate.setAudioAttributes(playbackAudioAttributes, false)
                     candidate.playWhenReady = shouldPlay
                 },
             )
@@ -3172,7 +3249,7 @@ class ExoPlaybackPlayer(
                                 ),
                             )
                             applyVideoSurface(candidate, surface)
-                            candidate.setAudioAttributes(playbackAudioAttributes, appMayTakeAudioFocus(context))
+                            candidate.setAudioAttributes(playbackAudioAttributes, false)
                             applyPlaybackGains()
                             candidate.playWhenReady = continuePlaying
                         },
