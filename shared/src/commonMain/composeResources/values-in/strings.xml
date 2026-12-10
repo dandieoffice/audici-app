@@ -1639,6 +1639,12 @@
     <string name="listen_together_track_load_failed">Tidak dapat memuat lagu ruangan</string>
     <string name="listen_together_became_host">Anda sekarang menjadi host dan mengendalikan pemutaran di ruangan</string>
     <string name="listen_together_participants">Peserta</string>
+    <string name="listen_together_voice_mic_on">Mic menyala</string>
+    <string name="listen_together_voice_mic_off">Mic mati</string>
+    <string name="listen_together_voice_unavailable">Obrolan suara belum tersedia di build ini.</string>
+    <string name="listen_together_voice_mic_permission_denied">Izin mikrofon diperlukan untuk berbicara di room.</string>
+    <string name="listen_together_voice_headset_hint">Pakai headset supaya suaramu tidak menggema.</string>
+    <string name="listen_together_voice_peer_mic_on">Mic %1$s menyala</string>
     <string name="listen_together_submitting_join">Mengirim permintaan bergabung Anda…</string>
     <string name="listen_together_connection_lost_guest">Koneksi terputus. Coba lagi untuk melanjutkan pemutaran di ruangan, atau tinggalkan ruangan untuk mengendalikan pemutaran sendiri.</string>
     <string name="listen_together_suggestion_waiting">Menunggu host meninjau saran Anda</string>

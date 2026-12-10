@@ -32,7 +32,7 @@ Status: **Ada** = bawaan basis, tinggal pakai. **Port** = diambil dari ArchiveTu
 
 - **Karaoke** (Baru): penekanan vokal (pembatalan kanal tengah WebAudio/native), lirik giliran warna per penyanyi (legenda titik warna + nama, pola Bergantian / Semua bareng), baris aktif membesar - mengikuti perilaku yang sudah dibangun di Audici web
 - **Chat teks di room** (Rencana): pesan teks antaranggota room Listen Together, disalurkan lewat relay yang sama
-- **Suara berdua** (Rencana): voice chat WebRTC di room sambil lagu jalan; mic hanya menyala atas ketukan eksplisit, indikator jelas, headset disarankan
+- **Suara berdua** (Sebagian): signaling voice chat WebRTC di room sudah ada (pesan voice_offer, voice_answer, voice_ice, voice_state lewat relay; tombol mic eksplisit, indikator mic di avatar, saran headset) - lihat 02-RELAY.md. Audio WebRTC-nya sendiri BELUM: tidak ada runtime WebRTC di build ini, mic belum benar-benar menyala.
 - **Recap** (Rencana): recap dengar pribadi (total menit, lagu/artis teratas) + recap Duo (waktu dengerin bareng, lagu berdua teratas), gaya Wrapped, dari riwayat lokal
 - **Relay sendiri** (Rencana): lihat 02-RELAY.md
 - **Mode Solo/Duo di layar masuk** (Rencana): nama bebas tanpa akun; Solo = full lokal tanpa room; Duo = langsung siap Listen Together. (Di basis, Listen Together mulai dari menu; Audici menambah pintu masuk ini.)

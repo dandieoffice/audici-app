@@ -1,7 +1,11 @@
 package com.metrolist.android.ui.screens.settings
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import com.metrolist.android.LocalListenTogetherManager
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.utils.CrashLogUploader
@@ -42,6 +47,12 @@ fun ListenTogetherScreen(
     val manager = LocalListenTogetherManager.current
     val scope = rememberCoroutineScope()
     var uploading by remember { mutableStateOf(false) }
+    var micPermissionResult by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
+    val micPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            micPermissionResult?.invoke(granted)
+            micPermissionResult = null
+        }
     val copiedMessage = stringResource(Res.string.copied)
     val uploadingMessage = stringResource(Res.string.listen_together_debug_uploading)
     val linkCopiedMessage = stringResource(Res.string.listen_together_debug_link_copied)
@@ -57,6 +68,17 @@ fun ListenTogetherScreen(
             Toast.makeText(context, message, if (isFailure) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
         },
         bottomInset = LocalMiniPlayerBottomInset.current,
+        onRequestMicrophonePermission = { onResult ->
+            if (
+                ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                onResult(true)
+            } else {
+                micPermissionResult = onResult
+                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        },
         onDebugUpload =
             manager?.let { listenTogether ->
                 {

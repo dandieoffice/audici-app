@@ -224,6 +224,12 @@ import com.metrolist.shared.generated.resources.listen_together_sync_volume_desc
 import com.metrolist.shared.generated.resources.listen_together_track_load_failed
 import com.metrolist.shared.generated.resources.listen_together_username_required
 import com.metrolist.shared.generated.resources.listen_together_users
+import com.metrolist.shared.generated.resources.listen_together_voice_headset_hint
+import com.metrolist.shared.generated.resources.listen_together_voice_mic_off
+import com.metrolist.shared.generated.resources.listen_together_voice_mic_on
+import com.metrolist.shared.generated.resources.listen_together_voice_mic_permission_denied
+import com.metrolist.shared.generated.resources.listen_together_voice_peer_mic_on
+import com.metrolist.shared.generated.resources.listen_together_voice_unavailable
 import com.metrolist.shared.generated.resources.listen_together_waiting_for_approval
 import com.metrolist.shared.generated.resources.listen_together_you_are_blocked
 import com.metrolist.shared.generated.resources.not_set
@@ -306,6 +312,10 @@ fun ListenTogetherScreen(
     bottomInset: Dp = 0.dp,
     onDebugUpload: (() -> Unit)? = null,
     initialRoomCode: String? = null,
+    // Platform microphone permission gate. Desktop has no runtime permission
+    // prompt, so the default reports granted; Android supplies the system
+    // RECORD_AUDIO request. Only called when a voice engine is available.
+    onRequestMicrophonePermission: ((Boolean) -> Unit) -> Unit = { onResult -> onResult(true) },
 ) {
     if (!Settings.shared.listenTogetherEnabled) {
         LaunchedEffect(Unit) { onNavigateBack?.invoke() }
@@ -349,6 +359,7 @@ fun ListenTogetherScreen(
             onNavigateToSettings = onNavigateToSettings,
             onCopyText = onCopyText,
             bottomInset = bottomInset,
+            onRequestMicrophonePermission = onRequestMicrophonePermission,
         )
     } else {
         ListenTogetherCreateJoinScreen(
@@ -1549,6 +1560,7 @@ private fun ListenTogetherRoomScreen(
     onNavigateToSettings: () -> Unit,
     onCopyText: (label: String, text: String) -> Unit,
     bottomInset: Dp,
+    onRequestMicrophonePermission: ((Boolean) -> Unit) -> Unit,
 ) {
     val isHost = listenTogetherControls(Settings.shared.listenTogetherEnabled, role, inRoom = true).canModerate
     val authenticated by manager.roomAuthenticated.collectAsState()
@@ -1556,6 +1568,10 @@ private fun ListenTogetherRoomScreen(
     val submittedSuggestions by manager.submittedSuggestions.collectAsState()
     val chatMessages by manager.chatMessages.collectAsState()
     val currentUserId by manager.userId.collectAsState()
+    val micEnabled by manager.voiceMicEnabled.collectAsState()
+    val peerVoiceMic by manager.peerVoiceMic.collectAsState()
+    val voiceMicByUser =
+        if (micEnabled && currentUserId != null) peerVoiceMic + (currentUserId!! to true) else peerVoiceMic
     val copyLinkLabel = stringResource(Res.string.listen_together_copy_link)
     val copyCodeLabel = stringResource(Res.string.listen_together_copy_code)
     val hostLabel = stringResource(Res.string.listen_together_host)
@@ -1667,6 +1683,7 @@ private fun ListenTogetherRoomScreen(
                             hostId = roomState.hostId,
                             isHost = isHost,
                             currentUserId = currentUserId,
+                            voiceMicByUser = voiceMicByUser,
                             onKick = manager::kickUser,
                             onBlock = manager::blockUser,
                         )
@@ -1770,6 +1787,22 @@ private fun ListenTogetherRoomScreen(
                     item {
                         NowPlayingCard(track = track, positionMs = roomState.position)
                     }
+                }
+                item {
+                    VoiceMicButton(
+                        micEnabled = micEnabled,
+                        onToggleMic = {
+                            if (!manager.voiceEngineAvailable) {
+                                manager.setVoiceMicEnabled(true)
+                            } else if (micEnabled) {
+                                manager.setVoiceMicEnabled(false)
+                            } else {
+                                onRequestMicrophonePermission { granted ->
+                                    if (granted) manager.setVoiceMicEnabled(true) else manager.onVoiceMicPermissionDenied()
+                                }
+                            }
+                        },
+                    )
                 }
                 item {
                     LeaveRoomButton(
@@ -1958,6 +1991,52 @@ private fun RoomChatInput(onSend: (String) -> Boolean) {
 }
 
 @Composable
+private fun VoiceMicButton(
+    micEnabled: Boolean,
+    onToggleMic: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        ExpressiveButton(
+            onClick = onToggleMic,
+            modifier = Modifier.widthIn(min = 200.dp),
+            colors =
+                if (micEnabled) {
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+        ) {
+            Icon(
+                imageVector = MetrolistIcons.Rounded.Mic,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+            Text(
+                text = stringResource(if (micEnabled) Res.string.listen_together_voice_mic_on else Res.string.listen_together_voice_mic_off),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (micEnabled) {
+            Text(
+                text = stringResource(Res.string.listen_together_voice_headset_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
 private fun LeaveRoomButton(
     isHost: Boolean,
     onClick: () -> Unit,
@@ -2102,6 +2181,7 @@ private fun ConnectedUsersCard(
     hostId: String,
     isHost: Boolean,
     currentUserId: String?,
+    voiceMicByUser: Map<String, Boolean> = emptyMap(),
     onKick: (String) -> Unit,
     onBlock: (UserInfo) -> Unit,
 ) {
@@ -2125,6 +2205,7 @@ private fun ConnectedUsersCard(
                     ConnectedUserAvatar(
                         user = user,
                         isHost = user.userId == hostId,
+                        micEnabled = voiceMicByUser[user.userId] == true,
                         showKick = isHost && !isSelf,
                         showBlock = !isSelf,
                         onKick = { onKick(user.userId) },
@@ -2140,6 +2221,7 @@ private fun ConnectedUsersCard(
 private fun ConnectedUserAvatar(
     user: UserInfo,
     isHost: Boolean,
+    micEnabled: Boolean = false,
     showKick: Boolean,
     showBlock: Boolean,
     onKick: () -> Unit,
@@ -2179,6 +2261,24 @@ private fun ConnectedUserAvatar(
                 }
                 if (isHost) {
                     HostCrownBadge(modifier = Modifier.align(Alignment.BottomEnd))
+                }
+                if (micEnabled) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = MetrolistIcons.Rounded.Mic,
+                            contentDescription = stringResource(Res.string.listen_together_voice_peer_mic_on, user.username),
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
             Text(
@@ -2603,6 +2703,7 @@ internal fun listenTogetherPresentationMessages(): Map<ListenTogetherText, Strin
         ListenTogetherText.TRACK_LOAD_FAILED to stringResource(Res.string.listen_together_track_load_failed),
         ListenTogetherText.BECAME_HOST to stringResource(Res.string.listen_together_became_host),
         ListenTogetherText.SUGGESTION_RECEIVED to stringResource(Res.string.listen_together_log_suggestion_received),
+        ListenTogetherText.VOICE_MIC_PERMISSION_DENIED to stringResource(Res.string.listen_together_voice_mic_permission_denied),
     )
 
 @Composable
@@ -2647,11 +2748,21 @@ private fun ListenTogetherEvents(
     val currentRoomCreatedMessage by rememberUpdatedState(roomCreatedMessage)
     val currentBlockedByHostMessage by rememberUpdatedState(blockedByHostMessage)
     val currentUserIsBlockedMessage by rememberUpdatedState(userIsBlockedMessage)
+    val currentVoiceUnavailableMessage by rememberUpdatedState(stringResource(Res.string.listen_together_voice_unavailable))
     val currentOnMessage by rememberUpdatedState(onMessage)
 
     LaunchedEffect(manager) {
         manager.events.collect { event ->
             when (event) {
+                is ListenTogetherEvent.VoiceUnavailable -> {
+                    currentOnMessage(currentVoiceUnavailableMessage, false)
+                }
+
+                is ListenTogetherEvent.VoiceSignalReceived -> {
+                    // Consumed by the voice engine, not shown to the user.
+                    return@collect
+                }
+
                 is ListenTogetherEvent.Notice -> {
                     if (event.key == ListenTogetherText.HOST_CHANGED || event.key == ListenTogetherText.BECAME_HOST) return@collect
                     currentOnMessage(

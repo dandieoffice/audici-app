@@ -21,6 +21,14 @@ internal fun validatePlaybackPayload(payload: Any?) {
         is SyncStatePayload -> validateNumbers(payload.position, payload.volume, payload.revision)
         is JoinApprovedPayload -> validateNumbers(payload.state.position, payload.state.volume, payload.state.revision)
         is ReconnectedPayload -> validateNumbers(payload.state.position, payload.state.volume, payload.state.revision)
+        is VoiceSignalPayload -> {
+            require(payload.targetUserId.isNotBlank()) { "Voice signal has no target user" }
+            require(payload.data.isNotBlank()) { "Voice signal has no data" }
+            require(payload.data.encodeToByteArray().size <= MAX_VOICE_SIGNAL_BYTES) { "Voice signal exceeds the size limit" }
+        }
+        is VoiceStatePayload -> {
+            require(payload.userId.isNotBlank()) { "Voice state has no user" }
+        }
     }
 }
 
@@ -68,6 +76,8 @@ internal fun payloadMatchesMessageType(
         MessageTypes.ACK -> payload == null
         MessageTypes.SERVER_RESTARTING -> payload is ServerRestartingPayload
         MessageTypes.SUGGESTION_SUBMITTED -> payload is SuggestionSubmittedPayload
+        MessageTypes.VOICE_OFFER, MessageTypes.VOICE_ANSWER, MessageTypes.VOICE_ICE -> payload is VoiceSignalPayload
+        MessageTypes.VOICE_STATE -> payload is VoiceStatePayload
         else -> false
     }
 
@@ -114,6 +124,10 @@ internal val knownMessageTypes =
         MessageTypes.SERVER_RESTARTING,
         MessageTypes.SUGGESTION_SUBMITTED,
         MessageTypes.CHAT_MESSAGE,
+        MessageTypes.VOICE_OFFER,
+        MessageTypes.VOICE_ANSWER,
+        MessageTypes.VOICE_ICE,
+        MessageTypes.VOICE_STATE,
     )
 
 internal val payloadlessMessageTypes = setOf(MessageTypes.LEAVE_ROOM, MessageTypes.REQUEST_SYNC, MessageTypes.ACK)

@@ -52,6 +52,8 @@ import com.metrolist.shared.listentogether.network.UserInfo
 import com.metrolist.shared.listentogether.network.UserJoinedPayload
 import com.metrolist.shared.listentogether.network.UserLeftPayload
 import com.metrolist.shared.listentogether.network.UserReconnectedPayload
+import com.metrolist.shared.listentogether.network.VoiceStatePayload
+import com.metrolist.shared.listentogether.network.VoiceSignalPayload
 import com.metrolist.shared.listentogether.network.knownMessageTypes
 import com.metrolist.shared.listentogether.network.payloadMatchesMessageType
 import com.metrolist.shared.listentogether.network.payloadlessMessageTypes
@@ -90,13 +92,16 @@ class MessageCodec(
         var compressed = false
 
         if (payload != null) {
-            // Chat payloads have no generated protobuf type yet: the pinned
-            // metroproto submodule revision does not include ChatMessagePayload.
+            // Chat and voice payloads have no generated protobuf type yet: the
+            // pinned metroproto submodule revision does not include
+            // ChatMessagePayload, VoiceSignalPayload, or VoiceStatePayload.
             // They are encoded by hand on the same wire format (see
-            // docs/02-RELAY.md for the exact .proto addition). Replace these
+            // docs/02-RELAY.md for the exact .proto additions). Replace these
             // branches with generated Listentogether types once the schema
             // gains them, keeping the field numbers unchanged.
-            payloadBytes = toChatPayloadBytes(payload) ?: toProtoMessage(payload).toByteArray()
+            payloadBytes =
+                toChatPayloadBytes(payload) ?: toVoicePayloadBytes(payload)
+                    ?: toProtoMessage(payload).toByteArray()
             require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "Listen Together payload exceeds the size limit" }
 
             if (compressionEnabled && payloadBytes.size > COMPRESSION_THRESHOLD) {
@@ -752,6 +757,14 @@ class MessageCodec(
                 decodeChatMessage(payloadBytes)
             }
 
+            MessageTypes.VOICE_OFFER, MessageTypes.VOICE_ANSWER, MessageTypes.VOICE_ICE -> {
+                decodeVoiceSignal(payloadBytes)
+            }
+
+            MessageTypes.VOICE_STATE -> {
+                decodeVoiceState(payloadBytes)
+            }
+
             else -> {
                 throw IllegalArgumentException("Unsupported Listen Together message type: $msgType")
             }
@@ -798,6 +811,70 @@ class MessageCodec(
             }
         }
         return ChatMessagePayload(messageId, fromUserId, fromUsername, text, sentAtMs)
+    }
+
+    // Hand-rolled protobuf wire encoding for the voice payloads, matching the
+    // PortableMessageCodec field-for-field: empty strings and false booleans
+    // are omitted, exactly like proto3 defaults. The symmetric codec test
+    // pins the byte output of both codecs against each other.
+    private fun toVoicePayloadBytes(payload: Any): ByteArray? =
+        when (payload) {
+            is VoiceSignalPayload -> encodeVoiceSignal(payload)
+            is VoiceStatePayload -> encodeVoiceState(payload)
+            else -> null
+        }
+
+    private fun encodeVoiceSignal(payload: VoiceSignalPayload): ByteArray {
+        val output = ByteArrayOutputStream()
+        val coded = CodedOutputStream.newInstance(output)
+        if (payload.fromUserId.isNotEmpty()) coded.writeString(1, payload.fromUserId)
+        if (payload.targetUserId.isNotEmpty()) coded.writeString(2, payload.targetUserId)
+        if (payload.data.isNotEmpty()) coded.writeString(3, payload.data)
+        coded.flush()
+        return output.toByteArray()
+    }
+
+    private fun encodeVoiceState(payload: VoiceStatePayload): ByteArray {
+        val output = ByteArrayOutputStream()
+        val coded = CodedOutputStream.newInstance(output)
+        if (payload.userId.isNotEmpty()) coded.writeString(1, payload.userId)
+        if (payload.micEnabled) coded.writeBool(2, true)
+        coded.flush()
+        return output.toByteArray()
+    }
+
+    private fun decodeVoiceSignal(payloadBytes: ByteArray): VoiceSignalPayload {
+        val input = CodedInputStream.newInstance(payloadBytes)
+        var fromUserId = ""
+        var targetUserId = ""
+        var data = ""
+        while (true) {
+            val tag = input.readTag()
+            if (tag == 0) break
+            when (WireFormat.getTagFieldNumber(tag)) {
+                1 -> fromUserId = input.readStringRequireUtf8()
+                2 -> targetUserId = input.readStringRequireUtf8()
+                3 -> data = input.readStringRequireUtf8()
+                else -> if (!input.skipField(tag)) break
+            }
+        }
+        return VoiceSignalPayload(fromUserId, targetUserId, data)
+    }
+
+    private fun decodeVoiceState(payloadBytes: ByteArray): VoiceStatePayload {
+        val input = CodedInputStream.newInstance(payloadBytes)
+        var userId = ""
+        var micEnabled = false
+        while (true) {
+            val tag = input.readTag()
+            if (tag == 0) break
+            when (WireFormat.getTagFieldNumber(tag)) {
+                1 -> userId = input.readStringRequireUtf8()
+                2 -> micEnabled = input.readBool()
+                else -> if (!input.skipField(tag)) break
+            }
+        }
+        return VoiceStatePayload(userId, micEnabled)
     }
 
     private fun decodePlaybackAction(payloadBytes: ByteArray): PlaybackActionPayload {

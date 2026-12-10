@@ -54,3 +54,44 @@ Belum dibangun. Dibangun sesudah rebrand + build pertama lolos (lihat 04-ROADMAP
   proto itu, jadi proto harus mendarat dulu di upstream (lalu pointer
   submodule diperbarui) sebelum build JVM/CI bisa mengompile codec chat.
   Codec Portable (iOS) dan relay tidak tergantung generate itu.
+## Voice signaling (AuDuo)
+
+Klien mengiklankan fitur `voice_signaling` di `ClientCapabilities`. Relay hanya
+meneruskan pesan voice ke koneksi yang mengiklankan fitur itu; klien lama yang
+tidak mengenal pesan voice mengabaikannya (envelope tak dikenal ditolak di
+`handleBinary` tanpa memutus koneksi).
+
+- `voice_offer`, `voice_answer`, `voice_ice` - pesan tertarget: relay
+  meneruskan hanya ke `target_user_id`, sambil mengisi `from_user_id` dengan
+  ID user pengirim di room. Isi `data` buram bagi relay: teks SDP untuk offer
+  dan answer, satu kandidat ICE sebagai JSON untuk ice. Batas 32 KB per pesan.
+- `voice_state` - mic menyala atau mati: relay menyebar ke seluruh anggota
+  room kecuali pengirim, supaya avatar peer menampilkan indikator mic.
+
+Audio suara TIDAK lewat relay: sesudah signaling, kedua klien bicara langsung
+P2P lewat WebRTC. Relay tidak pernah menerima atau menyimpan audio.
+
+### Tambahan skema upstream (metroproto)
+
+Skema `listentogether.proto` upstream belum punya pesan voice. Sampai skema
+itu ditambah, codec JVM mengodekannya manual di wire format yang sama
+(`MessageCodec`), dan codec portable sudah punya cabangnya. Tambahan yang
+dibutuhkan di `metroproto/listentogether.proto` (nomor field jangan diubah,
+supaya wire format tetap cocok):
+
+```proto
+message VoiceSignalPayload {
+  string from_user_id = 1;
+  string target_user_id = 2;
+  string data = 3;
+}
+
+message VoiceStatePayload {
+  string user_id = 1;
+  bool mic_enabled = 2;
+}
+```
+
+Sesudah skema di atas masuk upstream, ganti cabang manual di codec JVM dengan
+tipe hasil generate `Listentogether.VoiceSignalPayload` dan
+`Listentogether.VoiceStatePayload`, dan hapus komentar penanda di `MessageCodec`.

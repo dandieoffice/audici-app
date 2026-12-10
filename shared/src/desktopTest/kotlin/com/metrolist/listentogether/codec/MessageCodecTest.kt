@@ -45,6 +45,8 @@ import com.metrolist.shared.listentogether.network.UserInfo
 import com.metrolist.shared.listentogether.network.UserJoinedPayload
 import com.metrolist.shared.listentogether.network.UserLeftPayload
 import com.metrolist.shared.listentogether.network.UserReconnectedPayload
+import com.metrolist.shared.listentogether.network.VoiceSignalPayload
+import com.metrolist.shared.listentogether.network.VoiceStatePayload
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
 import kotlin.test.Test
@@ -260,6 +262,11 @@ class MessageCodecTest {
                     ChatMessagePayload("msg-1", "guest-id", "Guest", "Halo room!", 1_700_000_000_000L),
                 MessageTypes.CHAT_MESSAGE to ChatMessagePayload(text = "lagu ini enak"),
                 MessageTypes.CHAT_MESSAGE to ChatMessagePayload("msg-2", "host-id", "Host", "x".repeat(1_000), 0L),
+                MessageTypes.VOICE_OFFER to VoiceSignalPayload("host-id", "guest-id", "v=0\r\noffer"),
+                MessageTypes.VOICE_ANSWER to VoiceSignalPayload("guest-id", "host-id", "v=0\r\nanswer"),
+                MessageTypes.VOICE_ICE to VoiceSignalPayload("", "guest-id", "{\"candidate\":\"candidate:1\"}"),
+                MessageTypes.VOICE_STATE to VoiceStatePayload("guest-id", true),
+                MessageTypes.VOICE_STATE to VoiceStatePayload("guest-id", false),
             )
 
         cases.forEach { (messageType, payload) ->

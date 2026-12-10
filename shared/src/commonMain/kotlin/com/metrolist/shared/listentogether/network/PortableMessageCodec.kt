@@ -236,6 +236,14 @@ class PortableMessageCodec(
                 ChatMessagePayload(f.string(1), f.string(2), f.string(3), f.string(4), f.long(5))
             }
 
+            MessageTypes.VOICE_OFFER, MessageTypes.VOICE_ANSWER, MessageTypes.VOICE_ICE -> {
+                VoiceSignalPayload(f.string(1), f.string(2), f.string(3))
+            }
+
+            MessageTypes.VOICE_STATE -> {
+                VoiceStatePayload(f.string(1), f.bool(2))
+            }
+
             else -> {
                 error("Payload not supported: $msgType")
             }
@@ -353,6 +361,17 @@ class PortableMessageCodec(
                     string(3, payload.fromUsername)
                     string(4, payload.text)
                     long(5, payload.sentAtMs)
+                }
+
+                is VoiceSignalPayload -> {
+                    string(1, payload.fromUserId)
+                    string(2, payload.targetUserId)
+                    string(3, payload.data)
+                }
+
+                is VoiceStatePayload -> {
+                    string(1, payload.userId)
+                    bool(2, payload.micEnabled)
                 }
 
                 is RoomCreatedPayload -> {

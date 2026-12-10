@@ -51,6 +51,10 @@ object MessageTypes {
     const val ACK = "ack"
     const val SERVER_RESTARTING = "server_restarting"
     const val SUGGESTION_SUBMITTED = "suggestion_submitted"
+    const val VOICE_OFFER = "voice_offer"
+    const val VOICE_ANSWER = "voice_answer"
+    const val VOICE_ICE = "voice_ice"
+    const val VOICE_STATE = "voice_state"
 }
 
 object ProtocolFeatures {
@@ -64,6 +68,7 @@ object ProtocolFeatures {
     const val HOST_SEQUENCE = "host_sequence"
     const val TRACK_REVISION = "track_revision"
     const val ROOM_CHAT = "room_chat"
+    const val VOICE_SIGNALING = "voice_signaling"
 
     val supported =
         listOf(
@@ -77,6 +82,7 @@ object ProtocolFeatures {
             HOST_SEQUENCE,
             TRACK_REVISION,
             ROOM_CHAT,
+            VOICE_SIGNALING,
         )
 }
 
@@ -392,6 +398,31 @@ data class SuggestionSubmittedPayload(
     @SerialName("suggestion_id") val suggestionId: String,
     @SerialName("track_info") val trackInfo: TrackInfo,
 )
+
+/**
+ * AuDuo voice signaling. The relay forwards voice_offer, voice_answer and
+ * voice_ice to [targetUserId] only, stamping [fromUserId] with the sender's
+ * room user ID. [data] is an opaque WebRTC payload: the SDP text for offer
+ * and answer, or one ICE candidate as JSON. Clients that do not advertise
+ * the "voice_signaling" feature never receive these messages; older clients
+ * drop the unknown envelope instead of failing.
+ */
+@Serializable
+data class VoiceSignalPayload(
+    @SerialName("from_user_id") val fromUserId: String = "",
+    @SerialName("target_user_id") val targetUserId: String,
+    val data: String,
+)
+
+/** Broadcast mic presence in the room. The relay fans this out to the room. */
+@Serializable
+data class VoiceStatePayload(
+    @SerialName("user_id") val userId: String,
+    @SerialName("mic_enabled") val micEnabled: Boolean,
+)
+
+/** Largest voice signal payload the client sends or accepts (SDP is a few KB). */
+const val MAX_VOICE_SIGNAL_BYTES = 32 * 1024
 
 /** Server-compatible CRC-32 IEEE over the current and upcoming track IDs, each followed by a newline. */
 fun roomStateHash(
