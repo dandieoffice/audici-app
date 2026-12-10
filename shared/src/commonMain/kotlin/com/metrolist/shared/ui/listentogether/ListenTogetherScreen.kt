@@ -219,6 +219,12 @@ import com.metrolist.shared.generated.resources.listen_together_sync_volume_desc
 import com.metrolist.shared.generated.resources.listen_together_track_load_failed
 import com.metrolist.shared.generated.resources.listen_together_username_required
 import com.metrolist.shared.generated.resources.listen_together_users
+import com.metrolist.shared.generated.resources.listen_together_voice_headset_hint
+import com.metrolist.shared.generated.resources.listen_together_voice_mic_off
+import com.metrolist.shared.generated.resources.listen_together_voice_mic_on
+import com.metrolist.shared.generated.resources.listen_together_voice_mic_permission_denied
+import com.metrolist.shared.generated.resources.listen_together_voice_peer_mic_on
+import com.metrolist.shared.generated.resources.listen_together_voice_unavailable
 import com.metrolist.shared.generated.resources.listen_together_waiting_for_approval
 import com.metrolist.shared.generated.resources.listen_together_you_are_blocked
 import com.metrolist.shared.generated.resources.not_set
