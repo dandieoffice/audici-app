@@ -243,8 +243,8 @@ internal fun MobilePlaylistEditDialog(editor: MobilePlaylistEditor) {
                                 model =
                                     editor.coverBytes ?: if (editor.removeCover) null else playlist.customThumbnail ?: playlist.thumbnail,
                                 contentDescription = null,
-                                fallback = painterResource(Res.drawable.logo),
-                                error = painterResource(Res.drawable.logo),
+                                fallback = painterResource(Res.drawable.logo_transparent),
+                                error = painterResource(Res.drawable.logo_transparent),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)),
                             )

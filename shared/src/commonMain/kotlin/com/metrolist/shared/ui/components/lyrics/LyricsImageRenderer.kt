@@ -347,7 +347,6 @@ internal fun renderLyricsImage(
                     )
                 }
             clipPath(badgeClip) {
-                drawRect(Color(0xFF0B140D), Offset(badgeLeft, badgeTop), Size(badgeSide, badgeSide))
                 translate(badgeLeft, badgeTop) {
                     with(logo) { draw(Size(badgeSide, badgeSide)) }
                 }

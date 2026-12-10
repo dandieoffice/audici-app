@@ -41,7 +41,7 @@ fun AndroidAboutScreen(
     val youtubeMusicLabel = stringResource(Res.string.youtube_music)
 
     AboutScreen(
-        logo = painterResource(Res.drawable.logo),
+        logo = painterResource(Res.drawable.logo_transparent),
         appName = stringResource(Res.string.app_name),
         version = BuildConfig.VERSION_NAME,
         isDebug = BuildConfig.DEBUG,

@@ -1663,7 +1663,7 @@ fun MobileApp(
 
                             MobileRoute.About -> {
                                 AboutScreen(
-                                    logo = painterResource(Res.drawable.logo),
+                                    logo = painterResource(Res.drawable.logo_transparent),
                                     appName = stringResource(Res.string.app_name),
                                     onNavigateBack = ::back,
                                     bottomInset = padding.calculateBottomPadding(),

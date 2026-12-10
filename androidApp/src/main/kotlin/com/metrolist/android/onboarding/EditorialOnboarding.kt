@@ -87,7 +87,7 @@ internal fun OnboardingContent(
         welcomeContent = { modifier ->
             // Logo monogram ADS asli Audici, bukan ikon not musik generik.
             Image(
-                painter = painterResource(Res.drawable.logo),
+                painter = painterResource(Res.drawable.logo_transparent),
                 contentDescription = null,
                 modifier = modifier,
             )

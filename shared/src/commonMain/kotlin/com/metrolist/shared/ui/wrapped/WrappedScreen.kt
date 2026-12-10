@@ -749,7 +749,7 @@ private fun WrappedReport(
             title = title,
             timeLabel = stringResource(Res.string.wrapped_measured_time),
             imageColors = wrappedShareColors(),
-            logo = painterResource(Res.drawable.logo),
+            logo = painterResource(Res.drawable.logo_transparent),
             footer = shareFooter,
         )
     }

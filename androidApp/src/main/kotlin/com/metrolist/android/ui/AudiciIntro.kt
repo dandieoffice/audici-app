@@ -88,7 +88,7 @@ fun AudiciIntroOverlay() {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Image(
-                painter = painterResource(Res.drawable.logo),
+                painter = painterResource(Res.drawable.logo_transparent),
                 contentDescription = null,
                 // Padding di dalam kotak: artwork logo menyentuh tepi bawah
                 // kanvasnya, tanpa ruang napas ini logo kelihatan terpotong.

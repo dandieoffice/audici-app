@@ -188,7 +188,7 @@ TextAlign.Left,
     }
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val renderMutex = remember { Mutex() }
-    val logo = painterResource(Res.drawable.logo)
+    val logo = painterResource(Res.drawable.logo_transparent)
     val appName = stringResource(Res.string.app_name)
     val tagline = stringResource(Res.string.audici_tagline)
     val direction = LocalLayoutDirection.current

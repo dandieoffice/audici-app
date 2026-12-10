@@ -1163,7 +1163,7 @@ fun PlaylistScreen(
                                 )
                             } else {
                                 Image(
-                                    painterResource(Res.drawable.logo),
+                                    painterResource(Res.drawable.logo_transparent),
                                     contentDescription = null,
                                     modifier =
                                         Modifier
