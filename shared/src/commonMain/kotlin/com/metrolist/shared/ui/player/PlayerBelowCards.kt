@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -177,7 +178,7 @@ internal fun PlayerBelowCards(
  * Pengaturan lirik dibuka dengan ketuk area lirik di pemutar, tidak harus
  * lewat karaoke: gaya, animasi, terjemahan, bagikan, buka lirik penuh.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun LyricsStyleSheet(
     onDismiss: () -> Unit,
