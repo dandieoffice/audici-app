@@ -281,7 +281,7 @@ internal fun renderLyricsImage(
                 } else if (artwork == null) {
                     layout.padding
                 } else {
-                    layout.padding + 80f * contentScale
+                    layout.padding + layout.artworkSize + 14f * contentScale
                 }
             val headerWidth =
                 if (story && artwork != null) {
@@ -336,7 +336,7 @@ internal fun renderLyricsImage(
             }
             val footerScale = scale * contentScale
             val badgeSide = 30f * footerScale
-            val badgeLeft = padding + (if (story) 18f else 2f) * footerScale
+            val badgeLeft = padding + (if (story) 18f else 0f) * footerScale
             val badgeTop = (footerTop + verticalOffset) * scale + (if (story) -3f else 2f) * footerScale
             val badgeClip =
                 Path().apply {
@@ -352,7 +352,7 @@ internal fun renderLyricsImage(
             }
             label(
                 appName,
-                layout.padding + (if (story) 62f else 54f) * contentScale,
+                layout.padding + (if (story) 62f else 42f) * contentScale,
                 footerTop + verticalOffset + (if (story) 8f else 13f) * contentScale,
                 (if (story) 12f else 14f) * contentScale,
                 secondaryColor,
@@ -361,7 +361,7 @@ internal fun renderLyricsImage(
             if (tagline.isNotBlank()) {
                 label(
                     tagline,
-                    layout.padding + (if (story) 62f else 54f) * contentScale,
+                    layout.padding + (if (story) 62f else 42f) * contentScale,
                     footerTop + verticalOffset + (if (story) 20f else 26f) * contentScale,
                     (if (story) 8f else 9f) * contentScale,
                     secondaryColor,

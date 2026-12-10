@@ -102,7 +102,7 @@ internal data class LyricsImageLayout(
     val canvasHeight = if (story) 340f * 16f / 9f else 340f
     val padding = 28f * contentScale
     val artworkSize = 64f * contentScale
-    val artworkX = padding + (if (story) 18f else 16f) * contentScale
+    val artworkX = padding + (if (story) 18f else 0f) * contentScale
     val cardTop = if (story) 30f else 18f
     val artworkTop =
         if (story) {
