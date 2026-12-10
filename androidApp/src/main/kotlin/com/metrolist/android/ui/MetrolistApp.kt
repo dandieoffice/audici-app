@@ -1593,7 +1593,7 @@ fun MetrolistApp(
                                                     }
                                                     // Pengaturan tidak di header: lewat lembar akun (avatar).
                                                     if (!hasDesktopCaption) {
-                                                        appAccountButton(Modifier)
+                                                        appAccountButton(Modifier.size(48.dp))
                                                     }
                                                 }
                                             }
@@ -2128,12 +2128,12 @@ private fun TopBarProfileAvatar(
     SideEffect {
         if (imageUrl != null) startupPresentation?.avatarReady = avatarReady
     }
-    Box(modifier = Modifier.size(42.dp)) {
+    Box(modifier = Modifier.size(44.dp)) {
         AudiciAvatar(
             imageUrl = imageUrl,
             contentDescription = stringResource(Res.string.profile),
             onImageSettled = { avatarReady = true },
-            modifier = Modifier.align(Alignment.Center).size(38.dp),
+            modifier = Modifier.align(Alignment.Center).size(40.dp),
         )
         if (hasPendingUpdate) {
             Box(

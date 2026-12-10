@@ -595,7 +595,7 @@ class Settings(
     // jalur terjemahan AI manual seperti sebelumnya.
     var lyricsIndonesianTranslation by preference(LyricsIndonesianTranslationKey, true)
 
-    fun setLyricsIndonesianTranslation(enabled: Boolean) {
+    fun updateLyricsIndonesianTranslation(enabled: Boolean) {
         lyricsIndonesianTranslation = enabled
         lyricsShowTranslations = enabled
     }

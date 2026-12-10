@@ -235,13 +235,13 @@ fun LyricsMenu(
                             },
                             onClick = {
                                 val enabled = !Settings.shared.lyricsIndonesianTranslation
-                                Settings.shared.setLyricsIndonesianTranslation(enabled)
+                                Settings.shared.updateLyricsIndonesianTranslation(enabled)
                             },
                             trailingContent = {
                                 ExpressiveSwitch(
                                     checked = Settings.shared.lyricsIndonesianTranslation,
                                     onCheckedChange = { enabled ->
-                                        Settings.shared.setLyricsIndonesianTranslation(enabled)
+                                        Settings.shared.updateLyricsIndonesianTranslation(enabled)
                                     },
                                 )
                             },

@@ -51,7 +51,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val HeaderActionSize = 48.dp
-private val HeaderLogoSize = 44.dp
+private val HeaderLogoSize = 40.dp
 
 /**
  * Header khas Audici untuk tab utama: logo ADS berbingkai hijau di kiri,

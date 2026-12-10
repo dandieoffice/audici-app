@@ -216,7 +216,7 @@ fun KaraokeBar(
                     selected = Settings.shared.lyricsIndonesianTranslation,
                     label = stringResource(Res.string.lyrics_indonesian_translation),
                     onClick = {
-                        Settings.shared.setLyricsIndonesianTranslation(
+                        Settings.shared.updateLyricsIndonesianTranslation(
                             !Settings.shared.lyricsIndonesianTranslation,
                         )
                     },

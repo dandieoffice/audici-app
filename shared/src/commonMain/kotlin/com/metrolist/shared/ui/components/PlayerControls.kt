@@ -726,7 +726,7 @@ private fun AudiciPrimaryControls(
                 AudiciIcons.SkipPrevious,
                 contentDescription = previousText,
                 tint = inactiveTint,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(32.dp),
             )
         }
         Box(
@@ -779,7 +779,7 @@ private fun AudiciPrimaryControls(
                 AudiciIcons.SkipNext,
                 contentDescription = nextText,
                 tint = inactiveTint,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(32.dp),
             )
         }
         AudiciToggleControl(

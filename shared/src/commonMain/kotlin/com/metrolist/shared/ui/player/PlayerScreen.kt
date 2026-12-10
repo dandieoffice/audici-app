@@ -2277,7 +2277,7 @@ fun PlayerScreen(
                                                         modifier =
                                                             Modifier
                                                                 .align(Alignment.CenterStart)
-                                                                .size(36.dp)
+                                                                .size(40.dp)
                                                                 .then(
                                                                     if (useLightClassicActionColors) {
                                                                         Modifier
@@ -2289,7 +2289,7 @@ fun PlayerScreen(
                                                         Icon(
                                                             imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
                                                             contentDescription = stringResource(Res.string.collapse),
-                                                            modifier = Modifier.size(24.dp),
+                                                            modifier = Modifier.size(22.dp),
                                                         )
                                                     }
 
@@ -2326,7 +2326,7 @@ fun PlayerScreen(
                                                                     ),
                                                                 modifier =
                                                                     Modifier
-                                                                        .size(36.dp)
+                                                                        .size(40.dp)
                                                                         .then(
                                                                             if (useLightClassicActionColors) {
                                                                                 Modifier
@@ -2343,7 +2343,7 @@ fun PlayerScreen(
                                                                             MetrolistIcons.Outlined.Cast
                                                                         },
                                                                     contentDescription = stringResource(Res.string.cast),
-                                                                    modifier = Modifier.size(20.dp),
+                                                                    modifier = Modifier.size(22.dp),
                                                                 )
                                                             }
                                                         }

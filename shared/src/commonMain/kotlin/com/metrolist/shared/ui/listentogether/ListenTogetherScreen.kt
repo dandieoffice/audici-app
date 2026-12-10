@@ -1334,16 +1334,24 @@ private fun ExpressiveButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    minHeight: Dp = ButtonDefaults.MediumContainerHeight,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     content: @Composable () -> Unit,
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = ButtonDefaults.MediumContainerHeight).tvFocusHighlight(CircleShape),
+        modifier = modifier.heightIn(min = minHeight).tvFocusHighlight(CircleShape),
         enabled = enabled,
         shapes = ButtonDefaults.shapes(),
         colors = colors,
-        contentPadding = ButtonDefaults.MediumContentPadding,
+        // Padding medium memaksa tinggi 56 walau minHeight lebih kecil,
+        // jadi tombol ringkas (kartu suara) pakai padding bawaan.
+        contentPadding =
+            if (minHeight < ButtonDefaults.MediumContainerHeight) {
+                ButtonDefaults.ContentPadding
+            } else {
+                ButtonDefaults.MediumContentPadding
+            },
     ) {
         ProvideTextStyle(MaterialTheme.typography.titleMedium) { content() }
     }
@@ -2521,7 +2529,8 @@ private fun VoiceCallCard(
             ) {
                 ExpressiveButton(
                     onClick = onToggleMic,
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    modifier = Modifier.weight(1f),
+                    minHeight = 48.dp,
                     colors =
                         if (micEnabled) {
                             ButtonDefaults.buttonColors(
@@ -2535,7 +2544,7 @@ private fun VoiceCallCard(
                     Icon(
                         imageVector = MetrolistIcons.Rounded.Mic,
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                     Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
                     Text(
@@ -2553,7 +2562,7 @@ private fun VoiceCallCard(
                 }
                 FilledIconButton(
                     onClick = { manager.setVoiceSpeakerEnabled(!speakerEnabled) },
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier.size(48.dp),
                     shape = CircleShape,
                     colors =
                         IconButtonDefaults.filledIconButtonColors(
@@ -2581,7 +2590,7 @@ private fun VoiceCallCard(
                                     Res.string.listen_together_voice_earpiece
                                 },
                             ),
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
@@ -2849,7 +2858,7 @@ private fun ConnectedUserAvatar(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Box(modifier = Modifier.size(64.dp)) {
+            Box(modifier = Modifier.size(56.dp)) {
                 Box(
                     modifier = Modifier.fillMaxSize().clip(CircleShape).background(containerColor),
                     contentAlignment = Alignment.Center,

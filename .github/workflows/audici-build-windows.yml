@@ -3,16 +3,10 @@ name: Audici Build Windows
 # Build Audici desktop Windows x64: installer EXE tunggal (utama) +
 # ZIP portabel (cadangan), dari basis desktop yang sama dengan Android.
 
+# Windows tidak dibangun otomatis atas perintah user 11 Des 2026 (hemat Actions).
+# Jalankan manual lewat workflow_dispatch bila user minta lagi.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'desktopApp/**'
-      - 'shared/**'
-      - 'metro-wv2-helper/**'
-      - 'scripts/gen_icons.py'
-      - '.github/workflows/audici-build-windows.yml'
 
 concurrency:
   group: audici-build-windows-${{ github.ref }}

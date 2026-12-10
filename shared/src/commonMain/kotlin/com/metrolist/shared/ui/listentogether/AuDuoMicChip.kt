@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,6 +69,7 @@ fun AuDuoMicChip(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FilterChip(
+                modifier = Modifier.heightIn(min = 40.dp),
                 selected = micEnabled,
                 onClick = onToggleMic,
                 shape = CircleShape,
@@ -81,7 +83,7 @@ fun AuDuoMicChip(
                         Box(
                             modifier =
                                 Modifier
-                                    .size(9.dp)
+                                    .size(8.dp)
                                     .clip(CircleShape)
                                     .background(
                                         when {
@@ -101,7 +103,7 @@ fun AuDuoMicChip(
                     Icon(
                         imageVector = MetrolistIcons.Rounded.Mic,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 },
             )

@@ -351,7 +351,7 @@ internal fun AccountMenuContent(
                     Modifier
                         .clip(CircleShape)
                         .clickable(role = Role.Button, onClick = copyDiagnostics)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = colorScheme.primary,
@@ -610,6 +610,7 @@ private fun AccountMenuHero(
                 Icon(
                     AudiciIcons.Logout,
                     contentDescription = stringResource(Res.string.action_logout),
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }

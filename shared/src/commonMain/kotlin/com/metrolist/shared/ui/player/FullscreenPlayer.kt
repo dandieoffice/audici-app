@@ -476,14 +476,14 @@ private fun FullscreenControlsOverlay(
                 ) {
                     IconButton(
                         onClick = onToggleFullscreen,
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(40.dp),
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
                             imageVector = MetrolistIcons.Rounded.KeyboardArrowDown,
                             contentDescription = stringResource(Res.string.close),
                             tint = Color.White,
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(22.dp),
                         )
                     }
 
@@ -553,21 +553,21 @@ private fun FullscreenControlsOverlay(
                             if (platform.supportsPictureInPicture) {
                                 IconButton(
                                     onClick = { platform.enterPictureInPicture(isPlaying = isPlaying, hasVideo = showVideoSurface) },
-                                    modifier = Modifier.size(40.dp, 32.dp),
+                                    modifier = Modifier.size(40.dp),
                                     shapes = IconButtonDefaults.shapes(),
                                 ) {
                                     Icon(
                                         imageVector = MetrolistIcons.Filled.PictureInPicture,
                                         contentDescription = stringResource(Res.string.enter_pip),
                                         tint = Color.White,
-                                        modifier = Modifier.size(18.dp),
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
                             }
 
                             IconButton(
                                 onClick = onToggleFullscreen,
-                                modifier = Modifier.size(40.dp, 32.dp),
+                                modifier = Modifier.size(40.dp),
                                 shapes = IconButtonDefaults.shapes(),
                             ) {
                                 Icon(

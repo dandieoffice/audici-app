@@ -84,11 +84,11 @@ private fun MiniPlayerActionButton(
 ) {
     OutlinedIconButton(
         onClick = onClick,
-        modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape, scale = 1.08f, borderWidth = 4.dp),
+        modifier = Modifier.size(44.dp).tvFocusHighlight(CircleShape, scale = 1.08f, borderWidth = 4.dp),
         shapes = IconButtonDefaults.shapes(shape = CircleShape),
         border = BorderStroke(1.dp, borderColor),
         colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = contentColor),
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = label, modifier = Modifier.size(22.dp))
     }
 }
