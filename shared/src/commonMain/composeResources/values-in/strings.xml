@@ -1594,7 +1594,7 @@
     <string name="try_again">Coba lagi</string>
     <string name="play_on_app">Putar di Audici</string>
     <string name="re_listen">Dengarkan lagi</string>
-    <string name="stands_with_palestine">Audici - Dengerin bareng, karaoke bareng</string>
+    <string name="stands_with_palestine">Audici - Dengerin Bareng, Karaoke Bareng</string>
     <string name="mini_player_subscribe_artist">Berlangganan artis</string>
     <string name="playlist_order_original">Urutan playlist</string>
     <string name="subscribed_to_artist">Berlangganan ke %1$s</string>
@@ -1786,7 +1786,7 @@
     <string name="top_period_past_month">Sebulan terakhir</string>
     <string name="top_period_past_year">Setahun terakhir</string>
     <string name="onboarding_welcome_description">Dengerin bareng, karaoke, dan putar ulang lagu favoritmu. Beberapa langkah penyiapan singkat dulu, ya.</string>
-    <string name="audici_tagline">Dengerin bareng, karaoke bareng</string>
+    <string name="audici_tagline">Dengerin Bareng, Karaoke Bareng</string>
     <string name="audici_update_available">Ada pembaruan</string>
     <string name="onboarding_feature_auduo_title">AuDuo</string>
     <string name="onboarding_feature_auduo_description">Dengerin bareng secara sinkron dalam satu room, di mana pun kalian berada.</string>
@@ -2670,7 +2670,7 @@
     <string name="lastfm_session_expired_title">Sesi masuk Last.fm kedaluwarsa</string>
     <string name="lastfm_session_expired_description">Sesi masuk Last.fm kamu sudah tidak berlaku. Putaran lagu disimpan dan dikirim setelah kamu masuk lagi.</string>
     <string name="audici_stands_with_palestine">Audici mendukung Palestina</string>
-    <string name="intro_tagline">Dengerin bareng, karaoke bareng</string>
+    <string name="intro_tagline">Dengerin Bareng, Karaoke Bareng</string>
     <!-- Bahasa Indonesia tuntas 14.1.3: string yang sebelumnya tampil Inggris -->
     <string name="recently_played">Terakhir diputar</string>
     <string name="add_to_library">Tambah ke koleksi</string>
