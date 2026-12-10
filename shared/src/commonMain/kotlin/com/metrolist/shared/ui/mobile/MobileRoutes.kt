@@ -190,9 +190,9 @@ internal fun resolveMobilePodcastBrowseLink(value: String): MobileRoute.Podcast?
 internal fun resolveMobileDeepLink(callback: String): MobileDeepLink? {
     parseListenTogetherInvitation(callback)?.let { return MobileDeepLink.Destination(MobileRoute.ListenTogether(it)) }
     resolveMobilePodcastBrowseLink(callback)?.let { return MobileDeepLink.Destination(it) }
-    val uri = runCatching { Url(callback.replace("metrolist://", "https://app.metrolist/")) }.getOrNull()
-    val path = uri?.encodedPath?.trim('/') ?: callback.removePrefix("metrolist://").substringBefore('?').trim('/')
-    if (!callback.startsWith("metrolist://")) {
+    val uri = runCatching { Url(callback.replace("metrolist://", "https://app.metrolist/").replace("audici://", "https://app.metrolist/")) }.getOrNull()
+    val path = uri?.encodedPath?.trim('/') ?: callback.removePrefix("metrolist://").removePrefix("audici://").substringBefore('?').trim('/')
+    if (!callback.startsWith("metrolist://") && !callback.startsWith("audici://")) {
         val host = uri?.host?.lowercase()?.removeSuffix(".")
         val isMetrolistHost =
             uri?.protocol == URLProtocol.HTTPS && (host == "metrolist.cc" || host?.endsWith(".metrolist.cc") == true)

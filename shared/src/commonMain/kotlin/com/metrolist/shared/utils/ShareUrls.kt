@@ -27,9 +27,9 @@ object ShareUrls {
         usePartyParam: Boolean = true,
     ): String =
         if (usePartyParam) {
-            "https://metrolist.cc/party?r=$roomCode"
+            "audici://listen-together/$roomCode"
         } else {
-            "https://metrolist.cc/listen?code=$roomCode"
+            "audici://listen-together/$roomCode"
         }
 
     fun playlist(playlistId: String): String = "$MUSIC_DOMAIN/playlist?list=${playlistId.removePrefix("VL")}"

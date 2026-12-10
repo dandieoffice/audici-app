@@ -175,6 +175,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="audici" android:host="listen-together" />
                 <data android:scheme="metrolist" android:host="listen-together" />
             </intent-filter>
 
@@ -219,6 +220,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="vnd.youtube" />
                 <data android:scheme="vnd.youtube.launch" />
+                <data android:scheme="audici" />
                 <data android:scheme="metrolist" />
             </intent-filter>
 
