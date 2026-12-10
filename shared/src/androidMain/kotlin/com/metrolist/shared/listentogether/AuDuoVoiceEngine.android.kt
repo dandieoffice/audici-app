@@ -46,7 +46,7 @@ import org.webrtc.SessionDescription
 import org.webrtc.audio.AudioDeviceModule
 import org.webrtc.audio.JavaAudioDeviceModule
 
-actual fun createAuDuoVoiceEngine(signalSink: AuDuoVoiceSignalSink): AuDuoVoiceEngine =
+actual fun createAuDuoVoiceEngine(signalSink: AuDuoVoiceSignalSink): AuDuoVoiceEngine? =
     AndroidAuDuoVoiceEngine(signalSink)
 
 /**

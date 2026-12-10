@@ -46,7 +46,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
-actual fun createAuDuoVoiceEngine(signalSink: AuDuoVoiceSignalSink): AuDuoVoiceEngine = DesktopAuDuoVoiceEngine(signalSink)
+actual fun createAuDuoVoiceEngine(signalSink: AuDuoVoiceSignalSink): AuDuoVoiceEngine? = DesktopAuDuoVoiceEngine(signalSink)
 
 /**
  * Desktop (Windows, macOS, Linux) WebRTC voice engine for one AuDuo
