@@ -12,7 +12,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -333,10 +332,7 @@ internal fun renderLyricsImage(
                 (footerTop + verticalOffset) * scale + (if (story) 4 else 3) * footerScale,
             ) {
                 with(logo) {
-                    draw(
-                        Size((if (story) 20 else 38) * footerScale, (if (story) 20 else 38) * footerScale),
-                        colorFilter = ColorFilter.tint(if (story) cardColor else style.backgroundColor),
-                    )
+                    draw(Size((if (story) 20 else 38) * footerScale, (if (story) 20 else 38) * footerScale))
                 }
             }
             label(

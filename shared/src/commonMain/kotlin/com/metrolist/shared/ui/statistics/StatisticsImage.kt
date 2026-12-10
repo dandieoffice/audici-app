@@ -10,7 +10,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -197,10 +196,7 @@ internal fun renderStatisticsImage(
                 }
                 translate((logoContainerWidth - logoSize) / 2f, (logoContainerHeight - logoSize) / 2f) {
                     with(logo) {
-                        draw(
-                            Size(logoSize.toFloat(), logoSize.toFloat()),
-                            colorFilter = ColorFilter.tint(colors.heroContent),
-                        )
+                        draw(Size(logoSize.toFloat(), logoSize.toFloat()))
                     }
                 }
             }

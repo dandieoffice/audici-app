@@ -68,7 +68,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
@@ -88,7 +87,6 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
 import coil3.compose.setSingletonImageLoaderFactory
 import com.materialkolor.ktx.isLight
-import com.materialkolor.utils.ColorUtils
 import com.metrolist.desktop.backup.DesktopAutomaticBackupScheduler
 import com.metrolist.desktop.backup.DesktopBackupRestoreManager
 import com.metrolist.desktop.crash.DesktopCrashRecovery
@@ -1046,12 +1044,11 @@ private fun DrawScope.drawIconForeground(
 ) {
     val center = contentTopLeft + Offset(contentSize.width / 2f, contentSize.height / 2f)
     drawCircle(color = iconColor, radius = contentSize.minDimension / 2.5f, center = center)
-    drawIconLogo(logoPainter, iconColor, contentTopLeft, contentSize)
+    drawIconLogo(logoPainter, contentTopLeft, contentSize)
 }
 
 private fun DrawScope.drawIconLogo(
     logoPainter: Painter,
-    iconColor: Color,
     contentTopLeft: Offset,
     contentSize: Size,
 ) {
@@ -1059,22 +1056,7 @@ private fun DrawScope.drawIconLogo(
         val logoSize = contentSize * 0.75f
         val offset = contentTopLeft + Offset((contentSize.width - logoSize.width) / 2f, (contentSize.height - logoSize.height) / 2f)
         translate(offset.x, offset.y) {
-            draw(
-                logoSize,
-                colorFilter =
-                    ColorFilter.tint(
-                        color =
-                            if (ColorUtils.calculateLuminance(iconColor.toArgb()) > 0.4) {
-                                Color(
-                                    red = iconColor.red * (32f / 255f),
-                                    green = iconColor.green * (32f / 255f),
-                                    blue = iconColor.blue * (32f / 255f),
-                                )
-                            } else {
-                                Color.White
-                            },
-                    ),
-            )
+            draw(logoSize)
         }
     }
 }
@@ -1511,7 +1493,7 @@ private fun runDesktopApp(args: Array<String>) {
                                 cornerRadius = CornerRadius(contentSize.minDimension * 0.22f),
                             )
                             // The round icon's inner circle does not fit the squircle, so only the logo is drawn.
-                            drawIconLogo(logoPainter, iconColor, contentTopLeft, contentSize)
+                            drawIconLogo(logoPainter, contentTopLeft, contentSize)
                         }
                     }
                 }
