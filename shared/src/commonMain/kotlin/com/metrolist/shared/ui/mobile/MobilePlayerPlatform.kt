@@ -99,6 +99,18 @@ internal class MobilePlayerPlatform(
     }
 
     @Composable
+    override fun AuDuoVoiceMicControl(modifier: Modifier) {
+        val inRoom by listenTogether.isInRoom.collectAsState()
+        if (!inRoom) return
+        val micEnabled by listenTogether.voiceMicEnabled.collectAsState()
+        com.metrolist.shared.ui.listentogether.AuDuoMicChip(
+            manager = listenTogether,
+            onToggleMic = { listenTogether.setVoiceMicEnabled(!micEnabled) },
+            modifier = modifier,
+        )
+    }
+
+    @Composable
     override fun isDeviceConnectActive() = false
 
     @Composable

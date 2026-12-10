@@ -44,6 +44,13 @@ interface PlayerPlatform {
     @Composable
     fun hasKaraokePartner(): Boolean = false
 
+    /**
+     * Kontrol mic suara berdua AuDuo, tampil hanya di dalam room.
+     * Satu keadaan dengan halaman Ruangan dan kartu karaoke.
+     */
+    @Composable
+    fun AuDuoVoiceMicControl(modifier: Modifier = Modifier) = Unit
+
     @Composable
     fun isDeviceConnectActive(): Boolean
 

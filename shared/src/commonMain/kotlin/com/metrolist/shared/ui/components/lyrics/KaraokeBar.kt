@@ -52,6 +52,7 @@ import com.metrolist.shared.generated.resources.karaoke_vocal_suppression
 import com.metrolist.shared.generated.resources.karaoke_you
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.AudiciIcons
+import com.metrolist.shared.ui.player.LocalPlayerPlatform
 import com.metrolist.shared.ui.theme.LocalSongAccent
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -153,6 +154,9 @@ fun KaraokeBar(
                 exit = shrinkVertically() + fadeOut(),
             ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Mic suara berdua wajib ada di layar karaoke, satu keadaan
+            // dengan pemutar dan halaman Ruangan.
+            LocalPlayerPlatform.current.AuDuoVoiceMicControl()
             Slider(
                 value = strength,
                 onValueChange = { Settings.shared.karaokeStrength = it },

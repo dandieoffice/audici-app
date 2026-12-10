@@ -76,6 +76,7 @@ import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.isDislikedAsState
 import com.metrolist.shared.ui.components.lyrics.LyricsShareDialog
 import com.metrolist.shared.ui.player.PlayerArtworkCrossfade
+import com.metrolist.shared.ui.listentogether.AuDuoMicChip
 import com.metrolist.shared.ui.player.PlayerPlatform
 import com.metrolist.shared.viewmodels.LyricsUiState
 import com.metrolist.shared.viewmodels.PlayerViewModel
@@ -115,6 +116,36 @@ class AndroidPlayerPlatform(
         val isInRoom by manager?.isInRoom?.collectAsState() ?: remember { mutableStateOf(false) }
         val roomState by manager?.roomState?.collectAsState() ?: remember { mutableStateOf<RoomState?>(null) }
         return isInRoom && (roomState?.users?.size ?: 0) >= 2
+    }
+
+    @Composable
+    override fun AuDuoVoiceMicControl(modifier: Modifier) {
+        val manager = listenTogetherManager ?: return
+        val isInRoom by manager.isInRoom.collectAsState()
+        if (!isInRoom) return
+        val micEnabled by manager.voiceMicEnabled.collectAsState()
+        val context = LocalContext.current
+        val micPermissionLauncher =
+            rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted) manager.setVoiceMicEnabled(true) else manager.onVoiceMicPermissionDenied()
+            }
+        AuDuoMicChip(
+            manager = manager,
+            onToggleMic = {
+                if (micEnabled) {
+                    manager.setVoiceMicEnabled(false)
+                } else if (
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    manager.setVoiceMicEnabled(true)
+                } else {
+                    // Izin mic diminta saat itu juga dari pemutar/karaoke.
+                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            },
+            modifier = modifier,
+        )
     }
 
     @Composable
