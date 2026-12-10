@@ -1,33 +1,40 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Audici Project (C) 2026
+ * Licensed under GPL-3.0 | See git history for contributors
+ */
 
 package com.metrolist.shared.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBarDefaults
@@ -41,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -49,14 +57,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.components.focusOutline
 
 val LocalFloatingNavBar = compositionLocalOf { false }
 
-private val FloatingBarHeight = 64.dp
-private val FloatingItemHeight = 48.dp
-private val FloatingBarShadow = 6.dp
+private val DockHeight = 68.dp
+private val DockCorner = 30.dp
+private val DockShadow = 12.dp
+private val IndicatorCorner = 22.dp
+private val IndicatorInset = 5.dp
 
+/**
+ * Bilah navigasi khas Audici: satu dock melayang selebar layar berisi semua
+ * tab sejajar, ikon garis di atas label, dan pil hijau yang bergeser mengikuti
+ * tab aktif. Tidak ada lagi tombol cari lingkaran terpisah seperti tata letak
+ * lama. Mode rata (floating = false) memakai dock yang sama tanpa margin dan
+ * bayangan, untuk pengguna yang mematikan navigasi melayang di pengaturan.
+ */
 @Composable
 internal fun <T> FloatingNavigation(
     items: List<AdaptiveNavigationItem<T>>,
@@ -69,25 +87,34 @@ internal fun <T> FloatingNavigation(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
+    val motionEnabled = rememberNavigationMotion().enabled
     AnimatedVisibility(
         visible = navigationVisible,
         modifier = modifier,
         enter =
-            expandVertically(
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
-                expandFrom = Alignment.Bottom,
-            ),
+            if (motionEnabled) {
+                slideInVertically(
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 500f),
+                    initialOffsetY = { it / 2 },
+                ) + fadeIn()
+            } else {
+                EnterTransition.None
+            },
         exit =
-            shrinkVertically(
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
-                shrinkTowards = Alignment.Bottom,
-            ),
+            if (motionEnabled) {
+                slideOutVertically(
+                    animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
+                    targetOffsetY = { it / 2 },
+                ) + fadeOut()
+            } else {
+                ExitTransition.None
+            },
     ) {
-        FloatingNavigationBar(
+        AudiciNavigationDock(
             items = items,
             selectedKey = selectedKey,
             onSelect = onSelect,
-            separateKey = separateKey,
+            floating = true,
             itemModifier = itemModifier,
             modifier =
                 Modifier.onSizeChanged { size ->
@@ -98,72 +125,83 @@ internal fun <T> FloatingNavigation(
 }
 
 @Composable
-private fun <T> FloatingNavigationBar(
+internal fun <T> AudiciNavigationDock(
     items: List<AdaptiveNavigationItem<T>>,
     selectedKey: T?,
     onSelect: (T) -> Unit,
-    separateKey: T?,
+    floating: Boolean,
     itemModifier: @Composable (T) -> Modifier,
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
-    val pillItems = items.filter { it.key != separateKey }
-    val separateItem = items.firstOrNull { it.key == separateKey }
+    val motionEnabled = rememberNavigationMotion().enabled
+    val selectedIndex = items.indexOfFirst { it.key == selectedKey }
+    val shape = if (floating) RoundedCornerShape(DockCorner) else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 
-    Row(
+    Box(
         modifier =
             modifier
-                .wrapContentWidth()
+                .fillMaxWidth()
                 .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+                .padding(
+                    start = if (floating) 16.dp else 0.dp,
+                    end = if (floating) 16.dp else 0.dp,
+                    top = if (floating) 8.dp else 0.dp,
+                    bottom = if (floating) 10.dp else 0.dp,
+                ),
     ) {
         Surface(
-            modifier = Modifier.wrapContentWidth().height(FloatingBarHeight),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(DockHeight)
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                        shape = shape,
+                    ),
+            shape = shape,
+            color = containerColor,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = FloatingBarShadow,
+            shadowElevation = if (floating) DockShadow else 0.dp,
         ) {
-            Row(
-                modifier = Modifier.wrapContentWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                pillItems.forEach { item ->
-                    FloatingNavigationItem(
-                        item = item,
-                        selected = item.key == selectedKey,
-                        onClick = { onSelect(item.key) },
-                        modifier = itemModifier(item.key),
+            BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = IndicatorInset)) {
+                val slotWidth = if (items.isEmpty()) 0.dp else maxWidth / items.size
+                if (selectedIndex >= 0 && slotWidth > 0.dp) {
+                    val indicatorOffset by animateDpAsState(
+                        targetValue = slotWidth * selectedIndex,
+                        animationSpec =
+                            if (motionEnabled) {
+                                spring(dampingRatio = 0.78f, stiffness = 420f)
+                            } else {
+                                spring(dampingRatio = 1f, stiffness = 100_000f)
+                            },
+                        label = "audiciDockIndicator",
+                    )
+                    Box(
+                        Modifier
+                            .offset(x = indicatorOffset)
+                            .padding(vertical = IndicatorInset)
+                            .width(slotWidth)
+                            .height(DockHeight - IndicatorInset * 2)
+                            .clip(RoundedCornerShape(IndicatorCorner))
+                            .background(MaterialTheme.colorScheme.primary),
                     )
                 }
-            }
-        }
-
-        if (separateItem != null) {
-            val selected = separateItem.key == selectedKey
-            val container by animateColorAsState(
-                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                label = "floatingSearchContainer",
-            )
-            val content by animateColorAsState(
-                if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                label = "floatingSearchContent",
-            )
-            Surface(
-                onClick = { onSelect(separateItem.key) },
-                modifier = Modifier.size(FloatingBarHeight).then(itemModifier(separateItem.key)),
-                shape = CircleShape,
-                color = container,
-                contentColor = content,
-                shadowElevation = FloatingBarShadow,
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = if (selected) separateItem.selectedIcon else separateItem.icon,
-                        contentDescription = separateItem.label,
-                    )
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    items.forEach { item ->
+                        AudiciDockItem(
+                            item = item,
+                            selected = item.key == selectedKey,
+                            motionEnabled = motionEnabled,
+                            onClick = { onSelect(item.key) },
+                            modifier = itemModifier(item.key).weight(1f),
+                        )
+                    }
                 }
             }
         }
@@ -171,58 +209,68 @@ private fun <T> FloatingNavigationBar(
 }
 
 @Composable
-private fun <T> FloatingNavigationItem(
+private fun <T> AudiciDockItem(
     item: AdaptiveNavigationItem<T>,
     selected: Boolean,
+    motionEnabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val indicator by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0f),
-        label = "floatingItemIndicator",
-    )
     val contentColor by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-        label = "floatingItemContent",
+        label = "audiciDockItemContent",
     )
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(if (pressed) 0.93f else 1f, label = "floatingItemPress")
-    Row(
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && motionEnabled) 0.92f else 1f,
+        label = "audiciDockItemPress",
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected && motionEnabled) 1.1f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+        label = "audiciDockItemIcon",
+    )
+    Column(
         modifier =
             modifier
-                .graphicsLayer {
-                    scaleX = pressScale
-                    scaleY = pressScale
-                }.animateContentSize()
-                .height(FloatingItemHeight)
-                .clip(CircleShape)
-                .background(indicator)
-                .focusOutline(CircleShape)
+                .height(DockHeight)
+                .clip(RoundedCornerShape(IndicatorCorner))
+                .focusOutline(RoundedCornerShape(IndicatorCorner))
                 .selectable(
                     selected = selected,
                     onClick = onClick,
                     role = Role.Tab,
                     interactionSource = interactionSource,
                     indication = ripple(),
-                ).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+                ).graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }.padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         Icon(
             imageVector = if (selected) item.selectedIcon else item.icon,
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(24.dp),
+            modifier =
+                Modifier
+                    .size(24.dp)
+                    .graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    },
         )
-        Spacer(Modifier.width(8.dp))
         Text(
             text = item.label,
             color = contentColor,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp),
         )
     }
 }

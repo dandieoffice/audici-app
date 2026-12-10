@@ -488,14 +488,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 ) { settings.floatingNavBar = it }
                 if (host.platform == SettingsPlatform.ANDROID) {
                     switch(
-                        id = "floatingTopBar",
-                        title = stringResource(Res.string.appearance_floating_top_bar),
-                        description = stringResource(Res.string.appearance_floating_top_bar_description),
-                        checked = settings.floatingTopBar,
-                    ) { settings.floatingTopBar = it }
-                }
-                if (host.platform == SettingsPlatform.ANDROID) {
-                    switch(
                         id = "forceBottomNavBar",
                         title = stringResource(Res.string.force_bottom_navbar),
                         checked = settings.forceBottomNavBar,

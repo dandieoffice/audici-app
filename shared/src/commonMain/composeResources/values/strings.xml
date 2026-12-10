@@ -3558,6 +3558,8 @@
     <string name="onboarding_welcome_description">Listen together, sing along, and relive your favourite songs. A few quick setup steps come first.</string>
     <!-- Translators: Official Audici tagline beneath the welcome heading in the onboarding. -->
     <string name="audici_tagline">Listen together, sing together</string>
+    <!-- Translators: Pill in the Audici header when an app update is available. -->
+    <string name="audici_update_available">Update available</string>
     <!-- Translators: Heading for the AuDuo feature highlight in the onboarding. -->
     <string name="onboarding_feature_auduo_title">AuDuo</string>
     <!-- Translators: Supporting text for the AuDuo feature highlight in the onboarding. -->

@@ -40,6 +40,7 @@ import com.metrolist.shared.generated.resources.home
 import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
+import com.metrolist.shared.generated.resources.recap
 import com.metrolist.shared.generated.resources.recognize_nearby_music
 import com.metrolist.shared.generated.resources.search
 import com.metrolist.shared.generated.resources.settings
@@ -77,6 +78,7 @@ val Screen.labelRes: StringResource?
             Screen.History -> Res.string.menu_history
             Screen.Statistics -> Res.string.statistics
             Screen.ListenTogether -> Res.string.listen_together
+            Screen.Wrapped -> Res.string.recap
             else -> null
         }
 
@@ -86,10 +88,11 @@ val Screen.icon: ImageVector?
             Screen.Home -> AudiciIcons.Home
             Screen.Library -> AudiciIcons.Library
             Screen.Search -> AudiciIcons.Search
-            Screen.Settings -> MetrolistIcons.Outlined.Settings
-            Screen.History -> MetrolistIcons.Outlined.History
+            Screen.Settings -> AudiciIcons.Settings
+            Screen.History -> AudiciIcons.History
             Screen.Statistics -> MetrolistIcons.Outlined.SsidChart
-            Screen.ListenTogether -> MetrolistIcons.Outlined.Group
+            Screen.ListenTogether -> AudiciIcons.AuDuo
+            Screen.Wrapped -> AudiciIcons.Recap
             else -> null
         }
 
@@ -100,10 +103,11 @@ val Screen.iconFilled: ImageVector?
             Screen.Library -> AudiciIcons.LibraryFilled
             Screen.Search -> AudiciIcons.Search
             Screen.EasterEgg -> MetrolistIcons.Filled.QuestionMark
-            Screen.Settings -> MetrolistIcons.Filled.Settings
-            Screen.History -> MetrolistIcons.Filled.History
+            Screen.Settings -> AudiciIcons.Settings
+            Screen.History -> AudiciIcons.History
             Screen.Statistics -> MetrolistIcons.Filled.SsidChart
-            Screen.ListenTogether -> MetrolistIcons.Outlined.Group
+            Screen.ListenTogether -> AudiciIcons.AuDuoFilled
+            Screen.Wrapped -> AudiciIcons.RecapFilled
             else -> null
         }
 
@@ -207,7 +211,7 @@ fun MetrolistNavigationScaffold(
         navigationVisible = navigationVisible,
         floatingNavigation = useFloatingNavigation,
         onFloatingNavigationOccupiedHeightChanged = onFloatingNavigationOccupiedHeightChanged,
-        floatingSeparateKey = Screen.Search.takeIf { it in screens },
+        floatingSeparateKey = null,
         navigationSuiteType = navigationSuiteType,
         navigationSuiteColors =
             NavigationSuiteDefaults.colors(
@@ -251,21 +255,26 @@ fun MetrolistNavigationScaffold(
     )
 }
 
-private fun floatingNavigationItems(): List<Screen> =
+/**
+ * Urutan tab Audici: Beranda, Cari, Koleksi, AuDuo, Rekap.
+ * Dipakai dock navigasi dan arah transisi antar tab.
+ */
+val audiciTabOrder: List<Screen> =
+    listOf(Screen.Home, Screen.Search, Screen.Library, Screen.ListenTogether, Screen.Wrapped)
+
+private fun audiciNavigationItems(): List<Screen> =
     buildList {
         if (Settings.shared.showBottomNavHome) add(Screen.Home)
-        if (Settings.shared.showBottomNavLibrary) add(Screen.Library)
         if (Settings.shared.showBottomNavSearch) add(Screen.Search)
+        if (Settings.shared.showBottomNavLibrary) add(Screen.Library)
+        if (Settings.shared.listenTogetherEnabled) add(Screen.ListenTogether)
+        add(Screen.Wrapped)
         if (isEmpty()) add(Screen.EasterEgg)
     }
 
-private fun visibleNavigationItems(): List<Screen> =
-    buildList {
-        if (Settings.shared.showBottomNavHome) add(Screen.Home)
-        if (Settings.shared.showBottomNavSearch) add(Screen.Search)
-        if (Settings.shared.showBottomNavLibrary) add(Screen.Library)
-        if (isEmpty()) add(Screen.EasterEgg)
-    }
+private fun floatingNavigationItems(): List<Screen> = audiciNavigationItems()
+
+private fun visibleNavigationItems(): List<Screen> = audiciNavigationItems()
 
 private fun Modifier.navigationLongPress(
     onLongPress: () -> Unit,

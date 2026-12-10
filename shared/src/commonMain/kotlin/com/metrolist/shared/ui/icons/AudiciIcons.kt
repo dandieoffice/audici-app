@@ -26,7 +26,9 @@ object AudiciIcons {
                 listOf(
                     "M4 11.5 12 4l8 7.5",
                     "M6.5 9.8V19a1.5 1.5 0 0 0 1.5 1.5h8A1.5 1.5 0 0 0 17.5 19V9.8",
-                    "M9.8 20.5v-5.2a2.2 2.2 0 0 1 4.4 0v5.2",
+                    "M9.6 17.6v-3.4",
+                    "M12 18.6v-5.4",
+                    "M14.4 17.6v-3.4",
                 ),
         )
     }
@@ -45,6 +47,7 @@ object AudiciIcons {
                 listOf(
                     "M10.8 4.2a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2Z",
                     "m15.8 15.8 4.4 4.4",
+                    "M10.8 10.8h.01",
                 ),
         )
     }
@@ -60,6 +63,7 @@ object AudiciIcons {
                     "M9.5 5v14",
                     "M14 5v14",
                     "m17.8 5.6 2.9 12.8",
+                    "M3.6 21h16.8",
                 ),
         )
     }
@@ -183,17 +187,29 @@ object AudiciIcons {
         )
     }
 
-    // Headphone untuk AuDuo: dengerin bareng dalam satu room.
+    // AuDuo: dua kepala tumpang tindih di atas satu lengkung bahu bersama.
     val AuDuo: ImageVector by lazy {
         audiciStrokeIcon(
             name = "Audici.AuDuo",
             paths =
                 listOf(
-                    "M4.5 16.5v-4a7.5 7.5 0 0 1 15 0v4",
-                    "M3.5 14.5h3.2v5.2H3.5Z",
-                    "M17.3 14.5h3.2v5.2h-3.2Z",
-                    "M12 19.7h.01",
+                    "M8.6 5.2a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z",
+                    "M16.4 6.4a2.9 2.9 0 1 0 0 5.8 2.9 2.9 0 0 0 0-5.8Z",
+                    "M3.8 20.2c.7-3.4 2.7-5.1 5.2-5.1 1.5 0 2.8.6 3.7 1.7",
+                    "M14.6 15.6c2.3-.3 4.4 1.2 5.1 4.2",
+                    "M12.4 10.4h.01",
                 ),
+        )
+    }
+
+    val AuDuoFilled: ImageVector by lazy {
+        audiciFillIcon(
+            name = "Audici.AuDuoFilled",
+            path =
+                "M8.6 4.4a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4Z" +
+                    "M16.6 5.8a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z" +
+                    "M2.8 20.6c.8-4.2 3.2-6.3 6.2-6.3 1.8 0 3.3.8 4.4 2.2.5-1 1.3-1.8 2.4-2.2" +
+                    " 2.9-.9 5.8 1.2 6.6 5.4a1.2 1.2 0 0 1-1.2 1.4H4a1.2 1.2 0 0 1-1.2-1.5Z",
         )
     }
 
@@ -227,15 +243,70 @@ object AudiciIcons {
         )
     }
 
-    // Garis naik untuk Recap.
+    // Recap: tiga batang naik seperti ringkasan dengaran yang bertumbuh.
     val Recap: ImageVector by lazy {
         audiciStrokeIcon(
             name = "Audici.Recap",
             paths =
                 listOf(
-                    "M4 4v15.5h16",
-                    "m7 14.5 4-4.5 3.5 2.5L19 7.5",
-                    "M15.8 7.2H19v3.2",
+                    "M5.2 20.4v-5.2",
+                    "M9.8 20.4V10.6",
+                    "M14.4 20.4V6.8",
+                    "M19 20.4V13.8",
+                    "M3.4 20.6h17.2",
+                ),
+        )
+    }
+
+    val RecapFilled: ImageVector by lazy {
+        audiciFillIcon(
+            name = "Audici.RecapFilled",
+            path =
+                "M3.9 14.2h2.6a1 1 0 0 1 1 1v5.4a1 1 0 0 1-1 1H3.9a1 1 0 0 1-1-1v-5.4a1 1 0 0 1 1-1Z" +
+                    "M8.7 9.6h2.6a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H8.7a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" +
+                    "M13.5 5.4h2.6a1 1 0 0 1 1 1v14.2a1 1 0 0 1-1 1h-2.6a1 1 0 0 1-1-1V6.4a1 1 0 0 1 1-1Z" +
+                    "M18.3 12.4h2.6a1 1 0 0 1 1 1v7.2a1 1 0 0 1-1 1h-2.6a1 1 0 0 1-1-1v-7.2a1 1 0 0 1 1-1Z",
+        )
+    }
+
+    // Pengaturan gaya Audici: dua penggeser horizontal.
+    val Settings: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Settings",
+            paths =
+                listOf(
+                    "M4 8h9.5",
+                    "M17.5 8H20",
+                    "M15.5 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z",
+                    "M4 16h2.5",
+                    "M10.5 16H20",
+                    "M8.5 13.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z",
+                ),
+        )
+    }
+
+    // Riwayat: panah melingkar mundur mengelilingi jam.
+    val History: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.History",
+            paths =
+                listOf(
+                    "M4.6 5.4A8.4 8.4 0 1 1 3.8 13",
+                    "M3.6 4v4.6h4.6",
+                    "M12 8v4.4l3 1.8",
+                ),
+        )
+    }
+
+    // Unduhan: panah turun ke alas.
+    val Download: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Download",
+            paths =
+                listOf(
+                    "M12 4v10.4",
+                    "m7.2 10.4 4.8 4.8 4.8-4.8",
+                    "M4.6 19.4h14.8",
                 ),
         )
     }
