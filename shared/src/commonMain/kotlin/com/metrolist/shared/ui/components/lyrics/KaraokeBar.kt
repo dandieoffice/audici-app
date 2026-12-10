@@ -7,6 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -245,22 +248,28 @@ fun KaraokeBar(
             // mic/sinkron/terjemahan, nada/tempo, gaya/animasi, lalu giliran.
             Column(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.padding(top = 6.dp),
+                modifier =
+                    Modifier
+                        .padding(top = 6.dp)
+                        .heightIn(max = 430.dp)
+                        .verticalScroll(rememberScrollState()),
             ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Mic suara berdua wajib ada di layar karaoke, satu keadaan
                 // dengan pemutar dan halaman Ruangan.
                 LocalPlayerPlatform.current.AuDuoVoiceMicControl()
-                FlowRow(
+                Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     TurnChip(
+                        modifier = Modifier.weight(1f),
                         selected = Settings.shared.karaokeSyncEnabled,
                         label = stringResource(Res.string.karaoke_sync),
                         onClick = { Settings.shared.karaokeSyncEnabled = !Settings.shared.karaokeSyncEnabled },
                     )
                     TurnChip(
+                        modifier = Modifier.weight(1f),
                         selected = Settings.shared.lyricsIndonesianTranslation,
                         label = stringResource(Res.string.lyrics_indonesian_translation),
                         onClick = {
@@ -496,11 +505,13 @@ private fun TurnChip(
     selected: Boolean,
     label: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val songAccent = LocalSongAccent.current
     FilterChip(
         selected = selected,
         onClick = onClick,
+        modifier = modifier,
         label = { Text(label, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
         shape = CircleShape,
         colors =
