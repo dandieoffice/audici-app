@@ -297,14 +297,16 @@ TextAlign.Left,
                             }
                         }
                         item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ExpressiveFilterChip(
+                                    modifier = Modifier.weight(1f),
                                     selected = !useStoryLayout,
                                     enabled = !busy,
                                     onClick = { useStoryLayout = false },
                                     label = { Text(stringResource(Res.string.lyrics_share_square_image)) },
                                 )
                                 ExpressiveFilterChip(
+                                    modifier = Modifier.weight(1f),
                                     selected = useStoryLayout,
                                     enabled = !busy,
                                     onClick = { useStoryLayout = true },
@@ -313,14 +315,16 @@ TextAlign.Left,
                             }
                         }
                         item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ExpressiveFilterChip(
+                                    modifier = Modifier.weight(1f),
                                     selected = songCard,
                                     enabled = !busy,
                                     onClick = { songCard = true },
                                     label = { Text(stringResource(Res.string.song)) },
                                 )
                                 ExpressiveFilterChip(
+                                    modifier = Modifier.weight(1f),
                                     selected = !songCard,
                                     enabled = !busy,
                                     onClick = { songCard = false },
@@ -328,6 +332,7 @@ TextAlign.Left,
                                 )
                                 if (onEditLyrics != null && !songCard) {
                                     ExpressiveFilterChip(
+                                        modifier = Modifier.weight(1f),
                                         selected = false,
                                         enabled = !busy,
                                         onClick = onEditLyrics,
@@ -441,25 +446,28 @@ TextAlign.Left,
                 }
                 if (failed) Text(stringResource(Res.string.lyrics_share_failed), color = MaterialTheme.colorScheme.error)
                 if (busy) LoadingIndicator(Modifier.size(24.dp))
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    TextButton(
-                        enabled = !busy,
-                        onClick = onDismiss,
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(Res.string.cancel)) }
+                // Tombol bawah sejajar rapi ukuran seragam: Batal dan Bagikan
+                // sebagai teks sebaris sama lebar, tombol utama penuh di bawah.
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(
+                        modifier = Modifier.weight(1f),
+                            enabled = !busy,
+                            onClick = onDismiss,
+                            shapes = ButtonDefaults.shapes(),
+                        ) { Text(stringResource(Res.string.cancel)) }
+                        Button(
+                        modifier = Modifier.weight(1f),
+                            enabled = !busy,
+                            onClick = {
+                                onShareText(shareText)
+                                onDismiss()
+                            },
+                            shapes = ButtonDefaults.shapes(),
+                        ) { Text(stringResource(Res.string.share_as_text)) }
+                    }
                     Button(
-                        enabled = !busy,
-                        onClick = {
-                            onShareText(shareText)
-                            onDismiss()
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(Res.string.share_as_text)) }
-                    Button(
+                        modifier = Modifier.fillMaxWidth(),
                         enabled = bitmap != null && !busy,
                         onClick = {
                             busy = true

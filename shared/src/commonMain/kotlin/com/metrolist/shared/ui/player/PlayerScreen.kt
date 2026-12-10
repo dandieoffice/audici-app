@@ -1175,7 +1175,11 @@ fun PlayerScreen(
     var canvasMinimalUi by rememberSaveable { mutableStateOf(false) }
     if (!isCanvasBackdropVisible || !allowArtworkExpansion) canvasMinimalUi = false
     val shouldFetchLyrics = playerContentState.isActive && (uiState.isLyricsVisible || uiState.isSubtitleActive)
-    val shouldLoadLyrics = shouldFetchLyrics || (playerContentState.isActive && (Settings.shared.showLyricsOnPlayer || canvasMinimalUi))
+    // Kartu pratinjau lirik di bawah kontrol pemutar Audici butuh lirik
+    // termuat walau lirik aktif di tengah pemutar mati.
+    val shouldLoadLyrics =
+        shouldFetchLyrics ||
+            (playerContentState.isActive && (Settings.shared.showLyricsOnPlayer || canvasMinimalUi || playerType == PlayerType.MODERN))
 
     LaunchedEffect(
         currentSong?.id,
@@ -1921,10 +1925,15 @@ fun PlayerScreen(
                                         .then(
                                             if (scrollsPortrait) {
                                                 // Pulling down past the top still collapses the player.
+                                                // Urutan modifier menentukan gulir jalan atau tidak:
+                                                // tinggi viewport harus di luar verticalScroll.
+                                                // Kalau height(maxHeight) di dalam scroll, tinggi
+                                                // konten terkunci sama dengan viewport, rentang
+                                                // gulir nol, dan kartu di bawah tidak terjangkau.
                                                 Modifier
                                                     .nestedScroll(bottomSheetState.preUpPostDownNestedScrollConnection)
-                                                    .verticalScroll(portraitScroll)
                                                     .height(maxHeight)
+                                                    .verticalScroll(portraitScroll)
                                             } else {
                                                 Modifier.fillMaxHeight()
                                             },
@@ -1941,7 +1950,28 @@ fun PlayerScreen(
                                             .togetherWith(fadeOut(animationSpec = tween(400)))
                                     },
                                     label = "lyricsToggle",
-                                    modifier = if (scrollsPortrait) Modifier.fillMaxWidth().height(maxHeight * 0.66f) else Modifier.weight(1f),
+                                    modifier =
+                                        if (scrollsPortrait) {
+                                            // Area sampul dipadatkan seukuran sampul persegi
+                                            // plus baris atas, supaya judul, bilah posisi, dan
+                                            // kontrol putar muat di atas menu bawah tanpa
+                                            // ketimpa tombol play.
+                                            val artworkAreaHeight =
+                                                if (
+                                                    playerType == PlayerType.MODERN &&
+                                                    !uiState.isLyricsVisible &&
+                                                    !usesFullscreenThumbnail &&
+                                                    !usesCanvasThumbnail &&
+                                                    !artworkBesideTitle
+                                                ) {
+                                                    minOf(screenWidth - 48.dp, maxHeight * 0.46f) + 60.dp
+                                                } else {
+                                                    maxHeight * 0.66f
+                                                }
+                                            Modifier.fillMaxWidth().height(artworkAreaHeight)
+                                        } else {
+                                            Modifier.weight(1f)
+                                        },
                                 ) { showLyrics ->
                                     if (showLyrics) {
                                         LyricsViewWithPosition(
@@ -2353,7 +2383,15 @@ fun PlayerScreen(
                                                     Settings.shared.activeLyricsAboveArtwork &&
                                                         !usesCanvasThumbnail &&
                                                         !usesFullscreenThumbnail
-                                                val showActiveLyrics = Settings.shared.showLyricsOnPlayer || canvasMinimalUi
+                                                // Pemutar Audici: lirik tidak tampil di tengah antara sampul dan
+                                                // judul. Pratinjau lirik ada sebagai kartu di bawah kontrol,
+                                                // lirik penuh hanya pas dibuka.
+                                                val showActiveLyrics =
+                                                    if (playerType == PlayerType.MODERN) {
+                                                        canvasMinimalUi
+                                                    } else {
+                                                        Settings.shared.showLyricsOnPlayer || canvasMinimalUi
+                                                    }
                                                 val hasTimedLyrics =
                                                     remember(uiState.lyrics) { LyricsUtils.hasPlaybackTiming(uiState.lyrics) }
                                                 // Beside the artwork card, synced lyrics take all the height the artwork leaves.

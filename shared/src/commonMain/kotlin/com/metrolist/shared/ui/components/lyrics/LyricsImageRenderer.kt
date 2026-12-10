@@ -336,10 +336,13 @@ internal fun renderLyricsImage(
                     }
                 }
             }
+            // Logo dan blok teks Audici + tagline satu garis rata kiri dengan
+            // thumbnail dan lirik, dan sejajar vertikal di tengah: tinggi logo
+            // 34, blok teks dua baris dipusatkan pada tinggi yang sama.
             val footerScale = scale * contentScale
-            val badgeSide = 30f * footerScale
+            val badgeSide = 34f * footerScale
             val badgeLeft = padding + (if (story) 18f else 0f) * footerScale
-            val badgeTop = (footerTop + verticalOffset) * scale + (if (story) -3f else 2f) * footerScale
+            val badgeTop = (footerTop + verticalOffset) * scale
             val badgeClip =
                 Path().apply {
                     addRoundRect(
@@ -351,22 +354,24 @@ internal fun renderLyricsImage(
                     with(logo) { draw(Size(badgeSide, badgeSide)) }
                 }
             }
+            val footerTextX = layout.padding + (if (story) 62f else 42f) * contentScale
+            val footerTextWidth = layout.lyricsWidth - (if (story) 80f else 54f) * contentScale
             label(
                 appName,
-                layout.padding + (if (story) 62f else 42f) * contentScale,
-                footerTop + verticalOffset + (if (story) 8f else 13f) * contentScale,
+                footerTextX,
+                footerTop + verticalOffset + (if (story) 5f else 3f) * contentScale,
                 (if (story) 12f else 14f) * contentScale,
-                secondaryColor,
-                layout.lyricsWidth - (if (story) 80f else 54f) * contentScale,
+                textColor,
+                footerTextWidth,
             )
             if (tagline.isNotBlank()) {
                 label(
                     tagline,
-                    layout.padding + (if (story) 62f else 42f) * contentScale,
-                    footerTop + verticalOffset + (if (story) 20f else 26f) * contentScale,
+                    footerTextX,
+                    footerTop + verticalOffset + (if (story) 20f else 20f) * contentScale,
                     (if (story) 8f else 9f) * contentScale,
                     secondaryColor,
-                    layout.lyricsWidth - (if (story) 80f else 54f) * contentScale,
+                    footerTextWidth,
                     shrinkToFit = true,
                 )
             }
