@@ -36,7 +36,7 @@ Prinsip: pakai source yang ada dan modifikasi, bukan bangun dari awal. Rilis pri
 ## Tahap 4 - Fitur khas
 
 - [ ] Karaoke: tekan vokal + lirik giliran warna
-- [ ] Port audio ArchiveTune: EBU R128, hi-res, EQ/spatial, tempo/pitch
+- [ ] Port audio ArchiveTune: EBU R128, hi-res, EQ/spatial, tempo/pitch (sebagian: ukur R128 + penanda kualitas stream di `feat/archivetune-audio`; EQ/tempo/pitch sudah ada di basis; belum ada jalur bit-perfect/DAC)
 - [ ] Chat teks di room (lewat relay)
 - [ ] Recap pribadi + recap Duo
 

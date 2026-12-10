@@ -49,6 +49,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.about
 import com.metrolist.shared.generated.resources.album
 import com.metrolist.shared.generated.resources.artist
+import com.metrolist.shared.generated.resources.audio_quality
 import com.metrolist.shared.generated.resources.bitrate
 import com.metrolist.shared.generated.resources.bitrate_value
 import com.metrolist.shared.generated.resources.cached_audio
@@ -69,6 +70,8 @@ import com.metrolist.shared.generated.resources.likes
 import com.metrolist.shared.generated.resources.listening_times
 import com.metrolist.shared.generated.resources.local_file
 import com.metrolist.shared.generated.resources.loudness
+import com.metrolist.shared.generated.resources.loudness_lufs_value
+import com.metrolist.shared.generated.resources.loudness_measured
 import com.metrolist.shared.generated.resources.loudness_value
 import com.metrolist.shared.generated.resources.media_id
 import com.metrolist.shared.generated.resources.mime_type
@@ -80,6 +83,10 @@ import com.metrolist.shared.generated.resources.sample_rate
 import com.metrolist.shared.generated.resources.sample_rate_value
 import com.metrolist.shared.generated.resources.source
 import com.metrolist.shared.generated.resources.statistics
+import com.metrolist.shared.generated.resources.stream_quality_high
+import com.metrolist.shared.generated.resources.stream_quality_hires_lossless
+import com.metrolist.shared.generated.resources.stream_quality_lossless
+import com.metrolist.shared.generated.resources.stream_quality_standard
 import com.metrolist.shared.generated.resources.subscribers
 import com.metrolist.shared.generated.resources.title
 import com.metrolist.shared.generated.resources.total_listening
@@ -92,6 +99,8 @@ import com.metrolist.shared.generated.resources.volume
 import com.metrolist.shared.generated.resources.yes
 import com.metrolist.shared.generated.resources.youtube_music
 import com.metrolist.shared.model.SongItem
+import com.metrolist.shared.playback.AudioStreamQuality
+import com.metrolist.shared.playback.audioStreamQuality
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.components.Scrollbar
@@ -225,9 +234,29 @@ fun SongDetailsContent(
                 (runtimeResource?.sampleRate ?: storedFormat?.sampleRate)?.takeIf { it > 0 }?.let {
                     add(stringResource(Res.string.sample_rate) to stringResource(Res.string.sample_rate_value, it))
                 }
+                (runtimeResource?.audioStreamQuality() ?: storedFormat?.audioStreamQuality())?.let { quality ->
+                    add(
+                        stringResource(Res.string.audio_quality) to
+                            stringResource(
+                                when (quality) {
+                                    AudioStreamQuality.HI_RES_LOSSLESS -> Res.string.stream_quality_hires_lossless
+                                    AudioStreamQuality.LOSSLESS -> Res.string.stream_quality_lossless
+                                    AudioStreamQuality.HIGH -> Res.string.stream_quality_high
+                                    AudioStreamQuality.STANDARD -> Res.string.stream_quality_standard
+                                },
+                            ),
+                    )
+                }
                 loudnessDb?.let {
                     add(
                         stringResource(Res.string.loudness) to stringResource(Res.string.loudness_value, formatLoudness(it)),
+                    )
+                }
+                val measuredLoudnessDb = runtimeResource?.perceptualLoudnessDb ?: storedFormat?.perceptualLoudnessDb
+                measuredLoudnessDb?.let {
+                    add(
+                        stringResource(Res.string.loudness_measured) to
+                            stringResource(Res.string.loudness_lufs_value, formatLoudness(it)),
                     )
                 }
                 if (runtimeResource != null && volume != null) {

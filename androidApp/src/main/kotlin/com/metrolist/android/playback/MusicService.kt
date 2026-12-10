@@ -161,6 +161,7 @@ import com.metrolist.shared.youtube.playback.StreamResolver
 import com.metrolist.shared.youtube.playback.matchingLiveState
 import com.metrolist.shared.youtube.playback.playbackErrorResource
 import com.metrolist.shared.youtube.playback.playbackSessionIdentityFingerprint
+import com.metrolist.shared.youtube.playback.toCachedFormatEntity
 import com.metrolist.shared.youtube.playback.toPlaybackLogDetails
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -646,6 +647,9 @@ class MusicService :
                 isVideoTransitionPending = { ::videoMode.isInitialized && videoMode.isVideoModeResolving.value },
                 isCasting = { castManager.state.value.isConnected },
                 sabrPlaybackCache = audioCacheManager.sabrPlaybackCache,
+                onMeasuredLoudness = { resource, lufs ->
+                    serviceScope.launch { recordMeasuredLoudness(resource, lufs) }
+                },
             )
         restorePlaybackParameters()
         queueCoordinator =
@@ -3109,6 +3113,31 @@ class MusicService :
         val clear = playbackPersistenceWriter.requestClear()
         pendingPlaybackClear = clear
         playbackPersistenceRequests.trySend(clear)
+    }
+
+    /**
+     * Stores the EBU R128 loudness measured during playback, so the next play
+     * of the same song normalizes from the measured value instead of the
+     * YouTube metadata estimate. An existing cached format keeps its data and
+     * only gains the measurement; without one, the resolved stream itself
+     * becomes the cached format.
+     */
+    private suspend fun recordMeasuredLoudness(
+        resource: PlaybackResource,
+        lufs: Double,
+    ) {
+        if (!lufs.isFinite() || lufs < -70.0) return
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val videoId = resource.videoId
+                val stored = database.dao().format(videoId).first()
+                val fromResource =
+                    resource.toCachedFormatEntity(videoId, resource.mimeType, resource.contentLengthBytes ?: 0L)
+                        ?.copy(perceptualLoudnessDb = lufs)
+                val updated = stored?.copy(perceptualLoudnessDb = lufs) ?: fromResource
+                updated?.let { database.dao().upsert(it) }
+            }.onFailure { Timber.e(it, "Failed to store measured loudness") }
+        }
     }
 
     private fun clearFinalPersistedPlaybackState(): Job? {

@@ -375,6 +375,7 @@ class ExoPlaybackPlayer(
     private val isVideoTransitionPending: () -> Boolean = { false },
     private val isCasting: () -> Boolean = { false },
     private val sabrPlaybackCache: SabrPlaybackCache = SabrPlaybackCache(),
+    private val onMeasuredLoudness: ((PlaybackResource, Double) -> Unit)? = null,
 ) : AndroidPlaybackPlayer {
     private val context = context.applicationContext
     private val powerManager = this.context.getSystemService(PowerManager::class.java)
@@ -417,7 +418,16 @@ class ExoPlaybackPlayer(
         role: AndroidPlaybackPlayerRole = AndroidPlaybackPlayerRole.PRIMARY,
         audioSessionId: Int = sharedAudioSessionId,
     ): ExoPlayer {
-        val normalization = NormalizationAudioProcessor { it.normalizationGain().coerceAtLeast(1f) }
+        val normalization =
+            NormalizationAudioProcessor(
+                gain = { it.normalizationGain().coerceAtLeast(1f) },
+                measureLoudness = { Settings.shared.audioNormalization },
+                onMeasuredLoudness = { resource, lufs ->
+                    // The processor calls back on the audio thread; hop to the
+                    // player scope before touching anything else.
+                    scope.launch { onMeasuredLoudness?.invoke(resource, lufs) }
+                },
+            )
         val karaoke = KaraokeAudioProcessor().also { it.refresh(Settings.shared.karaokeEnabled, Settings.shared.karaokeStrength) }
         lateinit var createdPlayer: ExoPlayer
         var routeObserved = false
