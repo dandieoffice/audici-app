@@ -276,6 +276,55 @@ object AudiciIcons {
         )
     }
 
+    val MoreVert: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.MoreVert",
+            paths = listOf("M12 5.2h.01", "M12 12h.01", "M12 18.8h.01"),
+        )
+    }
+
+    val Close: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Close",
+            paths = listOf("M6 6l12 12", "M18 6L6 18"),
+        )
+    }
+
+    val Grid: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Grid",
+            paths =
+                listOf(
+                    "M4.5 4.5h6v6h-6Z",
+                    "M13.5 4.5h6v6h-6Z",
+                    "M4.5 13.5h6v6h-6Z",
+                    "M13.5 13.5h6v6h-6Z",
+                ),
+        )
+    }
+
+    val List: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.List",
+            paths =
+                listOf(
+                    "M9 6h11",
+                    "M9 12h11",
+                    "M9 18h11",
+                    "M4.5 6h.01",
+                    "M4.5 12h.01",
+                    "M4.5 18h.01",
+                ),
+        )
+    }
+
+    val Plus: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Plus",
+            paths = listOf("M12 5v14", "M5 12h14"),
+        )
+    }
+
     // Pengaturan gaya Audici: dua penggeser horizontal.
     val Settings: ImageVector by lazy {
         audiciStrokeIcon(

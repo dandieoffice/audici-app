@@ -1084,7 +1084,7 @@ fun GridCard(
                 cover = cover,
                 localArtwork = localArtwork,
                 iconSize = 56.dp,
-                cornerRadius = uiEnhanced(ThumbnailCornerRadius, 12.dp),
+                cornerRadius = uiEnhanced(ThumbnailCornerRadius, 16.dp),
                 shape = artistId?.let { artistArtworkShape(it) } ?: RoundedCornerShape(uiEnhanced(ThumbnailCornerRadius, 16.dp)),
                 iconModifier = iconModifier,
                 overlay = artworkOverlay,
@@ -1093,12 +1093,12 @@ fun GridCard(
                 isPlaying = isPlaying,
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             title,
             style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 19.sp),
             color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
@@ -1140,13 +1140,13 @@ fun ListCard(
     isPlaying: Boolean = false,
 ) {
     Row(
-        Modifier.fillMaxWidth().height(48.dp),
+        Modifier.fillMaxWidth().height(52.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(
             thumbnail,
             icon,
-            modifier = Modifier.squareArtworkSlot(48.dp, artworkAspectRatio).then(artworkModifier),
+            modifier = Modifier.squareArtworkSlot(52.dp, artworkAspectRatio).then(artworkModifier),
             iconSize = 24.dp,
             cover = cover,
             localArtwork = localArtwork,
@@ -1158,12 +1158,12 @@ fun ListCard(
             isCurrent = isCurrent,
             isPlaying = isPlaying,
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 17.sp),
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = titleModifier,
@@ -1171,7 +1171,7 @@ fun ListCard(
             if (subtitle.isNotEmpty()) {
                 Text(
                     subtitle,
-                    style = MaterialTheme.typography.labelSmall.copy(lineHeight = 12.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

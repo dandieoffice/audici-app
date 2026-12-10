@@ -10,6 +10,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
@@ -75,6 +78,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -93,6 +98,7 @@ import com.metrolist.shared.generated.resources.display_density
 import com.metrolist.shared.generated.resources.filter_downloaded
 import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.library_albums_liked_empty
+import com.metrolist.shared.generated.resources.library_empty_hint
 import com.metrolist.shared.generated.resources.library_load_failed
 import com.metrolist.shared.generated.resources.liked
 import com.metrolist.shared.generated.resources.playlist_direction_ascending
@@ -130,6 +136,7 @@ import com.metrolist.shared.settings.displayTitle
 import com.metrolist.shared.settings.moveLibraryItems
 import com.metrolist.shared.settings.orderLibraryItems
 import com.metrolist.shared.state.SongLikeState
+import com.metrolist.shared.ui.components.AudiciEntrance
 import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
@@ -145,6 +152,7 @@ import com.metrolist.shared.ui.components.menuAnchorSemantics
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
@@ -569,12 +577,20 @@ fun LibraryContent(
                             item(key = "library_error", contentType = "status", span = { GridItemSpan(maxLineSpan) }) {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                    shape = MaterialTheme.shapes.extraLarge,
-                                    color = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                    shape = RoundedCornerShape(24.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    border =
+                                        BorderStroke(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.error.copy(alpha = 0.4f),
+                                        ),
                                 ) {
-                                    Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-                                        Text(stringResource(Res.string.library_load_failed))
+                                    Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                                        Text(
+                                            stringResource(Res.string.library_load_failed),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                        )
                                         onRetry?.let { retry ->
                                             TextButton(
                                                 onClick = retry,
@@ -582,7 +598,7 @@ fun LibraryContent(
                                                 shapes = ButtonDefaults.shapes(),
                                                 colors =
                                                     ButtonDefaults.textButtonColors(
-                                                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                                        contentColor = MaterialTheme.colorScheme.primary,
                                                     ),
                                             ) {
                                                 Text(stringResource(Res.string.try_again))
@@ -617,33 +633,74 @@ fun LibraryContent(
                         }
                         if (searchedItems.isEmpty() && searchedAutoPlaylists.isEmpty() && !error) {
                             item(key = "library_empty", contentType = "status", span = { GridItemSpan(maxLineSpan) }) {
-                                Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-                                    if (isLoading) {
-                                        Column(
-                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                                        ) {
-                                            ContainedLoadingIndicator(label = text.loading)
+                                AudiciEntrance {
+                                    Box(
+                                        Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (isLoading) {
+                                            Column(
+                                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                            ) {
+                                                ContainedLoadingIndicator(label = text.loading)
+                                            }
+                                        } else {
+                                            Column(
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(28.dp))
+                                                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                                                        .border(
+                                                            1.dp,
+                                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                                            RoundedCornerShape(28.dp),
+                                                        ).padding(horizontal = 24.dp, vertical = 32.dp)
+                                                        .semantics { liveRegion = LiveRegionMode.Polite },
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                            ) {
+                                                Box(
+                                                    Modifier
+                                                        .size(64.dp)
+                                                        .clip(CircleShape)
+                                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Icon(
+                                                        when {
+                                                            searchQuery.isNotBlank() -> AudiciIcons.Search
+                                                            showsLikedAlbums -> AudiciIcons.FavoriteBorder
+                                                            else -> AudiciIcons.Library
+                                                        },
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(30.dp),
+                                                    )
+                                                }
+                                                Text(
+                                                    when {
+                                                        searchQuery.isNotBlank() -> text.searchNoResults
+                                                        showsLikedAlbums -> stringResource(Res.string.library_albums_liked_empty)
+                                                        else -> text.empty
+                                                    },
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    textAlign = TextAlign.Center,
+                                                )
+                                                if (searchQuery.isBlank() && !showsLikedAlbums) {
+                                                    Text(
+                                                        stringResource(Res.string.library_empty_hint),
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        textAlign = TextAlign.Center,
+                                                    )
+                                                }
+                                            }
                                         }
-                                    } else {
-                                        Text(
-                                            when {
-                                                searchQuery.isNotBlank() -> {
-                                                    text.searchNoResults
-                                                }
-
-                                                showsLikedAlbums -> {
-                                                    stringResource(Res.string.library_albums_liked_empty)
-                                                }
-
-                                                else -> {
-                                                    text.empty
-                                                }
-                                            },
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                        )
                                     }
                                 }
                             }
@@ -787,7 +844,8 @@ private fun LibraryHeader(
             }
         }
     val visibleFilter = selectedFilter.takeIf { it in filterOptions }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    AudiciEntrance {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ChipShelf(
             options = filterOptions,
             selectedOption = visibleFilter,
@@ -835,6 +893,11 @@ private fun LibraryHeader(
                         leadingButton = {
                             SplitButtonDefaults.TonalLeadingButton(
                                 onClick = { sortExpanded = true },
+                                colors =
+                                    ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    ),
                                 modifier =
                                     Modifier
                                         .tvFocusHighlight(
@@ -856,7 +919,11 @@ private fun LibraryHeader(
                         },
                         trailingButton = {
                             SplitButtonDefaults.TrailingButton(
-                                colors = ButtonDefaults.filledTonalButtonColors(),
+                                colors =
+                                    ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    ),
                                 elevation = ButtonDefaults.filledTonalButtonElevation(),
                                 onClick = {
                                     Settings.shared.setLibrarySorting(
@@ -923,7 +990,7 @@ private fun LibraryHeader(
                 }
                 FilledTonalIconButton(
                     onClick = onSearchToggle,
-                    modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape),
+                    modifier = Modifier.size(44.dp).tvFocusHighlight(CircleShape),
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor =
@@ -942,7 +1009,7 @@ private fun LibraryHeader(
                     shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(
-                        if (isSearchOpen) MetrolistIcons.Default.Close else MetrolistIcons.Default.Search,
+                        if (isSearchOpen) AudiciIcons.Close else AudiciIcons.Search,
                         contentDescription = text.search,
                     )
                 }
@@ -972,7 +1039,7 @@ private fun LibraryHeader(
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
             ) {
                 listOf(false, true).forEachIndexed { index, grid ->
-                    val icon = if (grid) MetrolistIcons.Default.GridView else MetrolistIcons.AutoMirrored.Outlined.List
+                    val icon = if (grid) AudiciIcons.Grid else AudiciIcons.List
                     val label = if (grid) text.grid else text.list
                     customItem(
                         buttonGroupContent = {
@@ -982,7 +1049,7 @@ private fun LibraryHeader(
                                 checked = isGridView == grid,
                                 interactionSource = interactionSource,
                                 onCheckedChange = { onGridViewChange(grid) },
-                                modifier = Modifier.size(40.dp).animateWidth(interactionSource, 12.dp).tvFocusHighlight(shapes.shape),
+                                modifier = Modifier.size(44.dp).animateWidth(interactionSource, 12.dp).tvFocusHighlight(shapes.shape),
                                 shapes = shapes,
                                 colors =
                                     ToggleButtonDefaults.colors(
@@ -1009,6 +1076,7 @@ private fun LibraryHeader(
                 }
             }
         }
+    }
     }
 }
 
@@ -1078,8 +1146,8 @@ private fun AutoPlaylistBadge(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
     ) {
         Text(
             label,

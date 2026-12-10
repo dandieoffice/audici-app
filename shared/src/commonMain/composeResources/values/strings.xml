@@ -2891,6 +2891,8 @@
     <string name="library_sort_updated">Updated</string>
     <!-- Translators: Empty-state message for empty in the Library. -->
     <string name="library_empty">Your library is empty</string>
+    <!-- Translators: Hint under the empty library state. -->
+    <string name="library_empty_hint">Songs, albums, and playlists you save will show up here.</string>
     <!-- Translators: Empty-state message on the Library Albums page when the Liked filter has no albums. "Library" is the filter chip name. -->
     <string name="library_albums_liked_empty">No liked albums. Select Library to see albums from your library songs.</string>
     <!-- Translators: Label for new playlist in the Library. -->

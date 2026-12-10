@@ -789,6 +789,7 @@
     <string name="you">Anda</string>
     <string name="library_sort_updated">Diperbarui</string>
     <string name="library_empty">Koleksi Anda kosong</string>
+    <string name="library_empty_hint">Lagu, album, dan playlist yang kamu simpan akan muncul di sini.</string>
     <string name="new_playlist">Playlist baru</string>
     <string name="new_label">Baru</string>
     <string name="sort_options">Opsi sortir</string>
