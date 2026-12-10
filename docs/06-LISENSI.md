@@ -3,6 +3,7 @@
 ## Lisensi kode
 
 - Metrolist: GPL-3.0. ArchiveTune: GPL-3.0. Audici sebagai karya turunan keduanya: **GPL-3.0**.
+- Suara berdua AuDuo memakai WebRTC lewat `io.getstream:stream-webrtc-android` (Apache-2.0; WebRTC di dalamnya BSD-3-Clause), kompatibel dengan GPL-3.0.
 - Konsekuensi rilis publik: source code Audici wajib dibuka dengan lisensi yang sama, notice lisensi dan atribusi penulis asli dipertahankan.
 
 ## Branding

@@ -95,3 +95,48 @@ message VoiceStatePayload {
 Sesudah skema di atas masuk upstream, ganti cabang manual di codec JVM dengan
 tipe hasil generate `Listentogether.VoiceSignalPayload` dan
 `Listentogether.VoiceStatePayload`, dan hapus komentar penanda di `MessageCodec`.
+
+### Mesin suara Android (WebRTC)
+
+Sejak 14.1.3 klien Android punya mesin suara beneran
+(`shared/src/androidMain/.../AuDuoVoiceEngine.android.kt`, pustaka
+`io.getstream:stream-webrtc-android`). Desktop dan iOS belum punya runtime
+WebRTC, tombol mic di sana menjawab "tidak tersedia". Suara hanya antara
+dua anggota pertama room (host + tamu pertama); anggota berikutnya tidak
+dapat koneksi suara. Mic mati secara bawaan, hanya menyala dari tombol mic
+sesudah izin `RECORD_AUDIO` diberikan; menerima suara partner tidak butuh
+mic sendiri menyala (offer dijawab receive-only). Mute mematikan track
+sekaligus perekamnya, keluar room membuang peer connection dan perangkat
+audio.
+
+Musik tetap jalan selama ngobrol/karaoke: mesin suara tidak mengambil
+audio focus dan tidak mengubah mode audio ke `MODE_IN_COMMUNICATION`
+(keduanya bikin pemutar musik duck/pause dan suara pindah ke earpiece).
+Suara partner diputar dengan atribut `USAGE_MEDIA` supaya bercampur dengan
+musik di output yang sama. Konsekuensinya, echo cancellation WebRTC hanya
+tahu suara partner sebagai referensi, bukan musiknya, jadi di loudspeaker
+partner bisa dengar bocoran lagu dari mic. Headset menghilangkan itu.
+
+### STUN dan TURN
+
+Bawaan klien hanya STUN publik (`stun.l.google.com:19302` dan
+`stun.cloudflare.com:3478`). Itu cukup bila minimal satu HP berada di
+belakang NAT yang bisa dipetakan (umumnya WiFi rumahan). Dua HP yang
+sama-sama di belakang CGNAT operator seluler atau NAT simetris tidak bisa
+saling menjangkau langsung: ICE gagal dan suara tidak pernah tersambung,
+walau signaling lewat relay lancar. Untuk kasus itu TURN wajib ada.
+
+Slot TURN sudah disiapkan kosong di `AuDuoVoiceEngine.android.kt`
+(`TURN_SERVERS`, tanpa kredensial apa pun karena repo ini publik). Cara
+mengisinya nanti, urut dari yang paling aman:
+
+1. Kredensial efemeral dari relay (disarankan): relay mengeluarkan
+   username/password TURN berumur pendek per room (pola coturn
+   `use-auth-secret`, HMAC-SHA1), klien memintanya saat masuk room.
+   Butuh pesan protokol baru + server TURN (coturn di VPS cukup, beban
+   suara Opus kecil, sekitar 30-50 kbps per arah).
+2. Layanan TURN terkelola (mis. Cloudflare TURN) dengan kredensial
+   efemeral yang sama polanya.
+3. Kredensial statis yang ditulis ke `TURN_SERVERS` hanya untuk build
+   pribadi, jangan pernah di-commit ke repo publik: siapa pun bisa
+   memakai relay itu atas biaya pemiliknya.

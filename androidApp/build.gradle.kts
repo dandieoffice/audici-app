@@ -371,6 +371,11 @@ android {
 
         jniLibs {
             useLegacyPackaging = true
+            // WebRTC voice ships ARM natives only in the APK; the x86 and
+            // x86_64 builds from the AAR would add about 25 MB for
+            // emulators that cannot use the mic path anyway.
+            excludes += "lib/x86/libjingle_peerconnection_so.so"
+            excludes += "lib/x86_64/libjingle_peerconnection_so.so"
             keepDebugSymbols +=
                 setOf(
                     "**/libandroidx.graphics.path.so",

@@ -257,7 +257,14 @@ class ListenTogetherManager(
     private val scope = CoroutineScope(callerScope.coroutineContext + managerJob)
     private val duoPlayTracker = DuoPlayTracker()
     private val codec = createListenTogetherMessageCodec()
-    private val voiceEngine: AuDuoVoiceEngine? = createAuDuoVoiceEngine()
+    private val voiceEngine: AuDuoVoiceEngine? =
+        createAuDuoVoiceEngine { type, targetUserId, data ->
+            when (type) {
+                MessageTypes.VOICE_OFFER -> sendVoiceOffer(targetUserId, data)
+                MessageTypes.VOICE_ANSWER -> sendVoiceAnswer(targetUserId, data)
+                MessageTypes.VOICE_ICE -> sendVoiceIce(targetUserId, data)
+            }
+        }
 
     /** True only when this build ships a voice call engine. */
     val voiceEngineAvailable: Boolean get() = voiceEngine != null
@@ -950,7 +957,10 @@ class ListenTogetherManager(
             if (!_isInRoom.value) return@launch
             val engine = voiceEngine
             if (enabled) {
-                if (engine?.setMicrophoneEnabled(true) != true) return@launch
+                if (engine?.setMicrophoneEnabled(true) != true) {
+                    _events.tryEmit(ListenTogetherEvent.VoiceUnavailable)
+                    return@launch
+                }
                 _voiceMicEnabled.value = true
                 broadcastVoiceState(true)
             } else {
@@ -1063,6 +1073,24 @@ class ListenTogetherManager(
         scope.launch {
             snapshotFlow { Settings.shared.listenTogetherEnabled }.collect { enabled ->
                 if (!enabled) disconnectIntegration()
+            }
+        }
+        // Keep the voice engine's view of the room current: it pairs the
+        // first two connected members and tears the call down when the
+        // partner leaves or the room state clears.
+        voiceEngine?.let { engine ->
+            scope.launch {
+                combine(_roomState, _userId) { state, selfUserId ->
+                    selfUserId to
+                        state
+                            ?.users
+                            ?.filter { it.isConnected }
+                            ?.map { it.userId }
+                            .orEmpty()
+                }.distinctUntilChanged()
+                    .collect { (selfUserId, roomUserIds) ->
+                        engine.updateRoomUsers(selfUserId, roomUserIds)
+                    }
             }
         }
     }

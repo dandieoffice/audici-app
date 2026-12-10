@@ -463,6 +463,11 @@ kotlin {
                 implementation(libs.media3.exoplayer)
                 implementation(libs.media3.common)
                 implementation(libs.media3.datasource)
+
+                // AuDuo voice calls (org.webrtc). The AAR also carries
+                // x86/x86_64 natives; androidApp packaging excludes those
+                // two so the universal APK only grows by the ARM builds.
+                implementation(libs.stream.webrtc.android)
             }
         }
         // Desktop and iOS both render through Skia.
