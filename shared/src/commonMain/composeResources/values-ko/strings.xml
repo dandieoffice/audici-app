@@ -2583,9 +2583,6 @@
     <string name="cache_whole_song_while_playing_desc">스트리밍 중인 노래를 앞부분만 버퍼링하지 않고 나머지까지 바로 가져옵니다. 데이터를 더 사용합니다.</string>
     <string name="clearing_search_history">검색 기록 지우는 중…</string>
     <string name="credits_desktop_lead">데스크톱 수석 개발자</string>
-    <string name="support_prompt_title">앱이 마음에 드시나요?</string>
-    <string name="support_prompt_message">개발자들을 후원해 Audici 개발을 응원해 주세요. 후원할 개발자를 탭하면 후원 페이지가 열립니다.</string>
-    <string name="support_prompt_never_show">다시 표시 안 함</string>
     <string name="discord_browsing">둘러보는 중</string>
     <string name="devtools_playback_log_title">앱 이벤트 로그</string>
     <string name="devtools_playback_log_count">이벤트 %1$d개 기록됨</string>
