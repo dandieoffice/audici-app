@@ -212,7 +212,7 @@ internal fun renderLyricsImage(
                     cornerRadius = CornerRadius(28f * scale),
                 )
             }
-            artwork?.let {
+            if (!songCard) artwork?.let {
                 val topLeft = Offset(layout.artworkX * scale, (layout.artworkTop + verticalOffset) * scale)
                 val artworkSide = layout.artworkSize * scale
                 if (story) {
@@ -291,7 +291,7 @@ internal fun renderLyricsImage(
                 } else {
                     340f - layout.padding - headerX
                 }
-            label(
+            if (!songCard) label(
                 title,
                 headerX,
                 layout.titleTop + verticalOffset,
@@ -299,7 +299,7 @@ internal fun renderLyricsImage(
                 textColor,
                 headerWidth,
             )
-            label(
+            if (!songCard) label(
                 artist,
                 headerX,
                 layout.artistTop + verticalOffset,
@@ -316,14 +316,16 @@ internal fun renderLyricsImage(
                     }
             if (songCard) {
                 artwork?.let {
-                    val side = minOf(textWidth, textHeight)
-                    val left = textLeft + (textWidth - side) / 2f
-                    val top = lyricsTop + lyricsInsetY + verticalOffsetPx + (textHeight - side) / 2f
+                    val side = minOf(textWidth, textHeight * 0.78f)
+                    val left = textLeft
+                    val top = lyricsTop + lyricsInsetY + verticalOffsetPx - 34f * scale
                     val clip =
                         Path().apply {
                             addRoundRect(RoundRect(left, top, left + side, top + side, CornerRadius(24f * scale)))
                         }
                     clipPath(clip) { drawCover(it, Offset(left, top), side) }
+                    label(title, layout.padding + if (story) 18f * contentScale else 0f, (top + side) / scale + 14f, 20f * contentScale, textColor, layout.lyricsWidth - if (story) 36f * contentScale else 0f)
+                    label(artist, layout.padding + if (story) 18f * contentScale else 0f, (top + side) / scale + 40f, 15f * contentScale, secondaryColor, layout.lyricsWidth - if (story) 36f * contentScale else 0f)
                 }
             } else {
                 clipRect(textLeft, textTop, textLeft + textWidth, textTop + textClipHeight) {
