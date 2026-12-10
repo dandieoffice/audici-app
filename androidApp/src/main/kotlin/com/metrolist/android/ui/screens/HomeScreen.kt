@@ -24,6 +24,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,7 +61,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.Offset
@@ -63,6 +73,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.android.LocalMiniPlayerBottomInset
@@ -95,10 +106,12 @@ import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.isAvailableOffline
 import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.AudiciEntrance
 import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
+import com.metrolist.shared.ui.icons.AudiciIcons
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
@@ -318,43 +331,71 @@ fun HomeScreen(
 
                     isOffline && uiState.hasNoHomeContent() -> {
                         item(key = "home_offline") {
-                            Text(stringResource(Res.string.home_offline_empty), modifier = Modifier.padding(24.dp))
+                            AudiciEntrance {
+                                HomeStateCard(
+                                    icon = AudiciIcons.Library,
+                                    text = stringResource(Res.string.home_offline_empty),
+                                )
+                            }
                         }
                     }
 
                     !isOffline && uiState.error != null -> {
                         item {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                            ) {
-                                Text(stringResource(Res.string.error_occurred))
-                                ErrorBox(
-                                    uiState.error?.localizedYouTubeRequestError(Res.string.home_load_failed)
-                                        ?: stringResource(Res.string.home_load_failed),
-                                )
-                                TextButton(onClick = { viewModel.shared.refresh {} }, shapes = ButtonDefaults.shapes()) {
-                                    Text(stringResource(Res.string.try_again))
+                            AudiciEntrance {
+                                Column(
+                                    modifier =
+                                        Modifier
+                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                            .clip(RoundedCornerShape(24.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                                            .border(
+                                                1.dp,
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                                                RoundedCornerShape(24.dp),
+                                            ).padding(20.dp),
+                                ) {
+                                    Text(
+                                        stringResource(Res.string.error_occurred),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    ErrorBox(
+                                        uiState.error?.localizedYouTubeRequestError(Res.string.home_load_failed)
+                                            ?: stringResource(Res.string.home_load_failed),
+                                    )
+                                    TextButton(
+                                        onClick = { viewModel.shared.refresh {} },
+                                        shapes = ButtonDefaults.shapes(),
+                                    ) {
+                                        Text(stringResource(Res.string.try_again))
+                                    }
                                 }
                             }
                         }
                     }
 
                     else -> {
-                        item {
-                            ChipShelf(
+                        item(key = "home_chips") {
+                            AudiciEntrance(delayMillis = 0) {
+                                ChipShelf(
                                 options = uiState.chips,
                                 selectedOption = selectedChip,
                                 onSelectionChange = viewModel.shared::toggleChip,
-                                label = { it.title },
-                                modifier = Modifier.padding(top = 1.dp),
-                            )
+                                    label = { it.title },
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
                         }
                         item(key = "wrapped_card") {
-                            WrappedHomeCard(
-                                onClick = onNavigateToWrapped,
-                                onDismissed = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
-                                database = database,
-                            )
+                            AudiciEntrance(delayMillis = 90) {
+                                WrappedHomeCard(
+                                    onClick = onNavigateToWrapped,
+                                    onDismissed = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
+                                    database = database,
+                                )
+                            }
                         }
                     }
                 }
@@ -411,21 +452,23 @@ fun HomeScreen(
                 ) {
                     SmallFloatingActionButton(
                         onClick = onNavigateToRecognition,
-                        shape = RoundedCornerShape(8.dp),
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        shape = CircleShape,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.primary,
                     ) {
                         Icon(
-                            imageVector = MetrolistIcons.Outlined.AudioCapture,
+                            imageVector = AudiciIcons.VoiceDuo,
                             contentDescription = stringResource(Res.string.recognize_music),
                         )
                     }
                     FloatingActionButton(
                         onClick = ::shuffleHomeContent,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = CircleShape,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                     ) {
                         Icon(
-                            imageVector = MetrolistIcons.Rounded.Shuffle,
+                            imageVector = AudiciIcons.Shuffle,
                             contentDescription = stringResource(Res.string.shuffle),
                         )
                     }
@@ -449,6 +492,49 @@ fun HomeScreen(
             isPinned = uiState.speedDialSurprisePinned,
             onDismiss = { showSpeedDialSurpriseMenu = false },
             onSetPinned = viewModel.shared::setSpeedDialSurprisePinned,
+        )
+    }
+}
+
+@Composable
+private fun HomeStateCard(
+    icon: ImageVector,
+    text: String,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .border(
+                    1.dp,
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                    RoundedCornerShape(24.dp),
+                ).padding(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
         )
     }
 }

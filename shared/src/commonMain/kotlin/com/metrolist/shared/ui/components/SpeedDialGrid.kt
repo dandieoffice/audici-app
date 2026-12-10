@@ -477,7 +477,7 @@ fun SpeedDialGridItem(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .onSizeChanged { captionHeightPx = it.height }
-                    .padding(7.dp),
+                    .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -489,7 +489,7 @@ fun SpeedDialGridItem(
             Text(
                 text = (item as? SongItem)?.let { SongMetadataState.displayed(it) }?.title ?: displayItem.title,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 maxLines = if (multilineSongTitle) 3 else 1,
                 overflow = TextOverflow.Ellipsis,

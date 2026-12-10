@@ -269,6 +269,13 @@ object AudiciIcons {
         )
     }
 
+    val ChevronRight: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.ChevronRight",
+            paths = listOf("m9 5 7 7-7 7"),
+        )
+    }
+
     // Pengaturan gaya Audici: dua penggeser horizontal.
     val Settings: ImageVector by lazy {
         audiciStrokeIcon(
