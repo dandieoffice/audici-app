@@ -29,11 +29,11 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Setup JDK 21
+      - name: Setup JDK 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
@@ -42,13 +42,22 @@ jobs:
 
       - name: Install SDK components
         run: |
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
+          sdkmanager --list > /tmp/sdk-list.txt || true
+          PLAT=$(grep -o 'platforms;android-37[^ |]*' /tmp/sdk-list.txt | sort -V | tail -1)
+          BT=$(grep -o 'build-tools;37[^ |]*' /tmp/sdk-list.txt | sort -V | tail -1)
+          echo "Platform: $PLAT | Build-tools: $BT"
+          test -n "$PLAT" && test -n "$BT"
+          sdkmanager "$PLAT" "$BT" "ndk;30.0.16248370" "cmake;3.22.1"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build release APK (unsigned)
-        run: ./gradlew :androidApp:assembleRelease --no-daemon --max-workers=4
+        env:
+          SENTRY_IGNORE_ERRORS: 'true'
+        run: |
+          sed -i '/^org.gradle.java.home=/d' gradle.properties
+          ./gradlew :androidApp:assembleRelease --no-daemon --max-workers=4
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
