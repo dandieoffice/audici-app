@@ -252,7 +252,7 @@ internal fun resolveMobileDeepLink(callback: String): MobileDeepLink? {
             MobileDeepLink.Destination(MobileRoute.Integrations)
         }
 
-        "listen-together" -> {
+        "auduo", "listen-together" -> {
             MobileDeepLink.Destination(MobileRoute.ListenTogether())
         }
 
@@ -297,6 +297,10 @@ internal fun resolveMobileDeepLink(callback: String): MobileDeepLink? {
                 path.startsWith("watch/") || path == "watch" -> {
                     val videoId = uri?.parameters?.get("v") ?: path.removePrefix("watch/").substringBefore('/')
                     videoId.takeIf(String::isNotBlank)?.let { MobileDeepLink.Video(it) }
+                }
+
+                path.startsWith("auduo/") -> {
+                    listenTogetherInvitation(path.removePrefix("auduo/"))
                 }
 
                 path.startsWith("listen-together/") -> {

@@ -175,6 +175,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="audici" android:host="auduo" />
                 <data android:scheme="audici" android:host="listen-together" />
                 <data android:scheme="metrolist" android:host="listen-together" />
             </intent-filter>

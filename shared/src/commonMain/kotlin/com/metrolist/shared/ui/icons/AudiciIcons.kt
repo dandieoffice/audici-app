@@ -49,17 +49,17 @@ object AudiciIcons {
         )
     }
 
+    // Punggung buku tegak + satu buku miring; digambar ulang 11 Des 2026
+    // karena versi lama tercampur not musik dan terlihat rusak di navbar.
     val Library: ImageVector by lazy {
         audiciStrokeIcon(
             name = "Audici.Library",
             paths =
                 listOf(
-                    "M4.5 5.2v13.6",
-                    "M8.8 5.2v13.6",
-                    "m13.4 5.6 4.9 13.1",
-                    "M17.8 4.6v8.2",
-                    "m17.8 4.6 3-1.1v8.2",
-                    "M20.8 11.7a2.1 2.1 0 1 1-4.2 0 2.1 2.1 0 0 1 4.2 0Z",
+                    "M5 5v14",
+                    "M9.5 5v14",
+                    "M14 5v14",
+                    "m17.8 5.6 2.9 12.8",
                 ),
         )
     }
@@ -68,9 +68,10 @@ object AudiciIcons {
         audiciFillIcon(
             name = "Audici.LibraryFilled",
             path =
-                "M4.6 3.8h2.6a1 1 0 0 1 1 1v14.4a1 1 0 0 1-1 1H4.6a1 1 0 0 1-1-1V4.8a1 1 0 0 1 1-1Z" +
-                    "M9.9 3.8h2.6a1 1 0 0 1 1 1v14.4a1 1 0 0 1-1 1H9.9a1 1 0 0 1-1-1V4.8a1 1 0 0 1 1-1Z" +
-                    "m5.4 1.5 2.5-.8 4.6 14.2a1 1 0 0 1-.6 1.3l-2.5.8a1 1 0 0 1-1.3-.7Z",
+                "M3.9 3.8h2.4a1 1 0 0 1 1 1v14.4a1 1 0 0 1-1 1H3.9a1 1 0 0 1-1-1V4.8a1 1 0 0 1 1-1Z" +
+                    "M8.7 3.8h2.4a1 1 0 0 1 1 1v14.4a1 1 0 0 1-1 1H8.7a1 1 0 0 1-1-1V4.8a1 1 0 0 1 1-1Z" +
+                    "M13.5 3.8h2.4a1 1 0 0 1 1 1v14.4a1 1 0 0 1-1 1h-2.4a1 1 0 0 1-1-1V4.8a1 1 0 0 1 1-1Z" +
+                    "M18.3 4.9l2.2-.6a1 1 0 0 1 1.2.7l2.8 12.7a1 1 0 0 1-.7 1.2l-2.2.6a1 1 0 0 1-1.2-.7Z",
         )
     }
 

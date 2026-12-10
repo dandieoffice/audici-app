@@ -129,8 +129,8 @@ fun extractListenTogetherRoomCode(value: String?): String? {
         }
     }
 
-    if (target.startsWith("metrolist://", ignoreCase = true)) {
-        val afterScheme = target.substring("metrolist://".length).trimStart('/')
+    if (target.startsWith("metrolist://", ignoreCase = true) || target.startsWith("audici://", ignoreCase = true)) {
+        val afterScheme = target.substringAfter("://").trimStart('/')
         val path = afterScheme.substringBefore('?')
         val query = afterScheme.substringAfter('?', "")
         val rParam =
@@ -139,8 +139,11 @@ fun extractListenTogetherRoomCode(value: String?): String? {
             val candidate = rParam ?: if (path == "party") "" else path.removePrefix("party/").substringBefore('/')
             if (candidate.matches(partyCodePattern)) return candidate.uppercase()
         }
-        if (path.startsWith("listen-together") || path.startsWith("listen")) {
-            val candidate = rParam ?: path.removePrefix("listen-together/").removePrefix("listen/").substringBefore('/')
+        if (path.startsWith("auduo") || path.startsWith("listen-together") || path.startsWith("listen")) {
+            val candidate =
+                rParam
+                    ?: path.removePrefix("auduo/").removePrefix("listen-together/").removePrefix("listen/")
+                        .substringBefore('/')
             if (candidate.matches(listenTogetherRoomCode)) return candidate.uppercase()
         }
     }

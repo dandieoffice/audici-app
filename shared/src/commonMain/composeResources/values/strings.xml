@@ -3377,7 +3377,7 @@
     <string name="listen_together_insecure_server_message">People who can monitor or change traffic on this network can join your room as you and change playback. Use this server only on a network you trust.</string>
     <string name="listen_together_server_name">Server name</string>
     <string name="listen_together_server_maintainer">Maintainer</string>
-    <string name="listen_together_location_poland">Poland</string>
+    <string name="listen_together_location_official">Official</string>
     <string name="listen_together_location_custom">Custom</string>
     <string name="listen_together_custom_server_name">Custom server</string>
     <string name="listen_together_custom_server_maintainer">User</string>

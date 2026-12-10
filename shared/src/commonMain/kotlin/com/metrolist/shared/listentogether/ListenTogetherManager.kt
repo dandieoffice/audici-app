@@ -5,7 +5,7 @@ import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.db.DuoPlayRecord
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.listen_together_location_custom
-import com.metrolist.shared.generated.resources.listen_together_location_poland
+import com.metrolist.shared.generated.resources.listen_together_location_official
 import com.metrolist.shared.listentogether.network.ApproveJoinPayload
 import com.metrolist.shared.listentogether.network.ApproveSuggestionPayload
 import com.metrolist.shared.listentogether.network.BufferCompletePayload
@@ -2934,7 +2934,7 @@ class ListenTogetherManager(
 
     private fun buildServers(): List<ListenTogetherServer> {
         val metadata = customServerMetadata()
-        return listOf(ListenTogetherServer("The Meowery", DEFAULT_SERVER_URL, Res.string.listen_together_location_poland, "Nyx")) +
+        return listOf(ListenTogetherServer("Audici", DEFAULT_SERVER_URL, Res.string.listen_together_location_official, "Ahmad Dandi Subhani")) +
             parseSet(Settings.shared.listenTogetherCustomServers)
                 .filter(::isAllowedListenTogetherServerUrl)
                 .filterNot { it == DEFAULT_SERVER_URL }

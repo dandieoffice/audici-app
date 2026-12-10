@@ -1,0 +1,11 @@
+v14.1.2
+Rilis besar Audici: karaoke, chat dan suara berdua di room AuDuo, recap Duo, dan audio yang lebih rapi.
+
+- Karaoke: tekan vokal, bar karaoke, warna giliran lirik
+- AuDuo: chat teks di room, suara berdua (mic), tautan undangan audici://auduo/<KODE>
+- Recap Duo dari riwayat dengerin bareng
+- Koleksi, Cari, dan Pengaturan dirombak gaya Audici; ikon Koleksi digambar ulang
+- Audio: pengukuran loudness EBU R128 dan label kualitas stream
+- Header Beranda logo ADS, nama server bawaan Audici
+
+Isi rilis: APK Android + installer EXE Windows.

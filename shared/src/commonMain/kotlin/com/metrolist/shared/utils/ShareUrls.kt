@@ -26,11 +26,9 @@ object ShareUrls {
         roomCode: String,
         usePartyParam: Boolean = true,
     ): String =
-        if (usePartyParam) {
-            "audici://listen-together/$roomCode"
-        } else {
-            "audici://listen-together/$roomCode"
-        }
+        // Invite links use the AuDuo name; parsers still accept the old
+        // audici://listen-together/<code> form.
+        "audici://auduo/$roomCode"
 
     fun playlist(playlistId: String): String = "$MUSIC_DOMAIN/playlist?list=${playlistId.removePrefix("VL")}"
 
