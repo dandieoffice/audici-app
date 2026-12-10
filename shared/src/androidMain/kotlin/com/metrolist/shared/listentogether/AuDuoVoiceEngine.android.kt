@@ -88,6 +88,9 @@ private class AndroidAuDuoVoiceEngine(
     private val _micEnabled = MutableStateFlow(false)
     override val micEnabled: StateFlow<Boolean> = _micEnabled.asStateFlow()
 
+    private val _micError = MutableStateFlow<AuDuoVoiceMicError?>(null)
+    override val micError: StateFlow<AuDuoVoiceMicError?> = _micError.asStateFlow()
+
     // Everything below is only touched on the executor thread.
     private var selfUserId: String? = null
     private var partnerUserId: String? = null
@@ -170,13 +173,23 @@ private class AndroidAuDuoVoiceEngine(
             _micEnabled.value = false
             return true
         }
-        val context = applicationContext() ?: return false
+        val context = applicationContext() ?: run {
+            _micError.value = AuDuoVoiceMicError.UNAVAILABLE
+            return false
+        }
         val granted =
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED
-        if (!granted) return false
-        if (!ensureLocalTrack(context)) return false
+        if (!granted) {
+            _micError.value = AuDuoVoiceMicError.UNAVAILABLE
+            return false
+        }
+        if (!ensureLocalTrack(context)) {
+            _micError.value = AuDuoVoiceMicError.UNAVAILABLE
+            return false
+        }
         micWanted = true
+        _micError.value = null
         localTrack?.setEnabled(true)
         peerConnection?.setAudioRecording(true)
         _micEnabled.value = true

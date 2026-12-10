@@ -96,12 +96,17 @@ Sesudah skema di atas masuk upstream, ganti cabang manual di codec JVM dengan
 tipe hasil generate `Listentogether.VoiceSignalPayload` dan
 `Listentogether.VoiceStatePayload`, dan hapus komentar penanda di `MessageCodec`.
 
-### Mesin suara Android (WebRTC)
+### Mesin suara Android dan desktop (WebRTC)
 
 Sejak 14.1.3 klien Android punya mesin suara beneran
 (`shared/src/androidMain/.../AuDuoVoiceEngine.android.kt`, pustaka
-`io.getstream:stream-webrtc-android`). Desktop dan iOS belum punya runtime
-WebRTC, tombol mic di sana menjawab "tidak tersedia". Suara hanya antara
+`io.getstream:stream-webrtc-android`), dan desktop (Windows, macOS, Linux)
+punya mesin yang sama lewat `dev.onvoid.webrtc:webrtc-java` 1.0.2
+(Apache-2.0; `shared/src/desktopMain/.../AuDuoVoiceEngine.desktop.kt`).
+Keduanya memakai signaling, perfect negotiation, dan aturan pasangan yang
+persis sama, jadi PC bisa ngobrol dengan HP Android di room yang sama.
+iOS belum punya runtime WebRTC, tombol mic di sana menjawab "tidak
+tersedia". Suara hanya antara
 dua anggota pertama room (host + tamu pertama); anggota berikutnya tidak
 dapat koneksi suara. Mic mati secara bawaan, hanya menyala dari tombol mic
 sesudah izin `RECORD_AUDIO` diberikan; menerima suara partner tidak butuh
@@ -113,7 +118,15 @@ Musik tetap jalan selama ngobrol/karaoke: mesin suara tidak mengambil
 audio focus dan tidak mengubah mode audio ke `MODE_IN_COMMUNICATION`
 (keduanya bikin pemutar musik duck/pause dan suara pindah ke earpiece).
 Suara partner diputar dengan atribut `USAGE_MEDIA` supaya bercampur dengan
-musik di output yang sama. Konsekuensinya, echo cancellation WebRTC hanya
+musik di output yang sama. Di desktop suara partner diputar lewat
+perangkat output bawaan dalam mode bersama (shared mode), bercampur dengan
+musik; mic memakai echo cancellation, noise suppression, dan auto gain
+control perangkat lunak WebRTC. Library native webrtc-java ikut di dalam
+JAR classifier platform di classpath, jadi ia terbawa installer EXE
+tunggal Windows dan diekstrak saat pertama dipakai; ukurannya menambah
+sekitar 10 MB ke installer. PC tanpa mikrofon, atau yang akses
+mikrofonnya ditolak pengaturan privasi Windows, mendapat pesan jelas dan
+musik tetap jalan. Konsekuensinya, echo cancellation WebRTC hanya
 tahu suara partner sebagai referensi, bukan musiknya, jadi di loudspeaker
 partner bisa dengar bocoran lagu dari mic. Headset menghilangkan itu.
 
@@ -126,8 +139,9 @@ sama-sama di belakang CGNAT operator seluler atau NAT simetris tidak bisa
 saling menjangkau langsung: ICE gagal dan suara tidak pernah tersambung,
 walau signaling lewat relay lancar. Untuk kasus itu TURN wajib ada.
 
-Slot TURN sudah disiapkan kosong di `AuDuoVoiceEngine.android.kt`
-(`TURN_SERVERS`, tanpa kredensial apa pun karena repo ini publik). Cara
+Slot TURN sudah disiapkan kosong di kedua mesin
+(`AuDuoVoiceEngine.android.kt` dan `AuDuoVoiceEngine.desktop.kt`,
+`TURN_SERVERS`, tanpa kredensial apa pun karena repo ini publik). Cara
 mengisinya nanti, urut dari yang paling aman:
 
 1. Kredensial efemeral dari relay (disarankan): relay mengeluarkan

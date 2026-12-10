@@ -958,7 +958,24 @@ class ListenTogetherManager(
             val engine = voiceEngine
             if (enabled) {
                 if (engine?.setMicrophoneEnabled(true) != true) {
-                    _events.tryEmit(ListenTogetherEvent.VoiceUnavailable)
+                    // An engine that exists but could not start the mic
+                    // (none connected, privacy settings, runtime failure)
+                    // says so; VoiceUnavailable is for builds or relays
+                    // without voice at all.
+                    val micError = engine?.micError?.value
+                    if (micError == null) {
+                        _events.tryEmit(ListenTogetherEvent.VoiceUnavailable)
+                    } else {
+                        _events.tryEmit(
+                            ListenTogetherEvent.Failure(
+                                if (micError == AuDuoVoiceMicError.NO_MICROPHONE) {
+                                    ListenTogetherText.VOICE_MIC_NOT_FOUND
+                                } else {
+                                    ListenTogetherText.VOICE_MIC_UNAVAILABLE
+                                },
+                            ),
+                        )
+                    }
                     return@launch
                 }
                 _voiceMicEnabled.value = true

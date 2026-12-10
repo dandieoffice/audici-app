@@ -2704,6 +2704,8 @@ internal fun listenTogetherPresentationMessages(): Map<ListenTogetherText, Strin
         ListenTogetherText.BECAME_HOST to stringResource(Res.string.listen_together_became_host),
         ListenTogetherText.SUGGESTION_RECEIVED to stringResource(Res.string.listen_together_log_suggestion_received),
         ListenTogetherText.VOICE_MIC_PERMISSION_DENIED to stringResource(Res.string.listen_together_voice_mic_permission_denied),
+        ListenTogetherText.VOICE_MIC_NOT_FOUND to stringResource(Res.string.listen_together_voice_mic_not_found),
+        ListenTogetherText.VOICE_MIC_UNAVAILABLE to stringResource(Res.string.listen_together_voice_mic_unavailable),
     )
 
 @Composable

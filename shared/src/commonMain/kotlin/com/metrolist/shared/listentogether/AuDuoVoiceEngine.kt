@@ -22,6 +22,15 @@ fun interface AuDuoVoiceSignalSink {
     )
 }
 
+/** Why turning the mic on failed, so the UI can say what to fix. */
+enum class AuDuoVoiceMicError {
+    /** No microphone device exists on this machine. */
+    NO_MICROPHONE,
+
+    /** A microphone exists but could not be started (permission, privacy settings, runtime). */
+    UNAVAILABLE,
+}
+
 /**
  * AuDuo voice call engine: microphone capture plus the WebRTC peer
  * connection for one room. The engine owns audio only; signaling travels
@@ -35,9 +44,13 @@ fun interface AuDuoVoiceSignalSink {
  * Receiving the partner's voice does not need the local mic: an incoming
  * offer is answered receive-only until the user turns the mic on.
  */
+
 interface AuDuoVoiceEngine {
     /** True while the local mic is live and sending audio to the room. */
     val micEnabled: StateFlow<Boolean>
+
+    /** The last mic start failure, or null when the mic last started fine. */
+    val micError: StateFlow<AuDuoVoiceMicError?>
 
     /**
      * Turns the mic on or off. Returns false when the mic could not be

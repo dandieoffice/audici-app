@@ -102,6 +102,9 @@
 -keep interface uniffi.** { *; }
 -keep class io.sentry.** { *; }
 -keep class org.bytedeco.** { *; }
+# AuDuo voice: webrtc-java resolves its classes and callbacks from JNI by name.
+-keep class dev.onvoid.webrtc.** { *; }
+-keep interface dev.onvoid.webrtc.** { *; }
 # FileKit opens Linux portal file dialogs through dbus-java, which is reflection-backed.
 -keep class org.freedesktop.dbus.** { *; }
 -keep class org.sqlite.** { *; }

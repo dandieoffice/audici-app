@@ -397,5 +397,7 @@ internal fun Context.listenTogetherText(key: ListenTogetherText): String =
             ListenTogetherText.BECAME_HOST -> R.string.listen_together_became_host
             ListenTogetherText.SUGGESTION_RECEIVED -> R.string.listen_together_log_suggestion_received
             ListenTogetherText.VOICE_MIC_PERMISSION_DENIED -> R.string.listen_together_voice_mic_permission_denied
+            ListenTogetherText.VOICE_MIC_NOT_FOUND -> R.string.listen_together_voice_mic_not_found
+            ListenTogetherText.VOICE_MIC_UNAVAILABLE -> R.string.listen_together_voice_mic_unavailable
         },
     )
