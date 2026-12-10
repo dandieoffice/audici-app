@@ -800,19 +800,19 @@ compose.desktop {
                 "-XX:ErrorFile=${
                     when (platform) {
                         "linux" -> "\$METROLIST_JVM_ERROR_FILE"
-                        "win" -> "\$USERPROFILE/.local/state/metrolist/logs/hs_err_pid%p.log"
-                        else -> "\$HOME/.local/state/metrolist/logs/hs_err_pid%p.log"
+                        "win" -> "\$USERPROFILE/.local/state/audici/logs/hs_err_pid%p.log"
+                        else -> "\$HOME/.local/state/audici/logs/hs_err_pid%p.log"
                     }
                 }",
             ) + desktopModuleJvmArgs + desktopMemoryJvmArgs
 
         nativeDistributions {
             when (platform) {
-                "win" -> Unit
+                "win" -> targetFormats(TargetFormat.Exe)
                 "mac" -> targetFormats(TargetFormat.Dmg)
                 else -> targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             }
-            packageName = "Metrolist"
+            packageName = "Audici"
             val versionMatch =
                 Regex("""^(\d+)\.(\d+)\.(\d+)(?:-[A-Za-z0-9][A-Za-z0-9._-]*)?(?:\+[0-9A-Za-z.-]+)?$""")
                     .matchEntire(appVersion)
@@ -837,9 +837,9 @@ compose.desktop {
                 } else {
                     versionComponents.joinToString(".")
                 }
-            description = "Metrolist"
-            copyright = "© 2026 Metrolist"
-            vendor = "MetrolistGroup"
+            description = "Audici"
+            copyright = "© 2026 Audici"
+            vendor = "Ahmad Dandi Subhani"
 
             appResourcesRootDir.set(nativeResourcesDir)
 
@@ -858,6 +858,13 @@ compose.desktop {
 
             windows {
                 iconFile.set(project.file("src/desktopMain/resources/logo.ico"))
+                // Installer EXE tunggal (jpackage + WiX): pasang per-pengguna
+                // tanpa admin, shortcut desktop + menu Start grup Audici.
+                perUserInstall = true
+                shortcut = true
+                menuGroup = "Audici"
+                // UUID tetap agar installer versi baru menimpa instalasi lama.
+                upgradeUuid = "7c9e2a41-5b3d-4f8a-9e21-a0d1c1000001"
             }
             linux {
                 iconFile.set(project.file("src/desktopMain/resources/logo.png"))
@@ -871,7 +878,7 @@ compose.desktop {
                     extraKeysRawXml =
                         """
                         <key>NSLocalNetworkUsageDescription</key>
-                        <string>Metrolist uses the local network to find and control casting devices.</string>
+                        <string>Audici uses the local network to find and control casting devices.</string>
                         <key>NSBonjourServices</key>
                         <array>
                             <string>_fcast._tcp</string>
@@ -881,10 +888,11 @@ compose.desktop {
                         <array>
                             <dict>
                                 <key>CFBundleURLName</key>
-                                <string>Metrolist URL</string>
+                                <string>Audici URL</string>
                                 <key>CFBundleURLSchemes</key>
                                 <array>
-                                    <string>metrolist</string>
+                                    <string>audici</string>
+                                <string>metrolist</string>
                                     <string>metrolist-auth</string>
                                 </array>
                             </dict>
@@ -893,7 +901,7 @@ compose.desktop {
                 }
                 iconFile.set(project.file("src/desktopMain/resources/logo.icns"))
                 dmgPackageVersion = packageVersion
-                dockName = "Metrolist"
+                dockName = "Audici"
             }
         }
     }
@@ -901,7 +909,7 @@ compose.desktop {
 
 val cdsCache =
     when (platform) {
-        "win" -> "\$LOCALAPPDATA/Metrolist/cache"
+        "win" -> "\$LOCALAPPDATA/Audici/cache"
         "mac" -> "\$HOME/Library/Caches/com.metrolist.desktop"
         else -> "\$METROLIST_CDS_CACHE"
     }

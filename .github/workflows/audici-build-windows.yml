@@ -1,0 +1,101 @@
+name: Audici Build Windows
+
+# Build Audici desktop Windows x64: installer EXE tunggal (utama) +
+# ZIP portabel (cadangan), dari basis desktop yang sama dengan Android.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'desktopApp/**'
+      - 'shared/**'
+      - 'metro-wv2-helper/**'
+      - 'scripts/gen_icons.py'
+      - '.github/workflows/audici-build-windows.yml'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare desktop FFmpeg
+        uses: ./.github/actions/desktop-ffmpeg
+        with:
+          platform: windows-x86_64
+
+      - name: Prepare CI Gradle (JDK 25 + cache)
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: audici-desktop-windows
+          persist-configuration-cache: 'false'
+
+      - name: Generate installer icons
+        uses: ./.github/actions/generate-icons
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: metro-wv2-helper/global.json
+
+      - name: Build Windows login helper
+        shell: pwsh
+        working-directory: metro-wv2-helper
+        run: |
+          $output = "../desktopApp/src/desktopMain/resources/windows"
+          dotnet publish "metro-wv2-helper.csproj" --configuration Release --runtime win-x64 --self-contained true --output $output -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:PublishReadyToRun=true
+          if ($LASTEXITCODE -ne 0) { throw "Windows login helper build failed with exit code $LASTEXITCODE" }
+          $helper = Join-Path $output "metro-wv2-helper.exe"
+          if (-not (Test-Path $helper -PathType Leaf)) { throw "Windows login helper was not produced at $helper" }
+
+      - name: Check WiX (jpackage EXE)
+        shell: pwsh
+        run: |
+          Get-Command candle.exe, light.exe -ErrorAction SilentlyContinue | Select-Object Name, Source
+          if ($env:WIX) { Write-Host "WIX=$env:WIX" }
+
+      - name: Build installer EXE + portable ZIP
+        shell: bash
+        env:
+          SENTRY_IGNORE_ERRORS: 'true'
+          LASTFM_API_KEY: ''
+          LASTFM_SECRET: ''
+          LYPRIO_BASE_URL: ''
+          LYPRIO_HMAC_KEY: ''
+        run: |
+          set -euo pipefail
+          ./gradlew :desktopApp:packageReleaseExe :desktopApp:assembleWindowsRelease \
+            -Pmetrolist.debug=false \
+            -Pmetrolist.verifyPackaging=false \
+            -Pmetrolist.desktop.arch=x86_64 \
+            --no-daemon \
+            --no-configuration-cache
+          ls -la desktopApp/build/compose/binaries/main-release/exe/ dist/
+
+      - name: Rename installer to Audici-Windows.exe
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem "desktopApp/build/compose/binaries/main-release/exe/*.exe" | Select-Object -First 1
+          if (-not $exe) { throw "Installer EXE tidak ditemukan" }
+          Copy-Item $exe.FullName "Audici-Windows.exe"
+          Write-Host "Installer: $($exe.Name) -> Audici-Windows.exe ($([math]::Round($exe.Length / 1MB, 1)) MB)"
+
+      - name: Upload installer EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: audici-windows-exe
+          path: Audici-Windows.exe
+          if-no-files-found: error
+
+      - name: Upload portable ZIP (cadangan)
+        uses: actions/upload-artifact@v4
+        with:
+          name: audici-windows-zip
+          path: dist/Audici-Desktop-Windows.zip
+          if-no-files-found: error
