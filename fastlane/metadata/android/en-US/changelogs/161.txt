@@ -1,0 +1,6 @@
+v14.1.0-audici.6
+AuDuo sekarang lewat relay Audici sendiri yang gabung di mysika, bukan lagi numpang server orang.
+
+- Bikin room, bagikan kodenya, dengerin bareng sinkron berdua dari HP maupun Windows
+
+Isi rilis: APK Android + installer EXE Windows.
