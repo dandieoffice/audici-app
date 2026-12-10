@@ -5590,6 +5590,16 @@
     <string name="listen_together_voice_mute">Mute</string>
     <string name="listen_together_voice_unmute">Unmute</string>
     <string name="karaoke_title">Karaoke</string>
+    <string name="lyrics_style">Lyrics style</string>
+    <string name="lyrics_style_classic">Classic</string>
+    <string name="lyrics_style_karaoke">Karaoke per word</string>
+    <string name="lyrics_style_minimal">Minimal</string>
+    <string name="lyrics_style_stage">Stage</string>
+    <string name="lyrics_motion">Lyrics animation</string>
+    <string name="lyrics_motion_fade">Soft fade</string>
+    <string name="lyrics_motion_slide">Slide up</string>
+    <string name="lyrics_motion_grow">Grow</string>
+    <string name="lyrics_motion_fill">Word fill</string>
     <string name="karaoke_sync">Karaoke sync</string>
     <string name="karaoke_sync_hint">Aligns your partner voice with the lyrics by shifting music slightly. Turn off for normal chat.</string>
     <string name="karaoke_collapse">Collapse karaoke settings</string>

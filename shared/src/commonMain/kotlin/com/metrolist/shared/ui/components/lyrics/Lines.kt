@@ -306,7 +306,22 @@ fun ActiveLyricsLineContent(
     val romanizationEnabled = Settings.shared.isLyricsRomanizationActive
     val romanizeAsMainSetting = Settings.shared.lyricsRomanizeAsMain
     val showOriginalLyrics = Settings.shared.lyricsShowOriginalLyrics
-    val animationStyleSetting = Settings.shared.lyricsAnimationStyle
+    val displayStyleSetting = Settings.shared.lyricsDisplayStyle
+    val motionStyleSetting = Settings.shared.lyricsMotionStyle
+    val animationStyleSetting =
+        when {
+            displayStyleSetting == "KARAOKE" -> "Braccato"
+            motionStyleSetting == "PUDAR" -> "Simple"
+            motionStyleSetting == "MEMBESAR" -> "Expressive"
+            motionStyleSetting == "ISIAN" -> "Braccato"
+            else -> Settings.shared.lyricsAnimationStyle
+        }
+    val styledLyricStyle =
+        when (displayStyleSetting) {
+            "MINIMAL" -> lyricStyle.copy(fontSize = lyricStyle.fontSize * 0.85f)
+            "PANGGUNG" -> lyricStyle.copy(fontSize = lyricStyle.fontSize * 1.35f)
+            else -> lyricStyle
+        }
     val showTranslations = Settings.shared.lyricsShowTranslations
     val syllableRomanizationSetting = Settings.shared.lyricsSyllableRomanizationEnabled
     val prep =
@@ -322,7 +337,7 @@ fun ActiveLyricsLineContent(
         ) {
             ActiveLinePrep.build(
                 entry = entry,
-                lyricStyle = lyricStyle,
+                lyricStyle = styledLyricStyle,
                 romanizationEnabled = romanizationEnabled,
                 romanizeAsMainSetting = romanizeAsMainSetting,
                 showOriginalLyrics = showOriginalLyrics,

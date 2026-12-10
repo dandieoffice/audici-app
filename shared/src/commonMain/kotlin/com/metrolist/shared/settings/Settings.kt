@@ -555,6 +555,8 @@ class Settings(
 
     var globalLyricsOffsetMs by preference(GlobalLyricsOffsetMsKey, 0)
     var lyricsAnimationStyle by preference("Apple")
+    var lyricsDisplayStyle by preference("KLASIK")
+    var lyricsMotionStyle by preference("GESER")
     var lyricsTextSize by preference(36f)
     var lyricsLineSpacing by preference(1.3f)
     var lyricsPlusLighter by preference(LyricsPlusLighterKey, true)

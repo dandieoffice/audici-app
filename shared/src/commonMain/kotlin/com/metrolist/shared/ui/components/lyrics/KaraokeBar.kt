@@ -9,8 +9,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,6 +47,16 @@ import com.metrolist.shared.generated.resources.karaoke_collapse
 import com.metrolist.shared.generated.resources.karaoke_expand
 import com.metrolist.shared.generated.resources.karaoke_sync
 import com.metrolist.shared.generated.resources.karaoke_sync_hint
+import com.metrolist.shared.generated.resources.lyrics_style
+import com.metrolist.shared.generated.resources.lyrics_style_classic
+import com.metrolist.shared.generated.resources.lyrics_style_karaoke
+import com.metrolist.shared.generated.resources.lyrics_style_minimal
+import com.metrolist.shared.generated.resources.lyrics_style_stage
+import com.metrolist.shared.generated.resources.lyrics_motion
+import com.metrolist.shared.generated.resources.lyrics_motion_fade
+import com.metrolist.shared.generated.resources.lyrics_motion_slide
+import com.metrolist.shared.generated.resources.lyrics_motion_grow
+import com.metrolist.shared.generated.resources.lyrics_motion_fill
 import com.metrolist.shared.generated.resources.karaoke_partner
 import com.metrolist.shared.generated.resources.karaoke_strength_percent
 import com.metrolist.shared.generated.resources.karaoke_turn_alternating
@@ -78,6 +90,7 @@ private val KaraokeCardMuted = Color(0xFFB9C4B9)
  * inside a box-like parent, so the lyrics drew and touched over it: lyric
  * words showed behind the slider and the chips never received taps.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KaraokeBar(
     hasPartner: Boolean,
@@ -173,6 +186,44 @@ fun KaraokeBar(
                     style = MaterialTheme.typography.bodySmall,
                     color = KaraokeCardMuted,
                 )
+            }
+            Text(
+                text = stringResource(Res.string.lyrics_style),
+                style = MaterialTheme.typography.labelMedium,
+                color = KaraokeCardMuted,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "KLASIK" to Res.string.lyrics_style_classic,
+                    "KARAOKE" to Res.string.lyrics_style_karaoke,
+                    "MINIMAL" to Res.string.lyrics_style_minimal,
+                    "PANGGUNG" to Res.string.lyrics_style_stage,
+                ).forEach { (id, label) ->
+                    TurnChip(
+                        selected = Settings.shared.lyricsDisplayStyle == id,
+                        label = stringResource(label),
+                        onClick = { Settings.shared.lyricsDisplayStyle = id },
+                    )
+                }
+            }
+            Text(
+                text = stringResource(Res.string.lyrics_motion),
+                style = MaterialTheme.typography.labelMedium,
+                color = KaraokeCardMuted,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "PUDAR" to Res.string.lyrics_motion_fade,
+                    "GESER" to Res.string.lyrics_motion_slide,
+                    "MEMBESAR" to Res.string.lyrics_motion_grow,
+                    "ISIAN" to Res.string.lyrics_motion_fill,
+                ).forEach { (id, label) ->
+                    TurnChip(
+                        selected = Settings.shared.lyricsMotionStyle == id,
+                        label = stringResource(label),
+                        onClick = { Settings.shared.lyricsMotionStyle = id },
+                    )
+                }
             }
             Slider(
                 value = strength,
