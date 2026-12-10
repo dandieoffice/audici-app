@@ -8,6 +8,14 @@ package com.metrolist.shared.ui.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -40,6 +48,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.audici_about_artist
+import com.metrolist.shared.generated.resources.audici_credits
+import com.metrolist.shared.generated.resources.audici_explore_artist
+import com.metrolist.shared.generated.resources.audici_main_artist
+import com.metrolist.shared.generated.resources.audici_similar_to
+import com.metrolist.shared.generated.resources.audici_songs_by
+import com.metrolist.shared.generated.resources.enter_fullscreen
+import com.metrolist.shared.generated.resources.monthly_audience_short
+import com.metrolist.shared.generated.resources.see_all
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.lyrics_indonesian_translation
 import com.metrolist.shared.generated.resources.lyrics_motion
@@ -53,7 +69,10 @@ import com.metrolist.shared.generated.resources.lyrics_style_karaoke
 import com.metrolist.shared.generated.resources.lyrics_style_minimal
 import com.metrolist.shared.generated.resources.lyrics_style_stage
 import com.metrolist.shared.generated.resources.share
+import com.metrolist.shared.api.GlobalYouTubeRepository
+import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.model.LyricsEntry
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.viewmodels.PlayerViewModel
@@ -71,10 +90,24 @@ internal fun PlayerBelowCards(
     artistName: String?,
     artistThumbnail: String?,
     onOpenLyrics: () -> Unit,
+    onOpenFullLyrics: () -> Unit = onOpenLyrics,
     onNavigateToArtist: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val positionMs by viewModel.currentPosition.collectAsState()
+    var artistInfo by remember(artistId) { mutableStateOf<ArtistItem?>(null) }
+    var bioExpanded by remember(artistId) { mutableStateOf(false) }
+    LaunchedEffect(artistId) {
+        if (artistId != null) {
+            artistInfo =
+                runCatching { GlobalYouTubeRepository.instance.getArtist(artistId) }
+                    .getOrNull()
+                    ?.sections
+                    ?.get("header")
+                    ?.filterIsInstance<ArtistItem>()
+                    ?.firstOrNull()
+        }
+    }
     val lines = remember(lyrics) { lyrics.filter { it.text.isNotBlank() } }
     val activeIndex = remember(lines, positionMs) {
         lines.indexOfLast { it.time <= positionMs }.coerceAtLeast(0)
@@ -87,11 +120,22 @@ internal fun PlayerBelowCards(
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenLyrics),
             ) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(Res.string.lyrics),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.75f),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(Res.string.lyrics),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.75f),
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = onOpenFullLyrics, modifier = Modifier.size(36.dp)) {
+                            Icon(
+                                MetrolistIcons.Filled.Fullscreen,
+                                contentDescription = stringResource(Res.string.enter_fullscreen),
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
                     Text(
                         text = lines[activeIndex].text.trim(),
                         style = MaterialTheme.typography.titleMedium,
@@ -169,6 +213,69 @@ internal fun PlayerBelowCards(
                         LocalPlayerPlatform.current.ArtistFollowButton(
                             artistId = artistId,
                             artistName = artistName,
+                        )
+                    }
+                }
+            }
+            val info = artistInfo
+            if (info != null && (!info.monthlyListeners.isNullOrBlank() || !info.description.isNullOrBlank())) {
+                Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.38f), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (info.banner ?: info.thumbnail)?.let { photo ->
+                            AsyncImage(
+                                url = photo,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)),
+                            )
+                        }
+                        info.monthlyListeners?.takeIf { it.isNotBlank() }?.let {
+                            Text(
+                                text = it + " " + stringResource(Res.string.monthly_audience_short),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.85f),
+                            )
+                        }
+                        info.description?.takeIf { it.isNotBlank() }?.let { bio ->
+                            Text(
+                                text = bio,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.85f),
+                                maxLines = if (bioExpanded) Int.MAX_VALUE else 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(Res.string.see_all),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White,
+                                modifier = Modifier.clickable { bioExpanded = !bioExpanded }.padding(vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.38f), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(Res.string.audici_credits), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.75f))
+                    Text(artistName, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    Text(stringResource(Res.string.audici_main_artist), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.75f))
+                }
+            }
+            if (artistId != null) {
+                Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.38f), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(Res.string.audici_explore_artist), style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.75f))
+                        Text(
+                            stringResource(Res.string.audici_songs_by, artistName),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White,
+                            modifier = Modifier.fillMaxWidth().clickable { onNavigateToArtist(artistId) }.padding(vertical = 6.dp),
+                        )
+                        Text(
+                            stringResource(Res.string.audici_similar_to, artistName),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White,
+                            modifier = Modifier.fillMaxWidth().clickable { onNavigateToArtist(artistId) }.padding(vertical = 6.dp),
                         )
                     }
                 }

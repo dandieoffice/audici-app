@@ -3040,6 +3040,7 @@ fun PlayerScreen(
                                             currentSong?.artists?.firstOrNull()?.thumbnail
                                                 ?: currentSong?.displayThumbnail,
                                         onOpenLyrics = { showLyricsStyleSheet = true },
+                                        onOpenFullLyrics = { viewModel.setLyricsVisible(true) },
                                         onNavigateToArtist = onNavigateToArtist,
                                     )
                                 }

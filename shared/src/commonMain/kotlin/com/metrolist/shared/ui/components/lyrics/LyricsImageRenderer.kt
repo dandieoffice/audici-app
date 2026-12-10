@@ -47,7 +47,7 @@ internal data class LyricsImageStyle(
     val backgroundColor: Color = Color(0xFF242424),
     val textColor: Color = Color.White,
     val secondaryColor: Color = Color.White.copy(alpha = 0.7f),
-    val alignment: TextAlign = TextAlign.Center,
+    val alignment: TextAlign = TextAlign.Left,
     val textScale: Float = 1f,
     val contentScale: Float = 1f,
 )
@@ -129,8 +129,8 @@ internal fun renderLyricsImage(
     val textStyle =
         TextStyle(
             color = textColor,
-            fontWeight = FontWeight.Bold,
-            textAlign = style.alignment,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Left,
         )
 
     fun lyricsText(size: Float) =
@@ -154,7 +154,7 @@ internal fun renderLyricsImage(
             layoutDirection = layoutDirection,
         )
     val fit =
-        fitLyricsImageText(textHeight, style.textScale, maxFontSize = if (story) 34f else 50f) {
+        fitLyricsImageText(textHeight, style.textScale, maxFontSize = if (story) 30f else 34f) {
             measureLyrics(it).size.height.toFloat()
         }
     val lyricsLayout = measureLyrics(fit.fontSize)
@@ -176,7 +176,7 @@ internal fun renderLyricsImage(
     val verticalOffsetPx = verticalOffset * scale
     val textTop =
         lyricsTop + lyricsInsetY + verticalOffsetPx +
-            if (story) 0f else (textHeight - renderedLyricsHeight) / 2f
+            0f
     val textClipHeight = if (story) renderedLyricsHeight else textHeight
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(bitmap.width.toFloat(), bitmap.height.toFloat())) {
         val path =
@@ -250,7 +250,7 @@ internal fun renderLyricsImage(
                             TextStyle(
                                 color = color,
                                 fontSize = fontSize.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Start,
                             ),
                         maxLines = 1,
@@ -333,7 +333,7 @@ internal fun renderLyricsImage(
                 }
             }
             val footerScale = scale * contentScale
-            val badgeSide = (if (story) 34f else 40f) * footerScale
+            val badgeSide = 30f * footerScale
             val badgeLeft = padding + (if (story) 18f else 2f) * footerScale
             val badgeTop = (footerTop + verticalOffset) * scale + (if (story) -3f else 2f) * footerScale
             val badgeClip =

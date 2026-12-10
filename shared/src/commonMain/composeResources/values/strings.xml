@@ -6083,4 +6083,9 @@
     <string name="audici_about_artist">About the artist</string>
     <string name="audici_song_by">Song · %1$s</string>
     <string name="audici_share_card_desc">Song card and lyric card</string>
+    <string name="audici_credits">Credits</string>
+    <string name="audici_explore_artist">Explore artist</string>
+    <string name="audici_main_artist">Main artist</string>
+    <string name="audici_songs_by">Songs by %1$s</string>
+    <string name="audici_similar_to">Similar to %1$s</string>
 </resources>

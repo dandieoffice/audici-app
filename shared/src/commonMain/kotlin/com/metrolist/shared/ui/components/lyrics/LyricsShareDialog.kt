@@ -144,11 +144,7 @@ fun LyricsShareDialog(
             decodeLyricsImageStyle(
                 Settings.shared.lyricsShareImageStyle,
                 alignment =
-                    when (Settings.shared.lyricsTextPosition) {
-                        "LEFT" -> TextAlign.Left
-                        "RIGHT" -> TextAlign.Right
-                        else -> TextAlign.Center
-                    },
+TextAlign.Left,
             ),
         )
     }

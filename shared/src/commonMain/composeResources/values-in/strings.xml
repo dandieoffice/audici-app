@@ -2950,4 +2950,9 @@
     <string name="audici_about_artist">Tentang artis</string>
     <string name="audici_song_by">Lagu · %1$s</string>
     <string name="audici_share_card_desc">Kartu lagu dan kartu lirik</string>
+    <string name="audici_credits">Kredit</string>
+    <string name="audici_explore_artist">Jelajahi artis</string>
+    <string name="audici_main_artist">Artis utama</string>
+    <string name="audici_songs_by">Lagu oleh %1$s</string>
+    <string name="audici_similar_to">Serupa dengan %1$s</string>
 </resources>
