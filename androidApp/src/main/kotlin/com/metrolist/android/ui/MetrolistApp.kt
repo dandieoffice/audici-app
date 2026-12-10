@@ -423,7 +423,9 @@ fun MetrolistApp(
     }
 
     val materialYouEnabled = Settings.shared.materialYouEnabled
-    val songArtworkColorsEnabled = materialYouEnabled && Settings.shared.dynamicTheme
+    // Warna sampul lagu untuk aksen pemutar cukup diatur sakelar tema dinamis;
+    // hijau Audici tetap tema merek selama Material You mati.
+    val songArtworkColorsEnabled = Settings.shared.dynamicTheme
 
     Settings.shared.systemInDarkTheme = isSystemInDarkTheme()
     val darkTheme = Settings.shared.getCurrentThemeIsDark()
@@ -474,7 +476,8 @@ fun MetrolistApp(
                 selectedThemeColor = Settings.shared.selectedThemeColor,
                 artworkSeedColor = artworkSeedColor,
             ),
-        themeColorFromArtwork = artworkSeedColor != null,
+        themeColorFromArtwork = artworkSeedColor != null && materialYouEnabled,
+        songAccentSeed = artworkSeedColor,
         pureBlack = pureBlack,
     ) {
         val appBackground = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface

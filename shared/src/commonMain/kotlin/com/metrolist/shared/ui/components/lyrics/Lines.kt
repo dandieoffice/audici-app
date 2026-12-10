@@ -70,6 +70,7 @@ import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.WordTimestamp
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.lyrics.words.LyricsAnimationStyle
+import com.metrolist.shared.ui.theme.LocalSongAccent
 import com.metrolist.shared.ui.components.lyrics.words.WordLevelLyrics
 import com.metrolist.shared.ui.components.lyrics.words.isJoiningScript
 import com.metrolist.shared.ui.components.lyrics.words.isRtlText
@@ -991,7 +992,7 @@ internal fun InlineLyricsLine(
                     if (isSelected) {
                         Modifier
                             .background(
-                                color = colorScheme.primary.copy(alpha = 0.15f),
+                                color = LocalSongAccent.current.accent.copy(alpha = 0.15f),
                                 shape = RoundedCornerShape(12.dp),
                             ).clip(RoundedCornerShape(12.dp))
                     } else {
@@ -1125,7 +1126,7 @@ internal fun InlineLyricsLine(
             val showRomanBg = !romanizeAsMainSetting && roman != null && romanBgText.isNotBlank()
 
             val mainContent: @Composable () -> Unit = {
-                Box(Modifier.lyricsTranslationShimmer(translationShimmer, colorScheme.primary)) {
+                Box(Modifier.lyricsTranslationShimmer(translationShimmer, LocalSongAccent.current.accent)) {
                     if (isWordAnimEnabled && !mainWords.isNullOrEmpty()) {
                         WordLevelLyrics(
                             mainText = mainText,
@@ -1201,7 +1202,7 @@ internal fun InlineLyricsLine(
                                     },
                         ) {
                             if (hasBg && bgText.isNotBlank()) {
-                                Box(Modifier.lyricsTranslationShimmer(backgroundTranslationShimmer, colorScheme.primary)) {
+                                Box(Modifier.lyricsTranslationShimmer(backgroundTranslationShimmer, LocalSongAccent.current.accent)) {
                                     if (isWordAnimEnabled && !bgWords.isNullOrEmpty()) {
                                         WordLevelLyrics(
                                             mainText = bgText,

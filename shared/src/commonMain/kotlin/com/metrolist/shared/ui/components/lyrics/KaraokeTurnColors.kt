@@ -33,15 +33,16 @@ fun karaokeLineColor(
     pattern: KaraokeTurnPattern,
     karaokeEnabled: Boolean,
     hasPartner: Boolean,
+    youColor: Color = KaraokeYouColor,
 ): Color? {
     if (!karaokeEnabled) return null
-    if (!hasPartner) return KaraokeYouColor
+    if (!hasPartner) return youColor
     if (pattern == KaraokeTurnPattern.TOGETHER) return KaraokeTogetherColor
     val agentIndex = entry.agent?.let { agentOrder.indexOf(it) }
     if (agentIndex != null && agentIndex >= 0 && agentOrder.size >= 2) {
-        return if (agentIndex == 0) KaraokeYouColor else KaraokePartnerColor
+        return if (agentIndex == 0) youColor else KaraokePartnerColor
     }
-    return if (lineIndex % 2 == 0) KaraokeYouColor else KaraokePartnerColor
+    return if (lineIndex % 2 == 0) youColor else KaraokePartnerColor
 }
 
 /** Distinct agent ids in first-appearance order, for turn coloring. */

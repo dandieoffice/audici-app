@@ -42,6 +42,8 @@ import com.metrolist.shared.ui.components.FocusOutlineProvider
 import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
 import com.metrolist.shared.ui.theme.DefaultThemeColor
 import com.metrolist.shared.ui.theme.LocalPlayerDarkThemeColorScheme
+import com.metrolist.shared.ui.theme.LocalSongAccent
+import com.metrolist.shared.ui.theme.rememberSongAccent
 import com.metrolist.shared.ui.theme.MetrolistShapes
 import com.metrolist.shared.ui.theme.ThemeColorExtractor
 import com.metrolist.shared.ui.theme.animateColorScheme
@@ -61,6 +63,7 @@ fun MetrolistTheme(
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
     themeColorFromArtwork: Boolean = false,
+    songAccentSeed: Color? = null,
     dynamicColor: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
     content: @Composable () -> Unit,
 ) {
@@ -172,7 +175,11 @@ fun MetrolistTheme(
         onDispose { }
     }
 
-    CompositionLocalProvider(LocalPlayerDarkThemeColorScheme provides audiciPlayerDarkColorScheme) {
+    val songAccent = rememberSongAccent(songAccentSeed)
+    CompositionLocalProvider(
+        LocalPlayerDarkThemeColorScheme provides audiciPlayerDarkColorScheme,
+        LocalSongAccent provides songAccent,
+    ) {
         MaterialExpressiveTheme(
             colorScheme = animatedColorScheme,
             typography = getAppTypography(),

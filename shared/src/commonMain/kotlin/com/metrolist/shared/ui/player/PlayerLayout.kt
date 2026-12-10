@@ -191,6 +191,7 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.theme.LocalSongAccent
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.Logger
@@ -2090,6 +2091,8 @@ internal fun ActiveLyricsLine(
                                     Settings.shared.karaokeTurnPattern,
                                     Settings.shared.karaokeEnabled,
                                     LocalPlayerPlatform.current.hasKaraokePartner(),
+
+                                    youColor = if (LocalPlayerPlatform.current.hasKaraokePartner()) com.metrolist.shared.ui.components.lyrics.KaraokeYouColor else LocalSongAccent.current.accent,
                                 ),
                             useFixedTone = false,
                             lyricStyle = style,

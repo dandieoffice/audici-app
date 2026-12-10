@@ -127,6 +127,7 @@ import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.zoomedLyricsTextSize
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
+import com.metrolist.shared.ui.theme.LocalSongAccent
 import com.metrolist.shared.ui.components.expressiveEntrance
 import com.metrolist.shared.ui.components.lyrics.words.LocalLyricsAnimationVisible
 import com.metrolist.shared.ui.components.lyrics.words.LyricsAnimationStyle
@@ -1595,6 +1596,7 @@ fun LyricsView(
                                                                     Settings.shared.karaokeTurnPattern,
                                                                     Settings.shared.karaokeEnabled,
                                                                     karaokeHasPartner,
+                                                                    youColor = if (karaokeHasPartner) com.metrolist.shared.ui.components.lyrics.KaraokeYouColor else LocalSongAccent.current.accent,
                                                                 ),
                                                             textMeasurer = textMeasurer,
                                                             isPlaying = isPlaying && isVisible,

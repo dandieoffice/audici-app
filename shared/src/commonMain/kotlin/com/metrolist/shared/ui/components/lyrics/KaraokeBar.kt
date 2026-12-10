@@ -44,6 +44,7 @@ import com.metrolist.shared.generated.resources.karaoke_vocal_suppression
 import com.metrolist.shared.generated.resources.karaoke_you
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.AudiciIcons
+import com.metrolist.shared.ui.theme.LocalSongAccent
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -73,13 +74,14 @@ fun KaraokeBar(
 ) {
     if (!Settings.shared.karaokeEnabled) return
     val strength = Settings.shared.karaokeStrength
+    val songAccent = LocalSongAccent.current
     val pattern = Settings.shared.karaokeTurnPattern
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
         shape = RoundedCornerShape(24.dp),
         color = KaraokeCardColor,
         contentColor = KaraokeCardContent,
-        border = BorderStroke(1.dp, KaraokeCardBorder),
+        border = BorderStroke(1.dp, songAccent.accent.copy(alpha = 0.35f)),
         shadowElevation = 6.dp,
     ) {
         Column(
@@ -95,13 +97,13 @@ fun KaraokeBar(
                         Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(KaraokeYouColor.copy(alpha = 0.18f)),
+                            .background(songAccent.accent.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = AudiciIcons.Karaoke,
                         contentDescription = null,
-                        tint = KaraokeYouColor,
+                        tint = songAccent.accent,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -114,8 +116,8 @@ fun KaraokeBar(
                 Box(modifier = Modifier.weight(1f))
                 Surface(
                     shape = CircleShape,
-                    color = KaraokeYouColor,
-                    contentColor = Color.Black,
+                    color = songAccent.accent,
+                    contentColor = songAccent.onAccent,
                 ) {
                     Text(
                         text = stringResource(Res.string.karaoke_strength_percent, (strength * 100).roundToInt()),
@@ -132,8 +134,8 @@ fun KaraokeBar(
                 valueRange = 0f..1f,
                 colors =
                     SliderDefaults.colors(
-                        thumbColor = KaraokeYouColor,
-                        activeTrackColor = KaraokeYouColor,
+                        thumbColor = songAccent.accent,
+                        activeTrackColor = songAccent.accent,
                         inactiveTrackColor = Color(0xFF334033),
                     ),
                 modifier = Modifier.fillMaxWidth(),
@@ -184,6 +186,7 @@ private fun TurnChip(
     label: String,
     onClick: () -> Unit,
 ) {
+    val songAccent = LocalSongAccent.current
     FilterChip(
         selected = selected,
         onClick = onClick,
@@ -193,15 +196,15 @@ private fun TurnChip(
             FilterChipDefaults.filterChipColors(
                 containerColor = Color(0xFF222822),
                 labelColor = KaraokeCardMuted,
-                selectedContainerColor = KaraokeYouColor,
-                selectedLabelColor = Color.Black,
+                selectedContainerColor = songAccent.accent,
+                selectedLabelColor = songAccent.onAccent,
             ),
         border =
             FilterChipDefaults.filterChipBorder(
                 enabled = true,
                 selected = selected,
                 borderColor = KaraokeCardBorder,
-                selectedBorderColor = KaraokeYouColor,
+                selectedBorderColor = songAccent.accent,
             ),
     )
 }
