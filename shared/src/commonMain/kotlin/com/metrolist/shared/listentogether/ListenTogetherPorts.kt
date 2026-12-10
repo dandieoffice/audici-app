@@ -105,6 +105,8 @@ enum class ListenTogetherText {
     VOICE_MIC_PERMISSION_DENIED,
     FALLBACK_RELAY,
     FALLBACK_RELAY_NEW_ROOM,
+    VOICE_MIC_NOT_FOUND,
+    VOICE_MIC_UNAVAILABLE,
 }
 
 enum class ListenTogetherLogLevel { INFO, WARNING, ERROR, DEBUG }

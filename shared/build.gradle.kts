@@ -75,6 +75,17 @@ val javacppPlatform =
             else -> if (osArch == "aarch64" || osArch == "arm64") "linux-arm64" else "linux-x86_64"
         }
     }
+// webrtc-java native classifier for the same host platform javacppPlatform names.
+val webrtcJavaClassifier =
+    when (javacppPlatform) {
+        "windows-x86_64" -> "windows-x86_64"
+        "windows-arm64" -> "windows-aarch64"
+        "macosx-x86_64" -> "macos-x86_64"
+        "macosx-arm64" -> "macos-aarch64"
+        "linux-x86_64" -> "linux-x86_64"
+        "linux-arm64" -> "linux-aarch64"
+        else -> error("No webrtc-java native library for platform $javacppPlatform")
+    }
 val ffmpegNativeSource = configurations.create("ffmpegNativeSource") { isTransitive = false }
 // Bytedeco publishes no windows-arm64 natives; build its JNI libraries from the platform-neutral preset classes instead.
 val windowsArm64FfmpegClasspath =
@@ -463,6 +474,11 @@ kotlin {
                 implementation(libs.media3.exoplayer)
                 implementation(libs.media3.common)
                 implementation(libs.media3.datasource)
+
+                // AuDuo voice calls (org.webrtc). The AAR also carries
+                // x86/x86_64 natives; androidApp packaging excludes those
+                // two so the universal APK only grows by the ARM builds.
+                implementation(libs.stream.webrtc.android)
             }
         }
         // Desktop and iOS both render through Skia.
@@ -486,6 +502,12 @@ kotlin {
                 implementation(libs.jmdns)
                 api("org.bytedeco:ffmpeg:$ffmpegVersion")
                 implementation(files(desktopFfmpegNatives))
+                // AuDuo voice on desktop: webrtc-java plus the native
+                // library classifier for the platform being built. The
+                // native JAR rides the classpath into the installer and
+                // webrtc-java extracts and loads it on first use.
+                implementation(libs.webrtc.java)
+                implementation("dev.onvoid.webrtc:webrtc-java:${libs.versions.webrtcJava.get()}:$webrtcJavaClassifier")
             }
         }
         getByName("desktopTest") {

@@ -5,6 +5,7 @@
 
 package com.metrolist.shared.listentogether
 
-// No WebRTC runtime is bundled on iOS yet, so voice calls are unavailable.
-// See the JVM actual for what a real engine has to provide.
-actual fun createAuDuoVoiceEngine(): AuDuoVoiceEngine? = null
+// No WebRTC runtime is bundled on iOS yet, so voice calls are unavailable
+// there: the room UI says so instead of pretending the mic is live.
+// Android ships the real engine; see AuDuoVoiceEngine.android.kt.
+actual fun createAuDuoVoiceEngine(signalSink: AuDuoVoiceSignalSink): AuDuoVoiceEngine? = null

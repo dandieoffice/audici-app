@@ -1653,6 +1653,8 @@
     <string name="listen_together_voice_mic_off">Mic mati</string>
     <string name="listen_together_voice_unavailable">Obrolan suara belum tersedia di build ini.</string>
     <string name="listen_together_voice_mic_permission_denied">Izin mikrofon diperlukan untuk berbicara di room.</string>
+    <string name="listen_together_voice_mic_not_found">Mikrofon tidak ditemukan. Sambungkan mikrofon, lalu coba lagi.</string>
+    <string name="listen_together_voice_mic_unavailable">Mikrofon tidak bisa dinyalakan. Periksa pengaturan privasi mikrofon di Windows, lalu coba lagi.</string>
     <string name="listen_together_voice_headset_hint">Pakai headset supaya suaramu tidak menggema.</string>
     <string name="listen_together_voice_peer_mic_on">Mic %1$s menyala</string>
     <string name="listen_together_submitting_join">Mengirim permintaan bergabung Anda…</string>

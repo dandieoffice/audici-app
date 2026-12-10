@@ -2750,6 +2750,8 @@ internal fun listenTogetherPresentationMessages(): Map<ListenTogetherText, Strin
         ListenTogetherText.VOICE_MIC_PERMISSION_DENIED to stringResource(Res.string.listen_together_voice_mic_permission_denied),
         ListenTogetherText.FALLBACK_RELAY to stringResource(Res.string.listen_together_fallback_relay),
         ListenTogetherText.FALLBACK_RELAY_NEW_ROOM to stringResource(Res.string.listen_together_fallback_relay_new_room),
+        ListenTogetherText.VOICE_MIC_NOT_FOUND to stringResource(Res.string.listen_together_voice_mic_not_found),
+        ListenTogetherText.VOICE_MIC_UNAVAILABLE to stringResource(Res.string.listen_together_voice_mic_unavailable),
     )
 
 @Composable

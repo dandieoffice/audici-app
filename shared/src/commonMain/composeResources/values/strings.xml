@@ -5529,6 +5529,8 @@
     <string name="listen_together_voice_mic_off">Mic off</string>
     <string name="listen_together_voice_unavailable">Voice chat is not available in this build yet.</string>
     <string name="listen_together_voice_mic_permission_denied">Microphone permission is needed to talk in the room.</string>
+    <string name="listen_together_voice_mic_not_found">No microphone was found. Connect a microphone, then try again.</string>
+    <string name="listen_together_voice_mic_unavailable">The microphone could not be started. Check the microphone privacy settings, then try again.</string>
     <string name="listen_together_voice_headset_hint">Use headphones to avoid echo while talking.</string>
     <string name="listen_together_voice_peer_mic_on">%1$s mic is on</string>
     <string name="listen_together_submitting_join">Sending your join request…</string>

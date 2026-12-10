@@ -222,6 +222,7 @@ private class VerifyReleaseDistributableAction(
     private val jniExtension: String,
     private val platform: String,
     private val requiredArm64WebView: String?,
+    private val requiredWebrtcNative: String,
 ) : Action<Task> {
     override fun execute(task: Task) {
         val root = appDirectory
@@ -297,6 +298,11 @@ private class VerifyReleaseDistributableAction(
                 .filter { "$resourcePrefix$it" !in packagedEntries }
                 .toList()
         check(missingLicenses.isEmpty()) { "Release distributable is missing glyphmind license resources: $missingLicenses" }
+        // AuDuo voice loads this native library from the classpath JAR at
+        // runtime; without it the desktop mic can never start.
+        if (requiredWebrtcNative !in packagedEntries) {
+            throw GradleException("Release distributable is missing the WebRTC native library $requiredWebrtcNative")
+        }
         if (requiredArm64WebView != null && requiredArm64WebView !in packagedEntries) {
             throw GradleException("Release distributable is missing the ARM64 WebView native library $requiredArm64WebView")
         }
@@ -406,6 +412,18 @@ val verifyReleaseDistributableJars =
             } else {
                 "so"
             }
+        val webrtcPlatform =
+            when (platform) {
+                "win" -> "windows-${if (isArm64) "aarch64" else "x86_64"}"
+                "mac" -> "macos-${if (isArm64) "aarch64" else "x86_64"}"
+                else -> "linux-${if (isArm64) "aarch64" else "x86_64"}"
+            }
+        val requiredWebrtcNative =
+            when (platform) {
+                "win" -> "webrtc-java-$webrtcPlatform.dll"
+                "mac" -> "libwebrtc-java-$webrtcPlatform.dylib"
+                else -> "libwebrtc-java-$webrtcPlatform.so"
+            }
         val requiredArm64WebView =
             when {
                 !isArm64 -> null
@@ -425,6 +443,7 @@ val verifyReleaseDistributableJars =
                 jniExtension = jniExtension,
                 platform = platform,
                 requiredArm64WebView = requiredArm64WebView,
+                requiredWebrtcNative = requiredWebrtcNative,
             ),
         )
     }

@@ -78,6 +78,22 @@ jobs:
             --no-configuration-cache
           ls -la desktopApp/build/compose/binaries/main-release/exe/ dist/
 
+      - name: Verify WebRTC native library is packaged
+        shell: pwsh
+        run: |
+          # AuDuo voice (desktop) loads webrtc-java-windows-x86_64.dll from
+          # a classpath JAR; fail the build if ProGuard or packaging dropped it.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $found = $false
+          Get-ChildItem -Recurse -Filter *.jar desktopApp/build/compose/binaries/main-release/app | ForEach-Object {
+            $zip = [System.IO.Compression.ZipFile]::OpenRead($_.FullName)
+            try {
+              if ($zip.Entries | Where-Object { $_.FullName -eq 'webrtc-java-windows-x86_64.dll' }) { $script:found = $true }
+            } finally { $zip.Dispose() }
+          }
+          if (-not $found) { throw "webrtc-java-windows-x86_64.dll tidak ditemukan di paket Windows" }
+          Write-Host "webrtc-java-windows-x86_64.dll ada di paket Windows"
+
       - name: Rename installer to Audici-Windows.exe
         shell: pwsh
         run: |
