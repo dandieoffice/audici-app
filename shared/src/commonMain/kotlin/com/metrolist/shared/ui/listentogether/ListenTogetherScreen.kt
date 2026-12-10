@@ -170,6 +170,7 @@ import com.metrolist.shared.generated.resources.listen_together_host
 import com.metrolist.shared.generated.resources.listen_together_host_action
 import com.metrolist.shared.generated.resources.listen_together_host_card_desc
 import com.metrolist.shared.generated.resources.listen_together_host_card_title
+import com.metrolist.shared.generated.resources.listen_together_host_disconnected
 import com.metrolist.shared.generated.resources.listen_together_how_it_works
 import com.metrolist.shared.generated.resources.listen_together_how_it_works_body
 import com.metrolist.shared.generated.resources.listen_together_how_it_works_bullets
@@ -200,7 +201,10 @@ import com.metrolist.shared.generated.resources.listen_together_participants
 import com.metrolist.shared.generated.resources.listen_together_pending_suggestions
 import com.metrolist.shared.generated.resources.listen_together_pending_users
 import com.metrolist.shared.generated.resources.listen_together_queue_too_large
+import com.metrolist.shared.generated.resources.listen_together_reconnect_hint
 import com.metrolist.shared.generated.resources.listen_together_reconnecting
+import com.metrolist.shared.generated.resources.listen_together_fallback_relay_new_room
+import com.metrolist.shared.generated.resources.listen_together_fallback_relay
 import com.metrolist.shared.generated.resources.listen_together_room
 import com.metrolist.shared.generated.resources.listen_together_room_code
 import com.metrolist.shared.generated.resources.listen_together_room_created
@@ -1549,6 +1553,37 @@ private fun SectionTitle(title: String) {
 }
 
 @Composable
+private fun RoomConnectionBanner(
+    connectionState: ListenTogetherConnectionState,
+    status: String,
+    hostDisconnected: Boolean,
+) {
+    val text =
+        when {
+            connectionState != ListenTogetherConnectionState.CONNECTED ->
+                status + ". " + stringResource(Res.string.listen_together_reconnect_hint)
+            hostDisconnected -> stringResource(Res.string.listen_together_host_disconnected)
+            else -> return
+        }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier =
+                Modifier
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+@Composable
 private fun ListenTogetherRoomScreen(
     manager: ListenTogetherManager,
     roomState: RoomState,
@@ -1663,6 +1698,15 @@ private fun ListenTogetherRoomScreen(
                 }
             }
             val peopleItems: LazyListScope.() -> Unit = {
+                item {
+                    RoomConnectionBanner(
+                        connectionState = connectionState,
+                        status = status,
+                        hostDisconnected = users.any {
+                            it.userId == roomState.hostId && !it.isConnected && it.userId != currentUserId
+                        },
+                    )
+                }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
@@ -2704,6 +2748,8 @@ internal fun listenTogetherPresentationMessages(): Map<ListenTogetherText, Strin
         ListenTogetherText.BECAME_HOST to stringResource(Res.string.listen_together_became_host),
         ListenTogetherText.SUGGESTION_RECEIVED to stringResource(Res.string.listen_together_log_suggestion_received),
         ListenTogetherText.VOICE_MIC_PERMISSION_DENIED to stringResource(Res.string.listen_together_voice_mic_permission_denied),
+        ListenTogetherText.FALLBACK_RELAY to stringResource(Res.string.listen_together_fallback_relay),
+        ListenTogetherText.FALLBACK_RELAY_NEW_ROOM to stringResource(Res.string.listen_together_fallback_relay_new_room),
     )
 
 @Composable

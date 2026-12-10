@@ -7,23 +7,27 @@ sendiri di sini, bukan memakai codec relay) membuat room, join, dan
 bertukar pesan chat.
 
 Jalankan:  AUDICI_RELAY_PORT=8791 python3 test_relay_chat.py
+Live:      AUDICI_RELAY_WS_URL=wss://api.mysika.my.id/audici/relay \
+           AUDICI_RELAY_STATUS_URL=https://api.mysika.my.id/audici/relay-status \
+           python3 test_relay_chat.py
 Relay harus sudah jalan di port itu (atau jalankan dengan --serve,
 harness akan menyalakan uvicorn sendiri lalu mematikannya).
 """
 import asyncio
 import gzip
+import os
 import json
 import struct
 import sys
 import urllib.request
 
 PORT = 8791
-WS_URL = f"ws://127.0.0.1:{PORT}/audici/relay"
-HTTP_STATUS = f"http://127.0.0.1:{PORT}/audici/relay-status"
+WS_URL = os.getenv("AUDICI_RELAY_WS_URL", f"ws://127.0.0.1:{PORT}/audici/relay")
+HTTP_STATUS = os.getenv("AUDICI_RELAY_STATUS_URL", f"http://127.0.0.1:{PORT}/audici/relay-status")
 
 FEATURES_CHAT = ["request_id", "origin_tag", "drift_report", "desync_canary",
                  "suggestion_ack", "replace_queue", "host_sequence",
-                 "track_revision", "room_chat"]
+                 "track_revision", "room_chat", "voice_signaling"]
 
 
 # --- encoder/decoder protobuf minimal, independen dari relay ---
@@ -148,6 +152,21 @@ async def recv_type(ws, want, timeout=5.0):
         others.append((msg_type, payload))
 
 
+async def assert_no_type(ws, forbidden, timeout=0.8):
+    """Pastikan tidak ada frame tipe `forbidden` datang dalam timeout."""
+    try:
+        while True:
+            raw = await asyncio.wait_for(ws.recv(), timeout)
+            msg_type, _, _ = decode_envelope(raw)
+            assert msg_type != forbidden, f"frame {forbidden} tidak boleh sampai ke sini"
+    except asyncio.TimeoutError:
+        pass
+
+
+VOICE = {1: "s", 2: "s", 3: "s"}
+VSTATE = {1: "s", 2: "b"}
+
+
 async def main():
     import websockets
 
@@ -159,13 +178,14 @@ async def main():
         caps = decode_simple(raw, CAPS)
         assert caps[1] is True and caps[2] is False, caps
         assert "room_chat" in caps[4], f"fitur room_chat tidak diiklankan: {caps[4]}"
-        print("PASS server_capabilities mengiklankan room_chat")
+        assert "voice_signaling" in caps[4], f"fitur voice_signaling tidak diiklankan: {caps[4]}"
+        print("PASS server_capabilities mengiklankan room_chat + voice_signaling")
 
         await host.send(envelope("create_room", encode_payload("", [(1, "s", "Host")])))
         raw, _ = await recv_type(host, "room_created")
         created = decode_simple(raw, {1: "s", 2: "s", 3: "s"})
         code, host_id = created[1], created[2]
-        assert len(code) == 6 and host_id, created
+        assert len(code) == 8 and host_id, created
         print(f"PASS room dibuat: {code}")
 
         async with websockets.connect(WS_URL, max_size=2 * 1024 * 1024) as guest:
@@ -180,6 +200,8 @@ async def main():
             assert req[2] == "Guest", req
             await host.send(envelope("approve_join", encode_payload("", [(1, "s", req[1])])))
             raw, _ = await recv_type(guest, "join_approved")
+            guest_id = decode_simple(raw, {1: "s", 2: "s"})[2]
+            assert guest_id, "guest_id kosong"
             print("PASS guest join disetujui host")
 
             # guest kirim chat, host dan guest (echo) harus terima
@@ -210,6 +232,63 @@ async def main():
             pong = decode_simple(raw, {1: "l", 4: "l"})
             assert pong[1] == 123 and pong[4] == 7, pong
             print("PASS ping/pong lama tetap jalan sesudah chat")
+
+            # --- voice signaling: offer/answer/ice tertarget, state broadcast ---
+            # guest -> host offer (from_user_id palsu harus distempel ulang relay)
+            await guest.send(envelope("voice_offer", encode_payload("", [
+                (1, "s", "palsu"), (2, "s", host_id), (3, "s", "v=0 SDP-OFFER")])))
+            raw, _ = await recv_type(host, "voice_offer")
+            sig = decode_simple(raw, VOICE)
+            assert sig[1] == guest_id and sig[2] == host_id and sig[3] == "v=0 SDP-OFFER", sig
+            print("PASS voice_offer guest->host, from distempel relay")
+            await assert_no_type(guest, "voice_offer")
+            print("PASS voice_offer tidak balik ke pengirim")
+
+            await host.send(envelope("voice_answer", encode_payload("", [
+                (2, "s", guest_id), (3, "s", "v=0 SDP-ANSWER")])))
+            raw, _ = await recv_type(guest, "voice_answer")
+            sig = decode_simple(raw, VOICE)
+            assert sig[1] == host_id and sig[3] == "v=0 SDP-ANSWER", sig
+            await assert_no_type(host, "voice_answer")
+            print("PASS voice_answer host->guest, tidak balik ke pengirim")
+
+            await guest.send(envelope("voice_ice", encode_payload("", [
+                (2, "s", host_id), (3, "s", '{"candidate":"candidate:1 udp"}')])))
+            raw, _ = await recv_type(host, "voice_ice")
+            sig = decode_simple(raw, VOICE)
+            assert sig[1] == guest_id and "candidate:1" in sig[3], sig
+            await assert_no_type(guest, "voice_ice")
+            print("PASS voice_ice guest->host, tidak balik ke pengirim")
+
+            await host.send(envelope("voice_state", encode_payload("", [
+                (1, "s", "palsu"), (2, "b", True)])))
+            raw, _ = await recv_type(guest, "voice_state")
+            st = decode_simple(raw, VSTATE)
+            assert st[1] == host_id and st[2] is True, st
+            await assert_no_type(host, "voice_state")
+            print("PASS voice_state mic=true host->guest, user distempel, tidak balik")
+
+            await guest.send(envelope("voice_state", encode_payload("", [
+                (1, "s", guest_id), (2, "b", False)])))
+            raw, _ = await recv_type(host, "voice_state")
+            st = decode_simple(raw, VSTATE)
+            assert st[1] == guest_id and st[2] is False, st
+            print("PASS voice_state mic=false guest->host")
+
+            # data voice >32KB ditolak, peer tidak menerima
+            await guest.send(envelope("voice_offer", encode_payload("", [
+                (2, "s", host_id), (3, "s", "x" * (32 * 1024 + 1))])))
+            raw, _ = await recv_type(guest, "error")
+            err = decode_simple(raw, {1: "s", 2: "s"})
+            assert err[1] == "invalid_payload", err
+            await assert_no_type(host, "voice_offer")
+            print("PASS voice_offer >32KB ditolak invalid_payload, peer tidak menerima")
+
+            # target tidak dikenal: dibuang diam-diam, tanpa error ke pengirim
+            await guest.send(envelope("voice_ice", encode_payload("", [
+                (2, "s", "tidak-ada"), (3, "s", "candidate:x")])))
+            await assert_no_type(guest, "error")
+            print("PASS voice_ice target tak dikenal dibuang diam-diam")
 
             # validasi: teks kosong dan 1001 karakter ditolak
             await guest.send(envelope("chat_message", encode_payload("", [
@@ -246,6 +325,12 @@ async def main():
                     raise AssertionError(f"klien lama menerima {t}, harusnya tidak ada chat")
                 except asyncio.TimeoutError:
                     print("PASS klien lama tanpa room_chat tidak menerima pesan chat")
+                # klien lama tidak menerima voice_state broadcast
+                await guest.send(envelope("voice_state", encode_payload("", [
+                    (1, "s", guest_id), (2, "b", True)])))
+                raw, _ = await recv_type(host, "voice_state")
+                await assert_no_type(old, "voice_state", timeout=1.0)
+                print("PASS klien lama tanpa voice_signaling tidak menerima voice_state")
                 # klien lama tetap bisa ping/pong
                 await old.send(envelope("ping", encode_payload("", [
                     (1, "l", 9), (2, "l", 1)])))
@@ -254,8 +339,10 @@ async def main():
 
     with urllib.request.urlopen(HTTP_STATUS, timeout=5) as resp:
         status = json.loads(resp.read())
-    assert status["version"] == "audici-relay/1.1", status
+    assert status["version"] == "audici-relay/1.3", status
+    assert "fast_reconnect" in status["features"], status
     assert "room_chat" in status["features"], status
+    assert "voice_signaling" in status["features"], status
     print(f"PASS relay-status: {status}")
     print("SEMUA UJI RELAY LULUS")
 

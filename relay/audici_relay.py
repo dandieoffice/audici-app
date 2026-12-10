@@ -10,6 +10,21 @@ teks max 1000 karakter; relay memberi stempel pengirim + waktu server lalu
 meneruskan ke semua anggota yang mendukung chat (termasuk pengirim). Riwayat
 chat tidak disimpan; anggota yang baru gabung tidak menerima pesan lama.
 Klien lama yang tidak kenal tipe ini tidak pernah dikirimi pesan chat.
+Voice signaling ("voice_offer"/"voice_answer"/"voice_ice", fitur
+"voice_signaling"): diteruskan hanya ke target_user_id di room yang sama,
+from_user_id distempel pengirim; data buram (SDP / kandidat ICE JSON),
+maks 32 KB. "voice_state": disebar ke anggota lain (bukan pengirim) dengan
+user_id distempel pengirim. Audio tidak lewat relay (P2P WebRTC).
+Sambung ulang cepat (fitur "fast_reconnect"): anggota yang putus ditahan
+masa tenggang (bawaan 300 detik) dan bisa masuk lagi dengan session_token
+yang sama sebagai anggota yang sama; snapshot state memakai posisi efektif,
+chat terakhir (maks 50) dan status mic anggota lain diputar ulang hanya ke
+yang menyambung ulang. Host yang putus tidak membubarkan room: sesudah
+jeda singkat (bawaan 15 detik) anggota tersambung tertua jadi host
+sementara supaya tamu tetap bisa mengendalikan putaran dan menyetujui
+permintaan gabung; host lama yang menyambung ulang dengan token yang sama
+mengambil alih lagi. Permintaan gabung saat host putus diantrekan, bukan
+ditolak. Semua memakai tipe pesan lama, klien 14.1.2 tetap kompatibel.
 Endpoint rencana: wss://mysika.my.id/audici/relay
 """
 import asyncio
@@ -33,14 +48,17 @@ MAX_ROOMS = int(os.getenv("AUDICI_MAX_ROOMS", "500"))
 MAX_MEMBERS = int(os.getenv("AUDICI_MAX_MEMBERS", "10"))
 MAX_QUEUE = 1000
 MAX_QUEUE_BYTES = 200 * 1024         # sama dengan publishableQueue klien
-RECONNECT_GRACE_S = float(os.getenv("AUDICI_RECONNECT_GRACE_S", "60"))
+RECONNECT_GRACE_S = float(os.getenv("AUDICI_RECONNECT_GRACE_S", "300"))
+HOST_PROMOTE_DELAY_S = float(os.getenv("AUDICI_HOST_PROMOTE_DELAY_S", "15"))
+CHAT_HISTORY_MAX = int(os.getenv("AUDICI_CHAT_HISTORY_MAX", "50"))
 JOIN_TIMEOUT_S = 120.0
 BUFFER_TIMEOUT_S = 15.0
 RATE_LIMIT = (60, 10.0)              # 60 pesan / 10 detik per koneksi
-SERVER_VERSION = "audici-relay/1.1"  # 1.1: chat teks room
+SERVER_VERSION = "audici-relay/1.3"  # 1.1: chat, 1.2: voice, 1.3: sambung ulang cepat
 FEATURES = ["request_id", "origin_tag", "drift_report", "desync_canary",
             "suggestion_ack", "replace_queue", "host_sequence", "track_revision",
-            "room_chat"]
+            "room_chat", "voice_signaling", "fast_reconnect"]
+MAX_VOICE_SIGNAL_BYTES = 32 * 1024   # sama dengan MAX_VOICE_SIGNAL_BYTES klien
 ROOM_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # tanpa I,L,O,0,1
 
 # --- protobuf minimal (mengikuti ProtoWriter/ProtoFields klien) ---
@@ -290,6 +308,10 @@ SCHEMAS = {
     "suggestion_submitted": {1: ("suggestion_id", "s"), 2: ("track_info", "t")},
     "chat_message": {1: ("message_id", "s"), 2: ("from_user_id", "s"),
                      3: ("from_username", "s"), 4: ("text", "s"), 5: ("sent_at_ms", "l")},
+    "voice_offer": {1: ("from_user_id", "s"), 2: ("target_user_id", "s"), 3: ("data", "s")},
+    "voice_answer": {1: ("from_user_id", "s"), 2: ("target_user_id", "s"), 3: ("data", "s")},
+    "voice_ice": {1: ("from_user_id", "s"), 2: ("target_user_id", "s"), 3: ("data", "s")},
+    "voice_state": {1: ("user_id", "s"), 2: ("mic_enabled", "b")},
 }
 PAYLOADLESS = {"leave_room", "request_sync", "ack"}
 KNOWN_TYPES = set(SCHEMAS) | PAYLOADLESS | {"playback_action", "sync_playback"}
@@ -404,6 +426,7 @@ class Member:
         self.conn = None            # Conn aktif atau None (sedang putus, masa tenggang)
         self.joined_at = time.monotonic()
         self.grace_task = None
+        self.mic_enabled = False    # status mic terakhir yang dilaporkan klien
 
 
 class Room:
@@ -423,15 +446,23 @@ class Room:
         self.revision = 0
         self.buffer_ready = {}      # user_id -> (track_id, track_revision)
         self.buffer_task = None
+        self.chat_history = deque(maxlen=CHAT_HISTORY_MAX)  # untuk putar ulang saat reconnect
+        self.former_host_id = None  # host lama yang putus; berhak ambil alih saat reconnect
+        self.host_disconnected_at = None
+        self.promote_task = None
         self.lock = asyncio.Lock()
 
     def state(self):
+        # Snapshot posisi efektif saat ini, supaya yang baru menyambung ulang
+        # langsung di posisi lagu yang benar tanpa menunggu sinkron berikutnya.
+        at = now_ms()
         return {"room_code": self.code, "host_id": self.host_id,
                 "users": [{"user_id": m.user_id, "username": m.username,
                            "is_host": m.user_id == self.host_id,
                            "is_connected": m.conn is not None} for m in self.members.values()],
                 "current_track": self.current_track, "is_playing": self.is_playing,
-                "position": self.position, "last_update": self.last_update,
+                "position": self.effective_position(at),
+                "last_update": at if self.is_playing else self.last_update,
                 "volume": self.volume, "queue": list(self.queue),
                 "revision": self.revision, "queue_title": self.queue_title}
 
@@ -510,7 +541,7 @@ def queue_wire_size(queue):
 
 def new_room_code():
     for _ in range(100):
-        code = "".join(secrets.choice(ROOM_ALPHABET) for _ in range(6))
+        code = "".join(secrets.choice(ROOM_ALPHABET) for _ in range(8))  # UI klien: ROOM_CODE_LENGTH=8
         if code not in ROOMS:
             return code
     return None
@@ -526,6 +557,8 @@ def drop_room(room: Room):
         task.cancel()
     if room.buffer_task:
         room.buffer_task.cancel()
+    if room.promote_task:
+        room.promote_task.cancel()
 
 
 async def remove_member(room: Room, user_id, notify=True):
@@ -533,6 +566,8 @@ async def remove_member(room: Room, user_id, notify=True):
     member = room.members.pop(user_id, None)
     if member is None:
         return
+    if room.former_host_id == user_id:
+        room.former_host_id = None  # hak ambil alih gugur (keluar/dikeluarkan/tenggang habis)
     TOKENS.pop(member.token, None)
     if member.grace_task:
         member.grace_task.cancel()
@@ -543,11 +578,67 @@ async def remove_member(room: Room, user_id, notify=True):
     if notify:
         await broadcast(room, "user_left", {"user_id": user_id, "username": member.username})
     if room.host_id == user_id:
-        new_host = min(room.members.values(), key=lambda m: m.joined_at)
+        # Utamakan anggota yang sedang tersambung supaya room tetap bisa jalan.
+        connected = [m for m in room.members.values() if m.conn is not None]
+        new_host = min(connected or list(room.members.values()), key=lambda m: m.joined_at)
         room.host_id = new_host.user_id
+        room.host_disconnected_at = None if new_host.conn is not None else time.monotonic()
         await broadcast(room, "host_changed",
                         {"new_host_id": new_host.user_id, "new_host_name": new_host.username})
+        await deliver_pending_joins(room)
     await maybe_buffer_complete(room)
+
+
+async def deliver_pending_joins(room: Room):
+    """Kirim permintaan gabung yang terantre ke host yang sedang tersambung."""
+    host = room.members.get(room.host_id)
+    if host is None or host.conn is None:
+        return
+    for pending_id, (username, _conn, _task) in list(room.pending.items()):
+        try:
+            await host.conn.send("join_request", {"user_id": pending_id, "username": username})
+        except Exception:
+            pass
+
+
+async def promote_interim_host(room: Room):
+    """Host putus kelamaan: anggota tersambung tertua jadi host sementara.
+
+    Host lama dicatat di former_host_id dan mengambil alih lagi bila
+    menyambung ulang dengan session_token yang sama sebelum tenggang habis.
+    """
+    host = room.members.get(room.host_id)
+    if host is None or host.conn is not None:
+        return
+    candidates = [m for m in room.members.values()
+                  if m.conn is not None and m.user_id != room.host_id]
+    if not candidates:
+        return  # tidak ada yang tersambung; room menunggu di masa tenggang
+    new_host = min(candidates, key=lambda m: m.joined_at)
+    if room.former_host_id is None:
+        # Jangan timpa hak ambil alih host asal bila host sementara ikut putus.
+        room.former_host_id = room.host_id
+    room.host_id = new_host.user_id
+    room.host_disconnected_at = None
+    await broadcast(room, "host_changed",
+                    {"new_host_id": new_host.user_id, "new_host_name": new_host.username})
+    await deliver_pending_joins(room)
+    await maybe_buffer_complete(room)
+
+
+def schedule_host_promotion(room: Room):
+    if room.promote_task:
+        room.promote_task.cancel()
+
+    async def later():
+        try:
+            await asyncio.sleep(HOST_PROMOTE_DELAY_S)
+        except asyncio.CancelledError:
+            return
+        room.promote_task = None
+        await promote_interim_host(room)
+
+    room.promote_task = asyncio.create_task(later())
 
 
 async def grace_expire(room: Room, user_id):
@@ -699,9 +790,8 @@ async def handle(conn: Conn, msg_type, payload, request_id):
             return await conn.error("room_not_found", "Room not found", request_id)
         if len(room.members) + len(room.pending) >= MAX_MEMBERS:
             return await conn.error("room_full", "Room is full", request_id)
-        host = room.members.get(room.host_id)
-        if host is None or host.conn is None:
-            return await conn.error("host_unavailable", "Host is not available", request_id)
+        # Host sedang putus: permintaan tetap diantrekan (batas JOIN_TIMEOUT_S)
+        # dan diteruskan begitu host kembali atau host sementara terpilih.
         pending_id = uuid.uuid4().hex
         conn.pending_room, conn.pending_user_id = room, pending_id
 
@@ -719,8 +809,7 @@ async def handle(conn: Conn, msg_type, payload, request_id):
                     pass
 
         room.pending[pending_id] = (payload["username"].strip(), conn, asyncio.create_task(expire()))
-        await host.conn.send("join_request",
-                             {"user_id": pending_id, "username": payload["username"].strip()})
+        await deliver_pending_joins(room)
         return
 
     if msg_type == "reconnect":
@@ -742,6 +831,18 @@ async def handle(conn: Conn, msg_type, payload, request_id):
         was_disconnected = member.conn is None
         member.conn = conn
         conn.room, conn.user_id = room, member.user_id
+        reclaimed_host = False
+        if room.former_host_id == member.user_id and room.host_id != member.user_id:
+            # Host lama kembali dengan identitas yang sama: ambil alih lagi
+            # dari host sementara sebelum snapshot dikirim.
+            room.host_id = member.user_id
+            room.former_host_id = None
+            reclaimed_host = True
+        if member.user_id == room.host_id:
+            room.host_disconnected_at = None
+            if room.promote_task:
+                room.promote_task.cancel()
+                room.promote_task = None
         await conn.send("reconnected",
                         {"room_code": room.code, "user_id": member.user_id, "state": room.state(),
                          "is_host": member.user_id == room.host_id}, request_id)
@@ -749,6 +850,33 @@ async def handle(conn: Conn, msg_type, payload, request_id):
             await broadcast(room, "user_reconnected",
                             {"user_id": member.user_id, "username": member.username},
                             exclude_user_id=member.user_id)
+        if reclaimed_host:
+            await broadcast(room, "host_changed",
+                            {"new_host_id": member.user_id, "new_host_name": member.username},
+                            exclude_user_id=member.user_id)
+        # Pulihkan chat terakhir + status mic anggota lain, hanya ke yang
+        # menyambung ulang. Klien membuang duplikat berdasarkan message_id.
+        if "room_chat" in conn.features:
+            for chat in list(room.chat_history):
+                try:
+                    await conn.send("chat_message", chat)
+                except Exception:
+                    break
+        if "voice_signaling" in conn.features:
+            for other in list(room.members.values()):
+                if other.user_id != member.user_id and other.conn is not None:
+                    try:
+                        await conn.send("voice_state",
+                                        {"user_id": other.user_id,
+                                         "mic_enabled": other.mic_enabled})
+                    except Exception:
+                        break
+        if member.user_id == room.host_id:
+            await deliver_pending_joins(room)
+        elif room.host_disconnected_at is not None and \
+                time.monotonic() - room.host_disconnected_at >= HOST_PROMOTE_DELAY_S:
+            # Host sudah lama putus dan baru ada anggota tersambung lagi.
+            await promote_interim_host(room)
         return
 
     # pesan berikut wajib sudah di dalam room
@@ -757,6 +885,8 @@ async def handle(conn: Conn, msg_type, payload, request_id):
     is_host = user_id == room.host_id
 
     if msg_type == "leave_room":
+        if room.former_host_id == user_id:
+            room.former_host_id = None
         conn.room = conn.user_id = None
         member = room.members.get(user_id)
         if member is not None:
@@ -786,6 +916,15 @@ async def handle(conn: Conn, msg_type, payload, request_id):
                                "session_token": member.token, "state": room.state()})
         await broadcast(room, "user_joined", {"user_id": member.user_id, "username": username},
                         exclude_user_id=member.user_id)
+        if "voice_signaling" in guest_conn.features:
+            for other in list(room.members.values()):
+                if other.user_id != member.user_id and other.conn is not None:
+                    try:
+                        await guest_conn.send("voice_state",
+                                              {"user_id": other.user_id,
+                                               "mic_enabled": other.mic_enabled})
+                    except Exception:
+                        break
         return
 
     if msg_type == "playback_action":
@@ -844,8 +983,14 @@ async def handle(conn: Conn, msg_type, payload, request_id):
         if target is None:
             return await conn.error("user_not_found", "User not found in room", request_id)
         room.host_id = target.user_id
+        room.former_host_id = None
+        room.host_disconnected_at = None if target.conn is not None else time.monotonic()
+        if room.promote_task:
+            room.promote_task.cancel()
+            room.promote_task = None
         await broadcast(room, "host_changed",
                         {"new_host_id": target.user_id, "new_host_name": target.username})
+        await deliver_pending_joins(room)
         return
 
     if msg_type == "chat_message":
@@ -853,11 +998,41 @@ async def handle(conn: Conn, msg_type, payload, request_id):
         if not text or len(text) > 1000:
             return await conn.error("invalid_payload", "Chat message must be 1-1000 characters", request_id)
         member = room.members[user_id]
-        await broadcast(room, "chat_message",
-                        {"message_id": payload.get("message_id") or uuid.uuid4().hex,
-                         "from_user_id": user_id, "from_username": member.username,
-                         "text": text, "sent_at_ms": now_ms()},
-                        only_feature="room_chat")
+        message_id = payload.get("message_id") or uuid.uuid4().hex
+        if any(c["message_id"] == message_id and c["from_user_id"] == user_id
+               for c in room.chat_history):
+            return  # kiriman ulang sesudah reconnect; sudah tersimpan dan tersebar
+        chat = {"message_id": message_id,
+                "from_user_id": user_id, "from_username": member.username,
+                "text": text, "sent_at_ms": now_ms()}
+        room.chat_history.append(chat)
+        await broadcast(room, "chat_message", chat, only_feature="room_chat")
+        return
+
+    if msg_type in ("voice_offer", "voice_answer", "voice_ice"):
+        target_id = payload.get("target_user_id") or ""
+        data = payload.get("data") or ""
+        if not target_id.strip() or not data.strip() or len(data.encode()) > MAX_VOICE_SIGNAL_BYTES:
+            return await conn.error("invalid_payload", "Invalid voice signal", request_id)
+        target = room.members.get(target_id)
+        # target hilang/putus/tidak dukung voice: buang diam-diam (balapan ICE
+        # saat peer keluar tidak boleh memunculkan error di klien pengirim)
+        if target is None or target.user_id == user_id or target.conn is None:
+            return
+        if "voice_signaling" not in target.conn.features:
+            return
+        try:
+            await target.conn.send(msg_type, {"from_user_id": user_id,
+                                              "target_user_id": target_id, "data": data})
+        except Exception:
+            pass
+        return
+
+    if msg_type == "voice_state":
+        room.members[user_id].mic_enabled = bool(payload.get("mic_enabled"))
+        await broadcast(room, "voice_state",
+                        {"user_id": user_id, "mic_enabled": room.members[user_id].mic_enabled},
+                        exclude_user_id=user_id, only_feature="voice_signaling")
         return
 
     if msg_type == "suggest_track":
@@ -922,7 +1097,18 @@ async def on_disconnect(conn: Conn):
     member.conn = None
     await broadcast(room, "user_disconnected",
                     {"user_id": user_id, "username": member.username}, exclude_user_id=user_id)
+    if member.mic_enabled:
+        # Suaranya tidak sampai ke siapa pun selama putus; jangan tampilkan
+        # mic menyala. Klien melaporkan ulang status aslinya saat reconnect.
+        member.mic_enabled = False
+        await broadcast(room, "voice_state",
+                        {"user_id": user_id, "mic_enabled": False},
+                        exclude_user_id=user_id, only_feature="voice_signaling")
+    if room.host_id == user_id:
+        room.host_disconnected_at = time.monotonic()
+        schedule_host_promotion(room)
     member.grace_task = asyncio.create_task(grace_expire(room, user_id))
+    await maybe_buffer_complete(room)
 
 
 @router.websocket("/audici/relay")

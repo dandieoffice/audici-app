@@ -103,6 +103,8 @@ enum class ListenTogetherText {
     TRACK_LOAD_FAILED,
     BECAME_HOST,
     VOICE_MIC_PERMISSION_DENIED,
+    FALLBACK_RELAY,
+    FALLBACK_RELAY_NEW_ROOM,
 }
 
 enum class ListenTogetherLogLevel { INFO, WARNING, ERROR, DEBUG }
