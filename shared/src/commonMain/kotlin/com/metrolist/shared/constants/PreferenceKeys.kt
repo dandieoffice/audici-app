@@ -188,6 +188,10 @@ val EqualizerActiveProfileIdKey = "equalizerActiveProfileId"
 val EqualizerEnabledKey = "equalizerEnabled"
 val AudioBoostDbKey = "audioBoostDb"
 
+val KaraokeEnabledKey = "karaokeEnabled"
+val KaraokeStrengthKey = "karaokeStrength"
+val KaraokeTurnPatternKey = "karaokeTurnPattern"
+
 val MusicVideoCacheJsonKey = "musicVideoCacheJson"
 val MusicVideoQualityKey = "musicVideoQuality"
 val MusicVideoPlaybackEnabledKey = "musicVideoPlaybackEnabled"
@@ -250,6 +254,11 @@ enum class PlaylistSortType {
     NAME,
     SONG_COUNT,
     LAST_UPDATED,
+}
+
+enum class KaraokeTurnPattern {
+    ALTERNATING,
+    TOGETHER,
 }
 
 val LibraryGridColumnsKey = "library_grid_columns"

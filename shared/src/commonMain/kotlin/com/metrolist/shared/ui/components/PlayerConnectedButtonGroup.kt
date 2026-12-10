@@ -42,6 +42,7 @@ import com.metrolist.shared.generated.resources.active
 import com.metrolist.shared.generated.resources.cast
 import com.metrolist.shared.generated.resources.device_connect_title
 import com.metrolist.shared.generated.resources.fullscreen
+import com.metrolist.shared.generated.resources.karaoke
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.share
@@ -63,6 +64,8 @@ fun PlayerConnectedButtonGroup(
     onQueueClick: () -> Unit,
     onLyricsClick: (() -> Unit)?,
     isLyricsActive: Boolean = false,
+    onKaraokeClick: (() -> Unit)? = null,
+    isKaraokeActive: Boolean = false,
     isQueueActive: Boolean = false,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
@@ -139,6 +142,14 @@ fun PlayerConnectedButtonGroup(
                     checked = isLyricsActive,
                 )
             },
+            onKaraokeClick?.let {
+                PlayerControlAction(
+                    icon = AudiciIcons.Karaoke,
+                    contentDescription = stringResource(Res.string.karaoke),
+                    onClick = it,
+                    checked = isKaraokeActive,
+                )
+            },
             onRepeatClick?.let {
                 PlayerControlAction(
                     icon = if (repeatMode == RepeatMode.ONE) AudiciIcons.RepeatOne else AudiciIcons.Repeat,
@@ -199,15 +210,17 @@ fun PlayerConnectedButtonGroup(
 
     if (audiciLayout) {
         val lyricsDesc = stringResource(Res.string.lyrics)
+        val karaokeDesc = stringResource(Res.string.karaoke)
         val queueDesc = stringResource(Res.string.queue)
         val shareDesc = stringResource(Res.string.share)
         val orderedActions =
             actions.sortedBy { action ->
                 when (action.contentDescription) {
                     lyricsDesc -> 0
-                    queueDesc -> 1
-                    shareDesc -> 2
-                    else -> 3
+                    karaokeDesc -> 1
+                    queueDesc -> 2
+                    shareDesc -> 3
+                    else -> 4
                 }
             }
         Row(

@@ -167,9 +167,12 @@ import com.metrolist.shared.ui.components.hasPreviousTrack
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLightPlayerAppTheme
 import com.metrolist.shared.ui.components.lyrics.ActiveLyricsLineContent
+import com.metrolist.shared.ui.components.lyrics.KaraokeBar
 import com.metrolist.shared.ui.components.lyrics.LyricsOffsetEditor
 import com.metrolist.shared.ui.components.lyrics.LyricsView
 import com.metrolist.shared.ui.components.lyrics.contextLyricsText
+import com.metrolist.shared.ui.components.lyrics.karaokeAgentOrder
+import com.metrolist.shared.ui.components.lyrics.karaokeLineColor
 import com.metrolist.shared.ui.components.lyrics.rememberCaptionLyricsPositionState
 import com.metrolist.shared.ui.components.lyrics.resolveLyricsTextColor
 import com.metrolist.shared.ui.components.nextArtworkUrl
@@ -1908,6 +1911,9 @@ internal fun LyricsViewWithPosition(
     val displayedProvider = if (isLocalLyricsProvider(provider)) stringResource(Res.string.local) else provider
     val providedByText = displayedProvider?.let { stringResource(Res.string.lyrics_provided_by, it) }
 
+    if (uiState.isKaraokeActive) {
+        KaraokeBar()
+    }
     LyricsView(
         noLyricsText = stringResource(Res.string.lyrics_not_found),
         translationProgress = uiState.lyricsTranslationProgress,
@@ -1977,6 +1983,7 @@ internal fun ActiveLyricsLine(
         derivedStateOf(structuralEqualityPolicy()) { LyricsUtils.findCurrentLineIndex(lyrics, lyricsPositionState.value) }
     }
     val currentLine = lyrics.getOrNull(currentLineIndex)
+    val karaokeAgentOrder = remember(lyrics) { karaokeAgentOrder(lyrics) }
     val nextLine = lyrics.getOrNull(currentLineIndex + 1)
     // The context lines skip background vocals and blank instrumental markers.
     val previousSungLine =
@@ -2063,6 +2070,14 @@ internal fun ActiveLyricsLine(
                             lineEndTimeMs = displayedLineEndTime,
                             isPlaying = isPlaying,
                             textColor = if (hasBackground) Color.White else resolveLyricsTextColor(textColor),
+                            karaokeTextColor =
+                                karaokeLineColor(
+                                    line,
+                                    lyrics.indexOf(line),
+                                    karaokeAgentOrder,
+                                    Settings.shared.karaokeTurnPattern,
+                                    Settings.shared.karaokeEnabled,
+                                ),
                             useFixedTone = false,
                             lyricStyle = style,
                             textMeasurer = rememberTextMeasurer(),

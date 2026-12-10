@@ -12,6 +12,9 @@ internal data class AudioOffloadEligibility(
     val meterActive: Boolean,
     val audioResourceAvailable: Boolean,
     val outputFailed: Boolean = false,
+    // Karaoke vocal suppression runs in the AudioProcessor chain, which audio
+    // offload bypasses entirely, so karaoke on must force offload off.
+    val karaokeEnabled: Boolean = false,
 ) {
     val canOffload: Boolean
         get() =
@@ -20,5 +23,5 @@ internal data class AudioOffloadEligibility(
                 normalizationGain <= 1f &&
                 !skipSilence &&
                 speed == 1f && pitch == 1f &&
-                !crossfade && !meterActive
+                !crossfade && !meterActive && !karaokeEnabled
 }

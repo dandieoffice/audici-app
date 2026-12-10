@@ -97,6 +97,8 @@ internal fun PlayerBottomControls(
     onShowPlayerMenu: () -> Unit,
     isLyricsVisible: Boolean,
     onIsLyricsVisibleChange: (Boolean) -> Unit,
+    isKaraokeActive: Boolean = false,
+    onKaraokeClick: (() -> Unit)? = null,
     isVideoAvailable: Boolean = false,
     onFullscreenClick: (() -> Unit)? = null,
     isFullscreen: Boolean = false,
@@ -215,6 +217,15 @@ internal fun PlayerBottomControls(
                         onIsLyricsVisibleChange(!isLyricsVisible)
                     },
                     isLyricsActive = isLyricsVisible,
+                    onKaraokeClick =
+                        onKaraokeClick?.let { toggleKaraoke ->
+                            {
+                                Logger.d("Haptics", "Trigger PlayerScreen karaoke button click")
+                                hapticManager.toggle(!isKaraokeActive)
+                                toggleKaraoke()
+                            }
+                        },
+                    isKaraokeActive = isKaraokeActive,
                     isQueueActive = false,
                     compact = false,
                     volume = volume,

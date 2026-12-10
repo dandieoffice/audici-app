@@ -1102,6 +1102,13 @@
     <string name="logout">Keluar</string>
     <string name="library">Koleksi</string>
     <string name="lyrics">Lirik</string>
+    <string name="karaoke">Karaoke</string>
+    <string name="karaoke_vocal_suppression">Tekan vokal</string>
+    <string name="karaoke_turn_alternating">Bergantian</string>
+    <string name="karaoke_turn_together">Semua bareng</string>
+    <string name="karaoke_you">Kamu</string>
+    <string name="karaoke_partner">Dia</string>
+    <string name="karaoke_strength_percent">%1$d%%</string>
     <string name="error">Kesalahan</string>
     <string name="start">Mulai</string>
     <plurals name="remove_songs_from_device_confirm">

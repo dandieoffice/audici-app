@@ -291,6 +291,7 @@ fun ActiveLyricsLineContent(
     lineEndTimeMs: Long = Long.MAX_VALUE,
     isPlaying: Boolean = true,
     textColor: Color,
+    karaokeTextColor: Color? = null,
     lyricStyle: TextStyle,
     textMeasurer: TextMeasurer,
     alignment: TextAlign = LyricsUtils.textAlignment(Settings.shared.lyricsTextPosition),
@@ -333,7 +334,8 @@ fun ActiveLyricsLineContent(
     val secondaryWords = prep.secondaryWords
     val animationStyle = prep.animationStyle
     val isWordAnimationEnabled = prep.isWordAnimationEnabled
-    val color = if (isActive) textColor else textColor.copy(alpha = 0.55f)
+    val baseColor = karaokeTextColor ?: textColor
+    val color = if (isActive) baseColor else baseColor.copy(alpha = 0.55f)
     val secondaryText = prep.secondaryText
     val translation = prep.translation
     val displayText = prep.displayText
@@ -430,7 +432,7 @@ fun ActiveLyricsLineContent(
                 adjustedEndTimeMs = lineEndTimeMs.takeIf { it != Long.MAX_VALUE },
                 lyricStyle = mainStyle,
                 lineColor = { color },
-                expressiveAccent = textColor,
+                expressiveAccent = baseColor,
                 isBackground = false,
                 focusedAlpha = { 0.55f },
                 alignment = alignment,
@@ -484,7 +486,7 @@ fun ActiveLyricsLineContent(
                         adjustedEndTimeMs = lineEndTimeMs.takeIf { it != Long.MAX_VALUE },
                         lyricStyle = displayedSecondaryStyle,
                         lineColor = { secondaryColor },
-                        expressiveAccent = textColor,
+                        expressiveAccent = baseColor,
                         isBackground = false,
                         focusedAlpha = { 0.55f },
                         alignment = alignment,
@@ -739,6 +741,7 @@ internal fun InlineLyricsLine(
     isSelectionMode: Boolean = false,
     textSizeMultiplier: Float = 1.0f,
     textColor: Color = Color.White,
+    karaokeTextColor: Color? = null,
     textMeasurer: TextMeasurer,
     isInteractive: Boolean = true,
     isPlaying: Boolean = true,
@@ -748,6 +751,9 @@ internal fun InlineLyricsLine(
     translationShimmer: State<Float>? = null,
     backgroundTranslationShimmer: State<Float>? = null,
 ) {
+    // Karaoke turn color replaces the plain lyrics color for this line only;
+    // null keeps lyrics exactly as before.
+    val effectiveTextColor = karaokeTextColor ?: textColor
     val animStyle =
         remember(Settings.shared.lyricsAnimationStyle) {
             LyricsAnimationStyle.fromString(Settings.shared.lyricsAnimationStyle)
@@ -863,19 +869,19 @@ internal fun InlineLyricsLine(
     LaunchedEffect(lineLook, lineLookTarget) {
         lineLook.animateTo(lineLookTarget, staggerDurationMs, scaleStaggerDurationMs)
     }
-    val lineColor = remember(textColor, lineLook) { ColorProducer { textColor.copy(alpha = lineLook.alpha) } }
+    val lineColor = remember(effectiveTextColor, lineLook) { ColorProducer { effectiveTextColor.copy(alpha = lineLook.alpha) } }
     val isWordSynced = isWordAnimEnabled && !mainWords.isNullOrEmpty()
     val isActiveNow by rememberUpdatedState(isActive)
     val lineColorProvider: () -> Color =
-        remember(textColor, lineLook, isWordSynced) {
+        remember(effectiveTextColor, lineLook, isWordSynced) {
             {
                 val a = if (isWordSynced && isActiveNow) lineLook.focusedAlpha else lineLook.alpha
-                textColor.copy(alpha = a)
+                effectiveTextColor.copy(alpha = a)
             }
         }
     val focusedAlphaProvider: () -> Float = remember(lineLook) { { lineLook.focusedAlpha } }
     val translationColor =
-        remember(textColor, lineLook) { ColorProducer { textColor.copy(alpha = lineLook.translationAlpha) } }
+        remember(effectiveTextColor, lineLook) { ColorProducer { effectiveTextColor.copy(alpha = lineLook.translationAlpha) } }
 
     val displayedMainText = mainText.orEmpty()
     val isRtlContent =
@@ -1122,7 +1128,7 @@ internal fun InlineLyricsLine(
                             adjustedEndTimeMs = adjustedEndTimeMs,
                             lyricStyle = mainStyle,
                             lineColor = lineColorProvider,
-                            expressiveAccent = textColor,
+                            expressiveAccent = effectiveTextColor,
                             isBackground = false,
                             focusedAlpha = focusedAlphaProvider,
                             alignment = visualAlignment,
@@ -1138,7 +1144,7 @@ internal fun InlineLyricsLine(
                         AnimatedAlphaSafeText(
                             text = mainText,
                             style = mainStyle,
-                            textColor = textColor,
+                            textColor = effectiveTextColor,
                             alpha = { lineLook.alpha },
                             lineColor = lineColor,
                             modifier = Modifier.fillMaxWidth(),
@@ -1198,7 +1204,7 @@ internal fun InlineLyricsLine(
                                             adjustedEndTimeMs = adjustedEndTimeMs,
                                             lyricStyle = bgDisplayStyle,
                                             lineColor = lineColorProvider,
-                                            expressiveAccent = textColor,
+                                            expressiveAccent = effectiveTextColor,
                                             isBackground = true,
                                             focusedAlpha = focusedAlphaProvider,
                                             alignment = visualAlignment,
@@ -1232,7 +1238,7 @@ internal fun InlineLyricsLine(
                                             adjustedEndTimeMs = adjustedEndTimeMs,
                                             lyricStyle = romanBgDisplayStyle,
                                             lineColor = lineColorProvider,
-                                            expressiveAccent = textColor,
+                                            expressiveAccent = effectiveTextColor,
                                             isBackground = true,
                                             focusedAlpha = focusedAlphaProvider,
                                             alignment = visualAlignment,
@@ -1280,7 +1286,7 @@ internal fun InlineLyricsLine(
                                     adjustedEndTimeMs = adjustedEndTimeMs,
                                     lyricStyle = origDisplayStyle,
                                     lineColor = lineColorProvider,
-                                    expressiveAccent = textColor,
+                                    expressiveAccent = effectiveTextColor,
                                     isBackground = false,
                                     focusedAlpha = focusedAlphaProvider,
                                     alignment = visualAlignment,
@@ -1292,7 +1298,7 @@ internal fun InlineLyricsLine(
                                 AnimatedAlphaSafeText(
                                     text = entry.text,
                                     style = origDisplayStyle,
-                                    textColor = textColor,
+                                    textColor = effectiveTextColor,
                                     alpha = { lineLook.alpha },
                                     lineColor = lineColor,
                                     modifier = Modifier.fillMaxWidth(),
@@ -1322,7 +1328,7 @@ internal fun InlineLyricsLine(
                                     adjustedEndTimeMs = adjustedEndTimeMs,
                                     lyricStyle = romanMainStyle,
                                     lineColor = lineColorProvider,
-                                    expressiveAccent = textColor,
+                                    expressiveAccent = effectiveTextColor,
                                     isBackground = false,
                                     focusedAlpha = focusedAlphaProvider,
                                     alignment = visualAlignment,

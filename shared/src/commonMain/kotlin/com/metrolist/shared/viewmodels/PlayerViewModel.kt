@@ -185,7 +185,7 @@ class PlayerViewModel(
     private val musicVideoResolver: MusicVideoResolver,
     private val viewModelScope: CoroutineScope,
 ) {
-    private val _uiState = MutableStateFlow(PlayerUiState())
+    private val _uiState = MutableStateFlow(PlayerUiState(isKaraokeActive = Settings.shared.karaokeEnabled))
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
     private val translationFailures = Channel<LyricsTranslationFailure>(Channel.BUFFERED)
     val lyricsTranslationFailures = translationFailures.receiveAsFlow()
@@ -1259,6 +1259,12 @@ class PlayerViewModel(
             )
     }
 
+    fun toggleKaraoke() {
+        val enabled = !Settings.shared.karaokeEnabled
+        Settings.shared.karaokeEnabled = enabled
+        _uiState.value = _uiState.value.copy(isKaraokeActive = enabled)
+    }
+
     fun setQueueVisible(visible: Boolean) {
         _uiState.value =
             _uiState.value.copy(
@@ -2109,6 +2115,7 @@ class PlayerViewModel(
         val lyricsTranslationProgress: LyricsTranslationProgress = LyricsTranslationProgress(),
         val isLyricsVisible: Boolean = false,
         val isLyricsExpanded: Boolean = false,
+        val isKaraokeActive: Boolean = false,
         val dominantColor: Color = DefaultThemeColor,
         val gradientColors: List<Color> =
             listOf(

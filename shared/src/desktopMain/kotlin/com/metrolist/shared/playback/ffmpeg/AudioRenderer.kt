@@ -105,6 +105,7 @@ class AudioRenderer internal constructor(
     private var closed = false
     private var tempoProcessor: AudioTempoProcessor? = null
     private val equalizer = ParametricEqualizer(sampleRate, channelCount)
+    private val karaokeSuppressor = PcmKaraokeSuppressor(channelCount)
     private val positionClock = AudioPositionClock(audioFormat.sampleRate)
     private val silenceSkipper = PcmSilenceSkipper(sampleRate, channelCount)
 
@@ -136,8 +137,10 @@ class AudioRenderer internal constructor(
                 equalizer.update(current.profile)
                 val boostDb = current.preampDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB)
                 val equalized = equalize(data, boostDb)
+                val karaokeApplied =
+                    karaokeSuppressor.process(equalized, Settings.shared.karaokeEnabled, Settings.shared.karaokeStrength)
                 val (enabled, instant) = silenceSettings()
-                val input = silenceSkipper.process(equalized, enabled, instant, positionClock::skipSilence)
+                val input = silenceSkipper.process(karaokeApplied, enabled, instant, positionClock::skipSilence)
                 val chunks =
                     buildList {
                         if (
