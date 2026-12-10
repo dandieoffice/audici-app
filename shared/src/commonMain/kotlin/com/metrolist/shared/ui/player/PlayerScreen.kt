@@ -196,8 +196,7 @@ import com.metrolist.shared.generated.resources.repeat
 import com.metrolist.shared.generated.resources.seek_feedback_description
 import com.metrolist.shared.generated.resources.seek_feedback_seconds
 import com.metrolist.shared.generated.resources.share
-import com.metrolist.shared.generated.resources.share_lyrics_card
-import com.metrolist.shared.generated.resources.share_lyrics_card_description
+import com.metrolist.shared.generated.resources.audici_share_card_desc
 import com.metrolist.shared.generated.resources.sleep_timer
 import com.metrolist.shared.generated.resources.small_album_art
 import com.metrolist.shared.generated.resources.song
@@ -1394,24 +1393,15 @@ fun PlayerScreen(
                             onClick = { viewModel.toggleKaraoke() },
                         ),
                     )
-                    if (shareLyricsCard != null && uiState.lyrics.any { it.text.isNotBlank() }) {
+                    if (shareLyricsCard != null) {
                         add(
                             PlayerMenuAction(
-                                icon = MetrolistIcons.Default.Lyrics,
-                                title = stringResource(Res.string.share_lyrics_card),
-                                description = stringResource(Res.string.share_lyrics_card_description),
+                                icon = MetrolistIcons.Default.Share,
+                                title = stringResource(Res.string.share),
+                                description = stringResource(Res.string.audici_share_card_desc),
                                 onClick = {
                                     showPlayerMenu = false
-                                    val positionMs = viewModel.currentPositionMs()
-                                    val lines = uiState.lyrics.filter { it.text.isNotBlank() }
-                                    val activeIndex =
-                                        lines.indexOfLast { it.time <= positionMs }.coerceAtLeast(0)
-                                    val cardText =
-                                        lines
-                                            .drop(activeIndex)
-                                            .take(3)
-                                            .joinToString("\n") { it.text.trim() }
-                                    if (cardText.isNotBlank()) shareLyricsCard(cardText)
+                                    shareLyricsCard("")
                                 },
                             ),
                         )
@@ -3038,6 +3028,20 @@ fun PlayerScreen(
                                     }
                                 }
 
+                                if (!useLandscapeLayout && !isTv && playerType == PlayerType.MODERN && !uiState.isLyricsVisible) {
+                                    Spacer(modifier = Modifier.height(14.dp))
+                                    PlayerBelowCards(
+                                        viewModel = viewModel,
+                                        lyrics = uiState.lyrics,
+                                        artistId = currentSong?.artists?.firstOrNull()?.id,
+                                        artistName = currentSong?.artists?.firstOrNull()?.name,
+                                        artistThumbnail =
+                                            currentSong?.artists?.firstOrNull()?.thumbnail
+                                                ?: currentSong?.displayThumbnail,
+                                        onOpenLyrics = { viewModel.setLyricsVisible(true) },
+                                        onNavigateToArtist = onNavigateToArtist,
+                                    )
+                                }
                                 playerControlsTransition.AnimatedVisibility(
                                     visible = { (expanded, minimalUi) -> !minimalUi && !(uiState.isLyricsVisible && expanded) },
                                     enter = lyricsControlsEnter,
@@ -3191,8 +3195,7 @@ fun PlayerScreen(
                                                 onShareClick =
                                                     if (playerType == PlayerType.MODERN) {
                                                         {
-                                                            Logger.d("Haptics", "Trigger PlayerScreen share click")
-                                                            shareDisplayedSong()
+                                                            if (shareLyricsCard != null) shareLyricsCard("") else shareDisplayedSong()
                                                         }
                                                     } else {
                                                         null

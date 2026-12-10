@@ -104,7 +104,6 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -420,8 +419,9 @@ fun MetrolistApp(
     }
 
     val materialYouEnabled = Settings.shared.materialYouEnabled
-    // Warna sampul lagu untuk aksen pemutar cukup diatur sakelar tema dinamis;
-    // hijau Audici tetap tema merek selama Material You mati.
+    // Warna sampul lagu (aksen pemutar + rona latar Beranda) diatur sakelar
+    // tema dinamis sendiri; Material You hanya warna sistem saat tidak ada
+    // sampul. Hijau Audici kembali saat tidak ada lagu yang diputar.
     val songArtworkColorsEnabled = Settings.shared.dynamicTheme
 
     Settings.shared.systemInDarkTheme = isSystemInDarkTheme()
@@ -473,11 +473,14 @@ fun MetrolistApp(
                 selectedThemeColor = Settings.shared.selectedThemeColor,
                 artworkSeedColor = artworkSeedColor,
             ),
-        themeColorFromArtwork = artworkSeedColor != null && materialYouEnabled,
+        themeColorFromArtwork = artworkSeedColor != null,
         songAccentSeed = artworkSeedColor,
         pureBlack = pureBlack,
     ) {
-        val appBackground = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
+        // surface sudah hitam berona sampul di mode gelap maupun pure
+        // black (lihat audiciDark/pureBlack); jangan ditimpa hitam polos
+        // di sini atau rona Beranda hilang lagi.
+        val appBackground = MaterialTheme.colorScheme.surface
         val horizontalSystemBars = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
         val playerBackgroundOpaque = MaterialTheme.colorScheme.surfaceContainer.alpha == 1f
         val deviceConnectState by AndroidDeviceConnect.manager.state.collectAsState()
@@ -1439,7 +1442,7 @@ fun MetrolistApp(
                                 adaptiveLayout = adaptiveLayout,
                                 navigationSuiteType = navigationSuiteType,
                                 navigationVisible = shouldShowNavigationBar,
-                                containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+                                containerColor = MaterialTheme.colorScheme.surface,
                                 onSearchLongClick = { navigator.navigate(Screen.Recognition) },
                                 floatingNavigation = useFloatingNavBar,
                                 onFloatingNavigationOccupiedHeightChanged = {
@@ -2120,8 +2123,8 @@ private fun TopBarProfileAvatar(
     accountThumbnail: String,
     hasPendingUpdate: Boolean,
 ) {
-    // Foto akun bila sudah masuk; selain itu monogram ADS, sama seperti
-    // avatar lembar akun. Splash tetap menunggu foto selesai dimuat.
+    // Foto akun bila sudah masuk; selain itu inisial atau ikon orang.
+    // Splash tetap menunggu foto selesai dimuat.
     val imageUrl = accountThumbnail.takeIf { accountName.isNotEmpty() && it.isNotEmpty() }
     val startupPresentation = LocalStartupPresentation.current
     var avatarReady by remember(accountThumbnail) { mutableStateOf(imageUrl == null) }
@@ -2131,6 +2134,7 @@ private fun TopBarProfileAvatar(
     Box(modifier = Modifier.size(44.dp)) {
         AudiciAvatar(
             imageUrl = imageUrl,
+            name = accountName,
             contentDescription = stringResource(Res.string.profile),
             onImageSettled = { avatarReady = true },
             modifier = Modifier.align(Alignment.Center).size(40.dp),

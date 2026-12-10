@@ -12,7 +12,27 @@ import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
@@ -25,7 +45,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -57,7 +82,14 @@ import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.KIND_DOWNLOAD
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.audici_continue
+import com.metrolist.shared.generated.resources.audici_follow
+import com.metrolist.shared.generated.resources.audici_following
+import com.metrolist.shared.generated.resources.audici_lines_selected
+import com.metrolist.shared.generated.resources.audici_pick_lyrics
+import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.cast_permission_required
+import com.metrolist.shared.generated.resources.lyrics_share_limit
 import com.metrolist.shared.generated.resources.copied
 import com.metrolist.shared.generated.resources.queued_songs
 import com.metrolist.shared.generated.resources.share_lyrics
@@ -69,7 +101,11 @@ import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
+import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongLikeState
+import com.metrolist.shared.state.rememberArtistSubscription
+import com.metrolist.shared.state.toggleArtistSubscription
+import com.metrolist.shared.ui.components.Dialog
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PopupContent
@@ -391,16 +427,59 @@ class AndroidPlayerPlatform(
     }
 
     @Composable
+    override fun ArtistFollowButton(
+        artistId: String,
+        artistName: String,
+        modifier: Modifier,
+    ) {
+        val database: MusicDatabase = koinInject()
+        val scope = rememberCoroutineScope()
+        val subscribed = rememberArtistSubscription(database, artistId)
+        OutlinedButton(
+            onClick = {
+                toggleArtistSubscription(
+                    scope = scope,
+                    database = database,
+                    repository = GlobalYouTubeRepository.instance,
+                    artistId = artistId,
+                    artistName = artistName,
+                    onSubscriptionChanged = {},
+                    onError = {},
+                )
+            },
+            modifier = modifier,
+            shapes = ButtonDefaults.shapes(),
+        ) {
+            Text(stringResource(if (subscribed) Res.string.audici_following else Res.string.audici_follow))
+        }
+    }
+
+    @Composable
     override fun lyricsShareAction(viewModel: PlayerViewModel): ((String) -> Unit)? {
         val uiState by viewModel.uiState.collectAsState()
         val song = uiState.currentSong ?: return null
         val context = LocalContext.current
-        var selectedText by remember(song.id) { mutableStateOf<String?>(null) }
+        // Satu menu Bagikan: tab Lagu kartu sampul, tab Lirik pilih baris
+        // dulu (maksimal 5) baru kartu. stage: 0 tutup, 1 pilih lirik, 2 kartu.
+        var stage by remember(song.id) { mutableStateOf(0) }
+        var chosenText by remember(song.id) { mutableStateOf("") }
+        val lines = remember(uiState.lyrics) { uiState.lyrics.filter { it.text.isNotBlank() }.map { it.text.trim() } }
         val shareTitle = stringResource(Res.string.share_lyrics)
         val storyTitle = stringResource(Res.string.share_song_to_story)
-        PopupContent(selectedText) { text ->
+        if (stage == 1) {
+            LyricsPickDialog(
+                lines = lines,
+                preselected = chosenText.lines().filter { it.isNotBlank() },
+                onDismiss = { stage = 0 },
+                onContinue = { picked ->
+                    chosenText = picked.joinToString("\n")
+                    stage = 2
+                },
+            )
+        }
+        if (stage == 2) {
             LyricsShareDialog(
-                text = text,
+                text = chosenText,
                 songId = song.id,
                 title = song.title,
                 artist = song.artists.joinToString { it.name },
@@ -420,10 +499,14 @@ class AndroidPlayerPlatform(
                         ),
                     )
                 },
-                onDismiss = { selectedText = null },
+                onDismiss = { stage = 0 },
+                onEditLyrics = if (lines.isNotEmpty()) ({ stage = 1 }) else null,
             )
         }
-        return { selectedText = it }
+        return { text ->
+            chosenText = text
+            stage = if (lines.isEmpty()) 2 else 1
+        }
     }
 
     @Composable
@@ -620,5 +703,104 @@ class AndroidPlayerPlatform(
     ) {
         val manager = listenTogetherManager ?: AndroidListenTogetherManager.initialize(activity ?: App.instance, playerConnection)
         manager.prepareQueueImport(title, songs)
+    }
+}
+
+
+@Composable
+private fun LyricsPickDialog(
+    lines: List<String>,
+    preselected: List<String>,
+    onDismiss: () -> Unit,
+    onContinue: (List<String>) -> Unit,
+) {
+    var selected by remember(lines, preselected) {
+        mutableStateOf(lines.indices.filter { lines[it] in preselected }.take(5).toSet())
+    }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier =
+                Modifier
+                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .heightIn(max = 880.dp)
+                    .fillMaxHeight(0.92f),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(Res.string.audici_pick_lyrics),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    stringResource(Res.string.audici_lines_selected, selected.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (selected.size >= 5) {
+                    Text(
+                        stringResource(Res.string.lyrics_share_limit, 5),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    itemsIndexed(lines) { index, line ->
+                        val isSelected = index in selected
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color =
+                                if (isSelected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (isSelected) {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerHigh
+                                        },
+                                    ).clickable {
+                                        selected =
+                                            when {
+                                                isSelected -> selected - index
+                                                selected.size < 5 -> selected + index
+                                                else -> selected
+                                            }
+                                    }.padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                ) {
+                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.cancel))
+                    }
+                    Button(
+                        onClick = { onContinue(selected.sorted().map { lines[it] }) },
+                        enabled = selected.isNotEmpty(),
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Text(stringResource(Res.string.audici_continue))
+                    }
+                }
+            }
+        }
     }
 }

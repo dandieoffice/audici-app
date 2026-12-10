@@ -88,7 +88,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -813,7 +812,7 @@ fun MobileApp(
         rememberArtworkSeedColor(
             playbackState.currentSong
                 ?.thumbnail
-                ?.takeIf { Settings.shared.materialYouEnabled && Settings.shared.dynamicTheme },
+                ?.takeIf { Settings.shared.dynamicTheme },
         )
     MetrolistTheme(
         seedColor =
@@ -977,7 +976,8 @@ fun MobileApp(
                                     TopAppBarDefaults.topAppBarColors(
                                         containerColor =
                                             if (pureBlack) {
-                                                Color.Black
+                                                // surface membawa rona sampul tipis di pure black
+                                                MaterialTheme.colorScheme.surface
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceContainer
                                             },

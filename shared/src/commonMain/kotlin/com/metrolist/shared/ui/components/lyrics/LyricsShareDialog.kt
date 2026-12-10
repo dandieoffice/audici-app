@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -65,6 +66,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_name
+import com.metrolist.shared.generated.resources.audici_edit_lyrics
+import com.metrolist.shared.generated.resources.audici_song_by
 import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.background_color
 import com.metrolist.shared.generated.resources.blurred_artwork
@@ -81,8 +84,12 @@ import com.metrolist.shared.generated.resources.lyrics_share_scroll_options
 import com.metrolist.shared.generated.resources.lyrics_share_square_image
 import com.metrolist.shared.generated.resources.lyrics_share_story_image
 import com.metrolist.shared.generated.resources.lyrics_share_story_style
+import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.lyrics_share_text
-import com.metrolist.shared.generated.resources.lyrics_share_text_size
+import com.metrolist.shared.generated.resources.song
+import com.metrolist.shared.generated.resources.lyrics
+import com.metrolist.shared.generated.resources.lyrics_share_text
+import com.metrolist.shared.generated.resources.song_size
 import com.metrolist.shared.generated.resources.player_background_style
 import com.metrolist.shared.generated.resources.preview
 import com.metrolist.shared.generated.resources.secondary_text_color
@@ -124,12 +131,15 @@ fun LyricsShareDialog(
     onExport: suspend (ImageBitmap) -> Boolean,
     onShareText: (String) -> Unit,
     onDismiss: () -> Unit,
+    onEditLyrics: (() -> Unit)? = null,
 ) {
+    var songCard by remember(songId) { mutableStateOf(false) }
     var useStoryLayout by remember(songId) { mutableStateOf(storyMode) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val shareUrl = ShareUrls.song(songId).takeUnless { isLocal }
+    val artistLabel = stringResource(Res.string.audici_song_by, artist)
     val shareText = stringResource(Res.string.lyrics_share_text, text, title, artist, shareUrl.orEmpty())
     var style by remember {
         mutableStateOf(
@@ -187,15 +197,16 @@ fun LyricsShareDialog(
     val appName = stringResource(Res.string.app_name)
     val tagline = stringResource(Res.string.audici_tagline)
     val direction = LocalLayoutDirection.current
-    val storyBackgroundColor = MaterialTheme.colorScheme.surface
-    val storyCardColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val storyTextColor = MaterialTheme.colorScheme.onSurface
-    val storySecondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val storyBackgroundColor = style.backgroundColor
+    val storyCardColor = lerp(style.backgroundColor, Color.Black, 0.35f)
+    val storyTextColor = style.textColor
+    val storySecondaryColor = style.secondaryColor
     var bitmap by remember(
         text,
         style,
         artwork,
         useStoryLayout,
+        songCard,
         storyBackgroundColor,
         storyCardColor,
     ) { mutableStateOf<ImageBitmap?>(null) }
@@ -211,6 +222,7 @@ fun LyricsShareDialog(
         loadingArtwork,
         direction,
         useStoryLayout,
+        songCard,
         storyBackgroundColor,
         storyCardColor,
         storyTextColor,
@@ -227,7 +239,7 @@ fun LyricsShareDialog(
                             renderLyricsImage(
                                 text,
                                 title,
-                                artist,
+                                artistLabel,
                                 appName,
                                 artwork,
                                 blurredArtwork,
@@ -244,6 +256,7 @@ fun LyricsShareDialog(
                                 storySecondaryColor = storySecondaryColor,
                                 shareUrl = shareUrl,
                                 tagline = tagline,
+                                songCard = songCard,
                             )
                         }
                     }
@@ -299,6 +312,30 @@ fun LyricsShareDialog(
                             }
                         }
                         item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ExpressiveFilterChip(
+                                    selected = songCard,
+                                    enabled = !busy,
+                                    onClick = { songCard = true },
+                                    label = { Text(stringResource(Res.string.song)) },
+                                )
+                                ExpressiveFilterChip(
+                                    selected = !songCard,
+                                    enabled = !busy,
+                                    onClick = { songCard = false },
+                                    label = { Text(stringResource(Res.string.lyrics)) },
+                                )
+                                if (onEditLyrics != null && !songCard) {
+                                    ExpressiveFilterChip(
+                                        selected = false,
+                                        enabled = !busy,
+                                        onClick = onEditLyrics,
+                                        label = { Text(stringResource(Res.string.audici_edit_lyrics)) },
+                                    )
+                                }
+                            }
+                        }
+                        item {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Box(
                                     Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(if (useStoryLayout) 9f / 16f else 1f),
@@ -337,7 +374,7 @@ fun LyricsShareDialog(
                                 Text(stringResource(Res.string.lyrics_share_auto_fit))
                             }
                         }
-                        if (!useStoryLayout) {
+                        if (true) {
                             item {
                                 Text(stringResource(Res.string.player_background_style))
                                 val backgroundScrollState = rememberScrollState()
@@ -367,7 +404,7 @@ fun LyricsShareDialog(
                                 }
                             }
                         }
-                        if (!useStoryLayout) {
+                        if (true) {
                             item {
                                 LyricsColorSwatches(
                                     stringResource(Res.string.background_color),
@@ -445,7 +482,7 @@ fun LyricsShareDialog(
                                                 renderLyricsImage(
                                                     text,
                                                     title,
-                                                    artist,
+                                                    artistLabel,
                                                     appName,
                                                     artwork,
                                                     blurredArtwork,
@@ -461,6 +498,7 @@ fun LyricsShareDialog(
                                                     storySecondaryColor = storySecondaryColor,
                                                     shareUrl = shareUrl,
                                                     tagline = tagline,
+                                                    songCard = songCard,
                                                 )
                                             }
                                         }

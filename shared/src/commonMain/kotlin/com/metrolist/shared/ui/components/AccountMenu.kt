@@ -568,10 +568,10 @@ private fun AccountMenuHero(
                     },
             contentAlignment = Alignment.Center,
         ) {
-            // Foto akun bila sudah masuk; selain itu monogram ADS, sama
-            // seperti avatar header Beranda.
+            // Foto akun bila sudah masuk; selain itu inisial atau ikon orang.
             AudiciAvatar(
                 imageUrl = accountImageUrl.takeIf { isSignedIn },
+                name = accountName.takeIf { isSignedIn },
                 modifier = Modifier.fillMaxSize(),
             )
         }

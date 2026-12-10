@@ -264,7 +264,7 @@ android {
         applicationId = "com.audici.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 165
+        versionCode = 166
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

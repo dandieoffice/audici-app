@@ -2941,4 +2941,13 @@
     <string name="car_lights_send_now">Kirim warna sekarang</string>
     <string name="car_lights_send_now_description">Kirim lagi warna tema saat ini</string>
     <string name="linux_audio_legacy_fallback">Audici memakai PipeWire untuk audio di Linux. PipeWire tidak tersedia, jadi pemutaran memakai keluaran audio lama. Pengguna PulseAudio bisa tetap mendengarkan atau beralih ke PipeWire.</string>
+    <string name="audici_pick_lyrics">Pilih Lirik</string>
+    <string name="audici_lines_selected">%1$d baris dipilih</string>
+    <string name="audici_continue">Lanjutkan</string>
+    <string name="audici_edit_lyrics">Edit lirik</string>
+    <string name="audici_follow">Ikuti</string>
+    <string name="audici_following">Mengikuti</string>
+    <string name="audici_about_artist">Tentang artis</string>
+    <string name="audici_song_by">Lagu · %1$s</string>
+    <string name="audici_share_card_desc">Kartu lagu dan kartu lirik</string>
 </resources>

@@ -106,6 +106,7 @@ internal fun renderLyricsImage(
     storySecondaryColor: Color = style.secondaryColor,
     shareUrl: String? = null,
     tagline: String = "",
+    songCard: Boolean = false,
 ): ImageBitmap {
     val bitmap = ImageBitmap(sizePx, if (story) sizePx * 16 / 9 else sizePx)
     val scale = sizePx / 340f
@@ -184,14 +185,14 @@ internal fun renderLyricsImage(
             }
         clipPath(path) {
             drawRect(backgroundColor)
-            if (!story) {
+            run {
                 when (style.background) {
                     LyricsImageBackground.SOLID -> {}
 
                     LyricsImageBackground.BLUR -> {
                         blurredArtwork?.let {
-                            drawCover(it, Offset.Zero, size.width)
-                            drawRect(Color.Black.copy(alpha = 0.3f))
+                            drawCover(it, Offset.Zero, maxOf(size.width, size.height))
+                            drawRect(Color.Black.copy(alpha = 0.45f))
                         }
                     }
 
@@ -313,45 +314,56 @@ internal fun renderLyricsImage(
                         TextAlign.Right -> textWidth * (1f - fit.drawScale)
                         else -> textWidth * (1f - fit.drawScale) / 2f
                     }
-            clipRect(textLeft, textTop, textLeft + textWidth, textTop + textClipHeight) {
-                translate(textX, textTop) {
-                    scale(fit.drawScale, pivot = Offset.Zero) { drawText(lyricsLayout) }
+            if (songCard) {
+                artwork?.let {
+                    val side = minOf(textWidth, textHeight)
+                    val left = textLeft + (textWidth - side) / 2f
+                    val top = lyricsTop + lyricsInsetY + verticalOffsetPx + (textHeight - side) / 2f
+                    val clip =
+                        Path().apply {
+                            addRoundRect(RoundRect(left, top, left + side, top + side, CornerRadius(24f * scale)))
+                        }
+                    clipPath(clip) { drawCover(it, Offset(left, top), side) }
+                }
+            } else {
+                clipRect(textLeft, textTop, textLeft + textWidth, textTop + textClipHeight) {
+                    translate(textX, textTop) {
+                        scale(fit.drawScale, pivot = Offset.Zero) { drawText(lyricsLayout) }
+                    }
                 }
             }
             val footerScale = scale * contentScale
-            drawCircle(
-                secondaryColor,
-                radius = (if (story) 10 else 22) * footerScale,
-                center =
-                    Offset(
-                        padding + (if (story) 28f else 22f) * footerScale,
-                        (footerTop + verticalOffset) * scale + (if (story) 14 else 22) * footerScale,
-                    ),
-            )
-            translate(
-                padding + (if (story) 18f else 3f) * footerScale,
-                (footerTop + verticalOffset) * scale + (if (story) 4 else 3) * footerScale,
-            ) {
-                with(logo) {
-                    draw(Size((if (story) 20 else 38) * footerScale, (if (story) 20 else 38) * footerScale))
+            val badgeSide = (if (story) 34f else 40f) * footerScale
+            val badgeLeft = padding + (if (story) 18f else 2f) * footerScale
+            val badgeTop = (footerTop + verticalOffset) * scale + (if (story) -3f else 2f) * footerScale
+            val badgeClip =
+                Path().apply {
+                    addRoundRect(
+                        RoundRect(badgeLeft, badgeTop, badgeLeft + badgeSide, badgeTop + badgeSide, CornerRadius(10f * footerScale)),
+                    )
+                }
+            clipPath(badgeClip) {
+                drawRect(Color(0xFF0B140D), Offset(badgeLeft, badgeTop), Size(badgeSide, badgeSide))
+                translate(badgeLeft, badgeTop) {
+                    with(logo) { draw(Size(badgeSide, badgeSide)) }
                 }
             }
             label(
                 appName,
-                layout.padding + (if (story) 44f else 52f) * contentScale,
+                layout.padding + (if (story) 62f else 54f) * contentScale,
                 footerTop + verticalOffset + (if (story) 8f else 13f) * contentScale,
                 (if (story) 12f else 14f) * contentScale,
                 secondaryColor,
-                layout.lyricsWidth - (if (story) 62f else 52f) * contentScale,
+                layout.lyricsWidth - (if (story) 80f else 54f) * contentScale,
             )
             if (tagline.isNotBlank()) {
                 label(
                     tagline,
-                    layout.padding + (if (story) 44f else 52f) * contentScale,
+                    layout.padding + (if (story) 62f else 54f) * contentScale,
                     footerTop + verticalOffset + (if (story) 20f else 26f) * contentScale,
                     (if (story) 8f else 9f) * contentScale,
                     secondaryColor,
-                    layout.lyricsWidth - (if (story) 62f else 52f) * contentScale,
+                    layout.lyricsWidth - (if (story) 80f else 54f) * contentScale,
                     shrinkToFit = true,
                 )
             }

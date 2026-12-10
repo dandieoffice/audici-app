@@ -11,9 +11,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,26 +25,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.logo
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.theme.rememberReducedMotion
-import org.jetbrains.compose.resources.painterResource
 
 /**
- * Avatar akun Audici, dipakai sama di header Beranda dan lembar akun.
- * Bawaan-nya monogram ADS hijau di lingkaran hitam pekat berbingkai hijau,
- * bukan ikon orang generik. Bila sudah masuk dan foto akun ada, foto itu
- * memudar masuk menimpa monogram; selama foto dimuat atau bila gagal,
- * monogram tetap tampil, jadi tidak ada kedipan pucat.
+ * Avatar akun biasa, dipakai sama di header Beranda dan lembar akun.
+ * Bila sudah masuk dan foto akun ada, foto itu memudar masuk; selama foto
+ * dimuat atau bila gagal, cadangan di bawahnya tetap tampil. Cadangannya
+ * inisial [name] bila nama tersedia, selain itu ikon orang, keduanya di
+ * lingkaran hijau lembut. Bukan logo Audici.
  *
  * [onImageSettled] dipanggil sekali foto selesai dimuat atau gagal
  * (langsung dipanggil bila tidak ada foto), untuk penahan splash header.
@@ -49,21 +53,54 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 fun AudiciAvatar(
     imageUrl: String?,
+    name: String? = null,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     onImageSettled: (() -> Unit)? = null,
 ) {
-    val ringColor = MaterialTheme.colorScheme.primary
+    val colorScheme = MaterialTheme.colorScheme
+    val initials =
+        remember(name) {
+            name
+                ?.trim()
+                ?.split(Regex("\\s+"))
+                ?.mapNotNull { word -> word.firstOrNull { it.isLetterOrDigit() } }
+                ?.take(2)
+                ?.joinToString(separator = "")
+                ?.uppercase()
+                ?.takeIf { it.isNotEmpty() }
+        }
     Box(
-        modifier = modifier.clip(CircleShape).background(Color.Black),
+        modifier = modifier.clip(CircleShape).background(colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(Res.drawable.logo),
-            contentDescription = contentDescription.takeIf { imageUrl.isNullOrBlank() },
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize(0.94f),
-        )
+        if (initials != null) {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = initials,
+                    color = colorScheme.onPrimaryContainer,
+                    fontSize = (maxWidth.value * if (initials.length > 1) 0.36f else 0.42f).sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    modifier =
+                        Modifier.clearAndSetSemantics {
+                            if (imageUrl.isNullOrBlank()) {
+                                contentDescription?.let { this.contentDescription = it }
+                            }
+                        },
+                )
+            }
+        } else {
+            Icon(
+                imageVector = MetrolistIcons.Filled.Person,
+                contentDescription = contentDescription.takeIf { imageUrl.isNullOrBlank() },
+                tint = colorScheme.onPrimaryContainer,
+                modifier = Modifier.fillMaxSize(0.62f),
+            )
+        }
         if (!imageUrl.isNullOrBlank()) {
             val context = LocalPlatformContext.current
             val request =
@@ -95,11 +132,11 @@ fun AudiciAvatar(
         } else {
             LaunchedEffect(Unit) { onImageSettled?.invoke() }
         }
-        // Bingkai hijau di atas foto maupun monogram supaya tepinya selalu rapi.
+        // Bingkai tipis di atas foto maupun cadangan supaya tepinya selalu rapi.
         Box(
             Modifier
                 .fillMaxSize()
-                .border(width = 1.5.dp, color = ringColor.copy(alpha = 0.75f), shape = CircleShape),
+                .border(width = 1.dp, color = colorScheme.primary.copy(alpha = 0.35f), shape = CircleShape),
         )
     }
 }

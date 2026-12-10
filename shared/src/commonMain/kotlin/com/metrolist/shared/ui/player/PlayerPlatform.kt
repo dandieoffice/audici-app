@@ -132,6 +132,13 @@ interface PlayerPlatform {
     fun lyricsShareAction(viewModel: PlayerViewModel): ((String) -> Unit)? = null
 
     @Composable
+    fun ArtistFollowButton(
+        artistId: String,
+        artistName: String,
+        modifier: Modifier = Modifier,
+    ) = Unit
+
+    @Composable
     fun LyricsMenu(
         viewModel: PlayerViewModel,
         onDismiss: () -> Unit,

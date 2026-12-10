@@ -155,16 +155,16 @@ fun MetrolistTheme(
         }
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
+        remember(baseColorScheme, pureBlack, darkTheme, songAccentSeed) {
             when {
-                darkTheme && pureBlack -> baseColorScheme.pureBlack()
-                darkTheme -> baseColorScheme.audiciDark()
+                darkTheme && pureBlack -> baseColorScheme.pureBlack(songAccentSeed)
+                darkTheme -> baseColorScheme.audiciDark(songAccentSeed)
                 else -> baseColorScheme
             }
         }
     val audiciPlayerDarkColorScheme =
-        remember(playerDarkColorScheme, pureBlack) {
-            if (pureBlack) playerDarkColorScheme.pureBlack() else playerDarkColorScheme.audiciDark()
+        remember(playerDarkColorScheme, pureBlack, songAccentSeed) {
+            if (pureBlack) playerDarkColorScheme.pureBlack(songAccentSeed) else playerDarkColorScheme.audiciDark(songAccentSeed)
         }
 
     val motionScheme = remember { MotionScheme.expressive() }

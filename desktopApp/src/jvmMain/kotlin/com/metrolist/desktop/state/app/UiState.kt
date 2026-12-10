@@ -35,7 +35,6 @@ object UiState {
     val seedFromArtwork: Boolean
         get() =
             MatugenColors.palette == null &&
-                Settings.shared.materialYouEnabled &&
                 Settings.shared.dynamicTheme &&
                 artworkSeedColor != null
     var isWindowFocused by mutableStateOf(false)

@@ -6074,4 +6074,13 @@
     <string name="diagnostics_android" translatable="false">Android</string>
     <string name="linux_audio_legacy_fallback">Audici uses PipeWire for audio on Linux. PipeWire is unavailable, so playback is using the legacy audio output. PulseAudio users can keep listening or switch to PipeWire.</string>
     <string name="audici_stands_with_palestine">Audici stands with Palestine</string>
+    <string name="audici_pick_lyrics">Pick lyrics</string>
+    <string name="audici_lines_selected">%1$d lines selected</string>
+    <string name="audici_continue">Continue</string>
+    <string name="audici_edit_lyrics">Edit lyrics</string>
+    <string name="audici_follow">Follow</string>
+    <string name="audici_following">Following</string>
+    <string name="audici_about_artist">About the artist</string>
+    <string name="audici_song_by">Song · %1$s</string>
+    <string name="audici_share_card_desc">Song card and lyric card</string>
 </resources>

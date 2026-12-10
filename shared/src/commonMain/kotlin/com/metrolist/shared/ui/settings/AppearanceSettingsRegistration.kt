@@ -165,7 +165,9 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 title = stringResource(Res.string.song_artwork_colors),
                 description = stringResource(Res.string.song_artwork_colors_description),
                 checked = settings.dynamicTheme,
-                enabled = settings.materialYouEnabled && !matugenActive,
+                // Warna sampul lagu berdiri sendiri dari Material You,
+                // jadi sakelarnya harus bisa diubah di mode bawaan juga.
+                enabled = !matugenActive,
             ) { settings.dynamicTheme = it }
             choice(
                 id = "paletteStyle",

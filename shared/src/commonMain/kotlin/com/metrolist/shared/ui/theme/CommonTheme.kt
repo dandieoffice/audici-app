@@ -132,8 +132,16 @@ fun resolveThemeSeedColor(
     artworkSeedColor: Color?,
 ): Color =
     when {
+        // Warna sampul lagu diatur sakelar tema dinamis sendiri, bukan
+        // Material You: Material You hanya sumber warna sistem saat tidak
+        // ada lagu/sampul. Sebelumnya cabang !materialYouEnabled menelan
+        // seed sampul, jadi Beranda tetap hitam-hijau walau aksen pemutar
+        // (LocalSongAccent) sudah mengikuti sampul.
+        songArtworkColorsEnabled &&
+            artworkSeedColor != null &&
+            artworkSeedColor != ArtworkFallbackSeedColor -> artworkSeedColor
+
         !materialYouEnabled -> parseThemeSeedColor(selectedThemeColor)
-        songArtworkColorsEnabled && artworkSeedColor != null -> artworkSeedColor
         else -> DefaultThemeColor
     }
 
@@ -150,16 +158,17 @@ fun MetrolistTheme(
 ) {
     val baseColorScheme = colorScheme ?: rememberDynamicColorScheme(seedColor, darkTheme, seedFromArtwork)
     val generatedPlayerDarkColorScheme = playerDarkColorScheme ?: rememberDynamicColorScheme(seedColor, true, seedFromArtwork)
+    val artworkSeed = seedColor.takeIf { seedFromArtwork }
     val darkPlayerColorScheme =
-        remember(generatedPlayerDarkColorScheme, pureBlack) {
-            if (pureBlack) generatedPlayerDarkColorScheme.pureBlack() else generatedPlayerDarkColorScheme.audiciDark()
+        remember(generatedPlayerDarkColorScheme, pureBlack, artworkSeed) {
+            if (pureBlack) generatedPlayerDarkColorScheme.pureBlack(artworkSeed) else generatedPlayerDarkColorScheme.audiciDark(artworkSeed)
         }
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
+        remember(baseColorScheme, pureBlack, darkTheme, artworkSeed) {
             when {
-                darkTheme && pureBlack -> baseColorScheme.pureBlack()
-                darkTheme -> baseColorScheme.audiciDark()
+                darkTheme && pureBlack -> baseColorScheme.pureBlack(artworkSeed)
+                darkTheme -> baseColorScheme.audiciDark(artworkSeed)
                 else -> baseColorScheme
             }
         }
@@ -167,7 +176,7 @@ fun MetrolistTheme(
     val motionScheme = remember { MotionScheme.expressive() }
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
 
-    val songAccent = rememberSongAccent(seedColor.takeIf { seedFromArtwork })
+    val songAccent = rememberSongAccent(artworkSeed)
     CompositionLocalProvider(
         LocalPlayerDarkThemeColorScheme provides darkPlayerColorScheme,
         LocalSongAccent provides songAccent,
@@ -284,11 +293,26 @@ private fun generatedColorScheme(
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
     )
 
-fun ColorScheme.pureBlack() =
-    copy(
-        surface = Color.Black,
-        background = Color.Black,
-        surfaceDim = Color.Black,
+/**
+ * Rona sampul untuk latar gelap, memakai normalisasi yang sama dengan
+ * aksen lagu supaya latar dan aksen satu rona. Sampul nyaris abu atau
+ * fallback tidak memberi rona: latar tetap hitam Audici.
+ */
+private fun artworkTintColor(seed: Color?): Color? {
+    if (seed == null || seed == ArtworkFallbackSeedColor) return null
+    if (Hct.fromInt(seed.toArgb()).chroma < 14.0) return null
+    return normalizeSongAccent(seed).accent
+}
+
+fun ColorScheme.pureBlack(artworkSeed: Color? = null): ColorScheme {
+    // Hitam pekat tetap dominan dan semua kontainer tetap hitam murni,
+    // tapi permukaan utama membawa rona sampul tipis supaya Beranda tidak
+    // datar hitam saat lagu diputar. Tanpa sampul hasilnya hitam persis.
+    val tint = artworkTintColor(artworkSeed)
+    return copy(
+        surface = tint?.let { lerp(Color.Black, it, 0.16f) } ?: Color.Black,
+        background = tint?.let { lerp(Color.Black, it, 0.13f) } ?: Color.Black,
+        surfaceDim = tint?.let { lerp(Color.Black, it, 0.10f) } ?: Color.Black,
         surfaceBright = Color.Black,
         surfaceContainerLowest = Color.Black,
         surfaceContainerLow = Color.Black,
@@ -297,18 +321,42 @@ fun ColorScheme.pureBlack() =
         surfaceContainerHighest = Color.Black,
         surfaceVariant = Color.Black,
     )
+}
 
 // Audici dark identity: near-black base, but background and surface carry
-// a soft tint of the seed (song artwork) so Beranda and the other main
-// pages follow the playing song like the player does. The tint stays
-// subtle: text contrast is untouched and the green identity remains.
-fun ColorScheme.audiciDark() =
-    copy(
-        background = lerp(Color(0xFF050505), surfaceContainer, 0.38f),
-        surface = lerp(Color(0xFF0A0A0A), surfaceContainer, 0.48f),
-        surfaceDim = lerp(Color(0xFF050505), surfaceDim, 0.35f),
-        surfaceContainerLowest = lerp(Color(0xFF050505), surfaceContainerLowest, 0.4f),
-    )
+// the hue of the playing song's artwork so Beranda and the other main
+// pages follow the song like the player does. The mix is taken from the
+// normalized accent (tone 64), not from surfaceContainer: that neutral
+// container is so dark and desaturated that the old 0.38 mix toward it
+// landed within a few RGB steps of black and the hue was invisible.
+// At 0.26-0.30 the surface stays black-dominant (tone roughly 15-20)
+// while the hue reads clearly, and onSurface/onSurfaceVariant keep
+// contrast well above 7:1. animateColorScheme interpolates every one
+// of these roles, so the tint cross-fades when the song changes.
+fun ColorScheme.audiciDark(artworkSeed: Color? = null): ColorScheme {
+    val tint = artworkTintColor(artworkSeed)
+    return if (tint == null) {
+        copy(
+            background = lerp(Color(0xFF050505), surfaceContainer, 0.38f),
+            surface = lerp(Color(0xFF0A0A0A), surfaceContainer, 0.48f),
+            surfaceDim = lerp(Color(0xFF050505), surfaceDim, 0.35f),
+            surfaceContainerLowest = lerp(Color(0xFF050505), surfaceContainerLowest, 0.4f),
+        )
+    } else {
+        copy(
+            background = lerp(Color(0xFF050505), tint, 0.26f),
+            surface = lerp(Color(0xFF070707), tint, 0.30f),
+            surfaceDim = lerp(Color(0xFF050505), tint, 0.20f),
+            surfaceBright = lerp(surfaceBright, tint, 0.15f),
+            surfaceContainerLowest = lerp(Color(0xFF050505), tint, 0.16f),
+            surfaceContainerLow = lerp(surfaceContainerLow, tint, 0.18f),
+            surfaceContainer = lerp(surfaceContainer, tint, 0.20f),
+            surfaceContainerHigh = lerp(surfaceContainerHigh, tint, 0.18f),
+            surfaceContainerHighest = lerp(surfaceContainerHighest, tint, 0.16f),
+            surfaceVariant = lerp(surfaceVariant, tint, 0.18f),
+        )
+    }
+}
 
 expect class ThemeColorExtractor() {
     fun extractSeedColor(image: Any): Color

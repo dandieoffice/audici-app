@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -99,10 +100,13 @@ private val KaraokeCardContent = Color(0xFFF2F5F2)
 private val KaraokeCardMuted = Color(0xFFB9C4B9)
 
 /**
- * Karaoke controls in their own rounded card above the lyrics: vocal
- * suppression slider with a percent pill, and, only inside an AuDuo room with
- * a partner, the turn pattern picker plus the Kamu/Dia legend. Solo listening
- * shows just the slider, because there is no partner to take turns with.
+ * Karaoke controls in their own rounded card above the lyrics. Collapsed by
+ * default so the lyrics stay visible: the header shows the title, the vocal
+ * suppression percent and a clear down arrow, with the vocal suppression
+ * slider right under it. Tapping the header (arrow flips up) opens the rest,
+ * grouped: mic/sync/translation, pitch/tempo, lyrics style/motion, and, only
+ * inside an AuDuo room with a partner, the turn pattern picker plus the
+ * Kamu/Dia legend.
  *
  * The caller must place this in normal layout flow above the lyrics (see
  * LyricsViewWithPosition). It used to be emitted as a sibling of the lyrics
@@ -121,8 +125,9 @@ fun KaraokeBar(
     val strength = Settings.shared.karaokeStrength
     val songAccent = LocalSongAccent.current
     val pattern = Settings.shared.karaokeTurnPattern
-    // Keadaan lipat diingat selama sesi pemutar, biar lirik kelihatan penuh.
-    var collapsed by rememberSaveable { mutableStateOf(false) }
+    // Bawaan ringkas biar kartu tidak menutupi lirik; keadaan lipat diingat
+    // selama sesi pemutar.
+    var collapsed by rememberSaveable { mutableStateOf(true) }
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
         shape = RoundedCornerShape(24.dp),
@@ -133,8 +138,10 @@ fun KaraokeBar(
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            val toggleDescription =
+                stringResource(if (collapsed) Res.string.karaoke_expand else Res.string.karaoke_collapse)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -142,7 +149,7 @@ fun KaraokeBar(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .clickable { collapsed = !collapsed }
+                        .clickable(onClickLabel = toggleDescription) { collapsed = !collapsed }
                         .padding(vertical = 2.dp),
             ) {
                 Box(
@@ -161,10 +168,7 @@ fun KaraokeBar(
                     )
                 }
                 Text(
-                    text =
-                        stringResource(
-                            if (collapsed) Res.string.karaoke_title else Res.string.karaoke_vocal_suppression,
-                        ),
+                    text = stringResource(Res.string.karaoke_title),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = KaraokeCardContent,
@@ -183,45 +187,97 @@ fun KaraokeBar(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp).widthIn(min = 44.dp),
                     )
                 }
+                // Panah buka-tutup dibuat jelas: lingkaran aksen di ujung
+                // header, turun saat ringkas dan naik saat terbuka. Ketuknya
+                // ikut baris header, jadi tidak ada target ketuk ganda.
+                Box(
+                    modifier =
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(songAccent.accent.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector =
+                            if (collapsed) {
+                                MetrolistIcons.Outlined.KeyboardArrowDown
+                            } else {
+                                MetrolistIcons.Outlined.KeyboardArrowUp
+                            },
+                        contentDescription = toggleDescription,
+                        tint = songAccent.accent,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+            // Slider Tekan vokal selalu tampil di atas, dekat judul dan
+            // persen, supaya bisa diatur tanpa membuka kartu.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(Res.string.karaoke_vocal_suppression),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = KaraokeCardMuted,
+                )
+                Slider(
+                    value = strength,
+                    onValueChange = { Settings.shared.karaokeStrength = it },
+                    valueRange = 0f..1f,
+                    colors =
+                        SliderDefaults.colors(
+                            thumbColor = songAccent.accent,
+                            activeTrackColor = songAccent.accent,
+                            inactiveTrackColor = Color(0xFF334033),
+                        ),
+                    modifier = Modifier.weight(1f),
+                )
             }
             AnimatedVisibility(
                 visible = !collapsed,
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // Mic suara berdua wajib ada di layar karaoke, satu keadaan
-            // dengan pemutar dan halaman Ruangan.
-            LocalPlayerPlatform.current.AuDuoVoiceMicControl()
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            // Isi terbuka dikelompokkan dengan pemisah, bukan ditumpuk rapat:
+            // mic/sinkron/terjemahan, nada/tempo, gaya/animasi, lalu giliran.
+            Column(
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.padding(top = 6.dp),
             ) {
-                TurnChip(
-                    selected = Settings.shared.karaokeSyncEnabled,
-                    label = stringResource(Res.string.karaoke_sync),
-                    onClick = { Settings.shared.karaokeSyncEnabled = !Settings.shared.karaokeSyncEnabled },
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Mic suara berdua wajib ada di layar karaoke, satu keadaan
+                // dengan pemutar dan halaman Ruangan.
+                LocalPlayerPlatform.current.AuDuoVoiceMicControl()
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TurnChip(
+                        selected = Settings.shared.karaokeSyncEnabled,
+                        label = stringResource(Res.string.karaoke_sync),
+                        onClick = { Settings.shared.karaokeSyncEnabled = !Settings.shared.karaokeSyncEnabled },
+                    )
+                    TurnChip(
+                        selected = Settings.shared.lyricsIndonesianTranslation,
+                        label = stringResource(Res.string.lyrics_indonesian_translation),
+                        onClick = {
+                            Settings.shared.updateLyricsIndonesianTranslation(
+                                !Settings.shared.lyricsIndonesianTranslation,
+                            )
+                        },
+                    )
+                }
                 Text(
                     text = stringResource(Res.string.karaoke_sync_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = KaraokeCardMuted,
                 )
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TurnChip(
-                    selected = Settings.shared.lyricsIndonesianTranslation,
-                    label = stringResource(Res.string.lyrics_indonesian_translation),
-                    onClick = {
-                        Settings.shared.updateLyricsIndonesianTranslation(
-                            !Settings.shared.lyricsIndonesianTranslation,
-                        )
-                    },
-                )
-            }
+            HorizontalDivider(color = KaraokeCardBorder.copy(alpha = 0.6f))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Naik-turun nada buat karaoke: semiton penuh, diterapkan ke
             // pemutaran lewat PlaybackParameters dan tersimpan di preferensi
             // oleh controller. Ketuk nilai untuk kembali ke nada asli.
@@ -264,6 +320,9 @@ fun KaraokeBar(
                 },
                 onReset = { controller.setPlaybackSpeed(1f) },
             )
+            }
+            HorizontalDivider(color = KaraokeCardBorder.copy(alpha = 0.6f))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = stringResource(Res.string.lyrics_style),
                 style = MaterialTheme.typography.labelMedium,
@@ -302,24 +361,14 @@ fun KaraokeBar(
                     )
                 }
             }
-            Slider(
-                value = strength,
-                onValueChange = { Settings.shared.karaokeStrength = it },
-                valueRange = 0f..1f,
-                colors =
-                    SliderDefaults.colors(
-                        thumbColor = songAccent.accent,
-                        activeTrackColor = songAccent.accent,
-                        inactiveTrackColor = Color(0xFF334033),
-                    ),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            }
             AnimatedVisibility(
                 visible = hasPartner,
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HorizontalDivider(color = KaraokeCardBorder.copy(alpha = 0.6f))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
