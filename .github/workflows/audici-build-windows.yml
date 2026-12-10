@@ -14,6 +14,10 @@ on:
       - 'scripts/gen_icons.py'
       - '.github/workflows/audici-build-windows.yml'
 
+concurrency:
+  group: audici-build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-windows:
     runs-on: windows-latest
