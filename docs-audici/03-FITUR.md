@@ -1,0 +1,46 @@
+# Daftar Fitur Audici
+
+Status: **Ada** = bawaan basis, tinggal pakai. **Port** = diambil dari ArchiveTune. **Baru** = dibangun khas Audici. **Rencana** = disepakati, belum dikerjakan.
+
+## Bawaan basis Metrolist (Ada)
+
+- Putar lagu penuh YouTube Music, tanpa iklan, tanpa akun wajib
+- Putar di latar, notifikasi player, Android Auto
+- Unduh offline dan putar file lokal
+- Pencarian + saran, beranda, halaman artis/album/playlist, radio/antrean berikutnya
+- Lirik tersinkron live, terjemahan + romanisasi
+- Playlist custom, library, riwayat dengar, statistik dasar
+- Impor playlist (termasuk dari Spotify dan 30+ klien lain)
+- Login Google opsional untuk library YouTube Music pribadi
+- Multi-akun + ganti cepat
+- SponsorBlock, Google Cast/F-Cast/SONOS/DLNA
+- Scrobble Last.fm/Libre.fm, ListenBrainz, Discord Rich Presence
+- Pengenalan musik (Shazam), putar video, canvas visual, filter konten
+- Tema: warna dinamis dari artwork, gelap/terang, gonta-ganti warna aksen, gaya player/latar, font dan ikon aplikasi pilihan user
+- Listen Together: bikin room / join kode, peran host/tamu, sinkron jam server + koreksi drift 800 ms
+- Backup/restore, updater dalam aplikasi
+
+## Port dari ArchiveTune (Rencana)
+
+- Normalisasi volume EBU R128 (keras lagu rata antarlagu)
+- Mode hi-res/lossless dan jalur bit-perfect/DAC
+- Equalizer + EQ sistem + spatial audio lebih dalam
+- Tempo, pitch, dan kecepatan putar
+- Crossfade antarlagu
+
+## Khas Audici (Baru/Rencana)
+
+- **Karaoke** (Baru): penekanan vokal (pembatalan kanal tengah WebAudio/native), lirik giliran warna per penyanyi (legenda titik warna + nama, pola Bergantian / Semua bareng), baris aktif membesar - mengikuti perilaku yang sudah dibangun di Audici web
+- **Chat teks di room** (Rencana): pesan teks antaranggota room Listen Together, disalurkan lewat relay yang sama
+- **Suara berdua** (Rencana): voice chat WebRTC di room sambil lagu jalan; mic hanya menyala atas ketukan eksplisit, indikator jelas, headset disarankan
+- **Recap** (Rencana): recap dengar pribadi (total menit, lagu/artis teratas) + recap Duo (waktu dengerin bareng, lagu berdua teratas), gaya Wrapped, dari riwayat lokal
+- **Relay sendiri** (Rencana): lihat 02-RELAY.md
+- **Mode Solo/Duo di layar masuk** (Rencana): nama bebas tanpa akun; Solo = full lokal tanpa room; Duo = langsung siap Listen Together. (Di basis, Listen Together mulai dari menu; Audici menambah pintu masuk ini.)
+- **UI + animasi khas Audici** (Rencana): mengikuti bahasa desain Audici web - gelap, aksen hijau khas, sudut membulat konsisten, satu halaman per tampilan, tanpa elemen bertumpuk. Mockup awal: `~/workspace/audici-app/mockup/`
+- **Logo ADS** (Ada): monogram ADS nomor 2, sudah terpasang sebagai ikon launcher
+
+## Di luar cakupan
+
+- Server unduh/streaming lagu (sengaja tidak ada; semua dari HP)
+- Distribusi Play Store (rawan takedown untuk klien YouTube Music pihak ketiga; distribusi lewat GitHub Releases seperti basisnya)
+- Fitur yang ditolak upstream dan tidak relevan: komentar, Shorts, alarm musik, visualizer audio

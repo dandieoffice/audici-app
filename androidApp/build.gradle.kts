@@ -261,7 +261,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.metrolist.music"
+        applicationId = "com.audici.app"
         minSdk = 24
         targetSdk = 37
         versionCode = 156
