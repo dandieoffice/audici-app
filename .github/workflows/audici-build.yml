@@ -1,8 +1,8 @@
 name: Audici Build
 
-# Build APK Audici (release belum ditandatangani; penandatanganan rilis
-# dilakukan terpisah dengan keystore Audici di luar CI, pola yang sama
-# seperti proyek BBM/GrowTrack pemilik repo).
+# Build APK Audici lalu tandatangani di CI memakai secret repo
+# (AUDICI_KEYSTORE_B64, AUDICI_KEYSTORE_PASSWORD, AUDICI_KEY_ALIAS,
+# AUDICI_KEY_PASSWORD). Artifact audici-apk-signed siap rilis.
 #
 # Dipercepat: action prepare-ci-gradle bawaan basis (JDK 25 + cache Gradle
 # + configuration cache antar-run), cache komponen Android SDK, heap dan
@@ -62,9 +62,25 @@ jobs:
             "-Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8" \
             -x lintVitalRelease
 
-      - name: Upload APK artifact
+      - name: Sign APK with Audici keystore (repo secrets)
+        env:
+          AUDICI_KEYSTORE_B64: ${{ secrets.AUDICI_KEYSTORE_B64 }}
+          AUDICI_KEYSTORE_PASSWORD: ${{ secrets.AUDICI_KEYSTORE_PASSWORD }}
+          AUDICI_KEY_ALIAS: ${{ secrets.AUDICI_KEY_ALIAS }}
+          AUDICI_KEY_PASSWORD: ${{ secrets.AUDICI_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "$AUDICI_KEYSTORE_B64" | base64 -d > /tmp/audici-release.jks
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/37* | sort -V | tail -1)
+          UNSIGNED=$(ls androidApp/build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -f 4 "$UNSIGNED" /tmp/audici-aligned.apk
+          "$BT/apksigner" sign --ks /tmp/audici-release.jks             --ks-pass "pass:$AUDICI_KEYSTORE_PASSWORD"             --ks-key-alias "$AUDICI_KEY_ALIAS"             --key-pass "pass:$AUDICI_KEY_PASSWORD"             --out Audici-v14.1.0.apk /tmp/audici-aligned.apk
+          "$BT/apksigner" verify --print-certs Audici-v14.1.0.apk | head -3
+          rm -f /tmp/audici-release.jks
+
+      - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: audici-apk-unsigned
-          path: androidApp/build/outputs/apk/release/*.apk
+          name: audici-apk-signed
+          path: Audici-v14.1.0.apk
           if-no-files-found: error
