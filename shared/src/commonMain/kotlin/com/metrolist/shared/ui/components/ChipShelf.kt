@@ -38,6 +38,9 @@ import org.jetbrains.compose.resources.stringResource
 
 private val ChipShelfHeight = 52.dp
 
+// Material3 di proyek ini belum punya ButtonDefaults.SmallContainerHeight (40.dp).
+private val ChipContainerHeight = 40.dp
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> ChipShelf(
@@ -107,7 +110,7 @@ private fun ShelfChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val containerHeight = ButtonDefaults.SmallContainerHeight
+    val containerHeight = ChipContainerHeight
     val chipDescription = stringResource(Res.string.chip_content_description, text)
     ExpressiveFilterChip(
         selected = selected,
@@ -146,7 +149,7 @@ fun ExpressiveFilterChip(
         checked = selected,
         onCheckedChange = { onClick() },
         enabled = enabled,
-        shapes = ToggleButtonDefaults.shapesFor(ButtonDefaults.SmallContainerHeight),
+        shapes = ToggleButtonDefaults.shapesFor(ChipContainerHeight),
         colors =
             ToggleButtonDefaults.colors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -154,10 +157,10 @@ fun ExpressiveFilterChip(
                 checkedContainerColor = MaterialTheme.colorScheme.primary,
                 checkedContentColor = MaterialTheme.colorScheme.onPrimary,
             ),
-        contentPadding = ButtonDefaults.SmallContentPadding,
+        contentPadding = ButtonDefaults.ExtraSmallContentPadding,
         modifier =
             modifier
-                .height(ButtonDefaults.SmallContainerHeight)
+                .height(ChipContainerHeight)
                 .tvFocusHighlight(ToggleButtonDefaults.shape)
                 .semantics { this.selected = selected },
     ) {
