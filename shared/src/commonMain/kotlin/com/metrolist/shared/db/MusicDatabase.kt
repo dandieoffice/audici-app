@@ -18,6 +18,7 @@ import com.metrolist.shared.db.entities.AlbumArtistMap
 import com.metrolist.shared.db.entities.AlbumEntity
 import com.metrolist.shared.db.entities.ArtistEntity
 import com.metrolist.shared.db.entities.CachedAudioEntity
+import com.metrolist.shared.db.entities.DuoPlay
 import com.metrolist.shared.db.entities.Event
 import com.metrolist.shared.db.entities.FormatEntity
 import com.metrolist.shared.db.entities.HistoryImportPolicy
@@ -43,7 +44,13 @@ import com.metrolist.shared.db.entities.SortedSongArtistMap
 import com.metrolist.shared.db.entities.SpeedDialItem
 import com.metrolist.shared.scrobble.PendingScrobble
 
-const val DATABASE_VERSION = 69
+const val DATABASE_VERSION = 70
+
+internal val MIGRATION_69_70_SQL =
+    listOf(
+        """CREATE TABLE IF NOT EXISTS `duo_play` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `songId` TEXT NOT NULL, `title` TEXT NOT NULL, `artists` TEXT NOT NULL, `album` TEXT, `thumbnailUrl` TEXT, `durationMs` INTEGER, `playTimeMs` INTEGER NOT NULL, `playedAtMs` INTEGER NOT NULL, `roomCode` TEXT NOT NULL, `partners` TEXT NOT NULL)""",
+        "CREATE INDEX IF NOT EXISTS `index_duo_play_playedAtMs` ON `duo_play` (`playedAtMs`)",
+    )
 
 internal val MIGRATION_68_69_SQL =
     listOf("ALTER TABLE playlist_song_map ADD COLUMN pendingAccountKey TEXT")
@@ -260,6 +267,7 @@ internal val MIGRATION_53_54_SQL =
         FormatEntity::class,
         LyricsEntity::class,
         Event::class,
+        DuoPlay::class,
         HistorySnapshot::class,
         HistoryStatExclusion::class,
         HistoryProvenance::class,

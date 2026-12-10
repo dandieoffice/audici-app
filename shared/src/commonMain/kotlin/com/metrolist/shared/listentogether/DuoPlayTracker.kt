@@ -1,0 +1,99 @@
+package com.metrolist.shared.listentogether
+
+import com.metrolist.shared.db.DuoPlayRecord
+import com.metrolist.shared.listentogether.network.RoomState
+
+/** Minimum listened time before a Duo track counts toward Recap Duo. Short skips do not count. */
+const val MIN_DUO_PLAY_MS = 30_000L
+
+/**
+ * Turns room-state observations into finished Duo plays. The manager feeds it
+ * every [RoomState] it sees; listening time only accumulates while the room
+ * is playing, so pauses and time between sparse guest updates are not
+ * counted. A track is reported once, when it ends, the room is left, or
+ * another track or room takes over.
+ */
+class DuoPlayTracker {
+    private var currentTrackId: String? = null
+    private var currentRoomCode: String? = null
+    private var currentTitle: String = ""
+    private var currentArtists: String = ""
+    private var currentAlbum: String? = null
+    private var currentThumbnailUrl: String? = null
+    private var currentDurationMs: Long = 0L
+    private var currentPartners: List<String> = emptyList()
+    private var startedAtMs: Long = 0L
+    private var accumulatedMs: Long = 0L
+    private var lastSeenMs: Long? = null
+
+    fun onRoomState(
+        state: RoomState?,
+        nowMs: Long,
+        ownUsername: String,
+    ): DuoPlayRecord? {
+        val track = state?.currentTrack
+        if (state == null || track == null || track.id != currentTrackId || state.roomCode != currentRoomCode) {
+            val finished = finish()
+            if (state != null && track != null) {
+                currentTrackId = track.id
+                currentRoomCode = state.roomCode
+                currentTitle = track.title
+                currentArtists = track.artist
+                currentAlbum = track.album
+                currentThumbnailUrl = track.thumbnail
+                currentDurationMs = track.duration
+                currentPartners =
+                    state.users
+                        .map { it.username.trim() }
+                        .filter { it.isNotBlank() && it != ownUsername.trim() }
+                        .distinct()
+                startedAtMs = nowMs
+                accumulatedMs = 0L
+                lastSeenMs = nowMs.takeIf { state.isPlaying }
+            }
+            return finished
+        }
+        if (state.isPlaying) {
+            lastSeenMs?.let { accumulatedMs += (nowMs - it).coerceAtLeast(0L) }
+            lastSeenMs = nowMs
+        } else {
+            lastSeenMs = null
+        }
+        return null
+    }
+
+    private fun finish(): DuoPlayRecord? {
+        val trackId = currentTrackId ?: return null
+        val playTimeMs =
+            if (currentDurationMs > 0) minOf(accumulatedMs, currentDurationMs) else accumulatedMs
+        val record =
+            if (accumulatedMs >= MIN_DUO_PLAY_MS) {
+                DuoPlayRecord(
+                    songId = trackId,
+                    title = currentTitle,
+                    artists = currentArtists,
+                    album = currentAlbum,
+                    thumbnailUrl = currentThumbnailUrl,
+                    durationMs = currentDurationMs,
+                    playTimeMs = playTimeMs,
+                    playedAtMs = startedAtMs,
+                    roomCode = requireNotNull(currentRoomCode),
+                    partners = currentPartners,
+                )
+            } else {
+                null
+            }
+        currentTrackId = null
+        currentRoomCode = null
+        currentTitle = ""
+        currentArtists = ""
+        currentAlbum = null
+        currentThumbnailUrl = null
+        currentDurationMs = 0L
+        currentPartners = emptyList()
+        startedAtMs = 0L
+        accumulatedMs = 0L
+        lastSeenMs = null
+        return record
+    }
+}
