@@ -137,6 +137,14 @@ data class ListenTogetherJoinRequest(
     val username: String,
 )
 
+data class ListenTogetherChatMessage(
+    val messageId: String,
+    val fromUserId: String,
+    val fromUsername: String,
+    val text: String,
+    val sentAtMs: Long,
+)
+
 data class ListenTogetherSuggestion(
     val id: String,
     val fromUserId: String,

@@ -43,6 +43,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -146,6 +147,10 @@ import com.metrolist.shared.generated.resources.listen_together_became_host
 import com.metrolist.shared.generated.resources.listen_together_blocked_by_host
 import com.metrolist.shared.generated.resources.listen_together_blocked_users
 import com.metrolist.shared.generated.resources.listen_together_blocked_users_count
+import com.metrolist.shared.generated.resources.listen_together_chat_empty
+import com.metrolist.shared.generated.resources.listen_together_chat_placeholder
+import com.metrolist.shared.generated.resources.listen_together_chat_send
+import com.metrolist.shared.generated.resources.listen_together_chat_title
 import com.metrolist.shared.generated.resources.listen_together_connected
 import com.metrolist.shared.generated.resources.listen_together_connection_lost_guest
 import com.metrolist.shared.generated.resources.listen_together_copy_code
@@ -243,6 +248,7 @@ import com.metrolist.shared.generated.resources.suggest
 import com.metrolist.shared.generated.resources.unblock
 import com.metrolist.shared.generated.resources.username
 import com.metrolist.shared.generated.resources.username_to_block
+import com.metrolist.shared.listentogether.ListenTogetherChatMessage
 import com.metrolist.shared.listentogether.ListenTogetherConnectionState
 import com.metrolist.shared.listentogether.ListenTogetherEvent
 import com.metrolist.shared.listentogether.ListenTogetherJoinRequest
@@ -1548,6 +1554,8 @@ private fun ListenTogetherRoomScreen(
     val authenticated by manager.roomAuthenticated.collectAsState()
     val failedTrack by manager.failedRoomTrack.collectAsState()
     val submittedSuggestions by manager.submittedSuggestions.collectAsState()
+    val chatMessages by manager.chatMessages.collectAsState()
+    val currentUserId by manager.userId.collectAsState()
     val copyLinkLabel = stringResource(Res.string.listen_together_copy_link)
     val copyCodeLabel = stringResource(Res.string.listen_together_copy_code)
     val hostLabel = stringResource(Res.string.listen_together_host)
@@ -1658,7 +1666,7 @@ private fun ListenTogetherRoomScreen(
                             users = users,
                             hostId = roomState.hostId,
                             isHost = isHost,
-                            currentUserId = manager.userId.collectAsState().value,
+                            currentUserId = currentUserId,
                             onKick = manager::kickUser,
                             onBlock = manager::blockUser,
                         )
@@ -1699,6 +1707,32 @@ private fun ListenTogetherRoomScreen(
                             }
                         }
                     }
+                }
+            }
+            val chatItems: LazyListScope.() -> Unit = {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SectionTitle(stringResource(Res.string.listen_together_chat_title))
+                        if (chatMessages.isEmpty()) {
+                            Text(
+                                stringResource(Res.string.listen_together_chat_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            chatMessages.takeLast(50).forEach { message ->
+                                key(message.messageId.ifBlank { message.text + message.sentAtMs.toString() }) {
+                                    RoomChatMessage(
+                                        message = message,
+                                        isOwn = message.fromUserId.isNotBlank() && message.fromUserId == currentUserId,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    RoomChatInput(onSend = manager::sendChatMessage)
                 }
             }
             val playerItems: LazyListScope.() -> Unit = {
@@ -1769,6 +1803,7 @@ private fun ListenTogetherRoomScreen(
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             peopleItems()
+                            chatItems()
                             settingsItems()
                         }
                     },
@@ -1784,6 +1819,7 @@ private fun ListenTogetherRoomScreen(
                 ) {
                     codeItems()
                     peopleItems()
+                    chatItems()
                     playerItems()
                     settingsItems()
                 }
@@ -1845,6 +1881,78 @@ private fun NowPlayingCard(
                             .background(MaterialTheme.colorScheme.primary),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun RoomChatMessage(
+    message: ListenTogetherChatMessage,
+    isOwn: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (isOwn) Arrangement.End else Arrangement.Start,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = if (isOwn) Color(0xFF22C55E) else MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = if (isOwn) Color.Black else MaterialTheme.colorScheme.onSurface,
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .widthIn(max = 280.dp),
+            ) {
+                if (!isOwn && message.fromUsername.isNotBlank()) {
+                    Text(
+                        message.fromUsername,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Text(message.text, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoomChatInput(onSend: (String) -> Boolean) {
+    var draft by remember { mutableStateOf("") }
+    val sendLabel = stringResource(Res.string.listen_together_chat_send)
+    val send: () -> Unit = {
+        if (draft.isNotBlank() && onSend(draft)) draft = ""
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            modifier = Modifier.weight(1f),
+            placeholder = { Text(stringResource(Res.string.listen_together_chat_placeholder)) },
+            maxLines = 3,
+            keyboardOptions =
+                KeyboardOptions(imeAction = ImeAction.Send, capitalization = KeyboardCapitalization.Sentences),
+            keyboardActions = KeyboardActions(onSend = { send() }),
+            shape = RoundedCornerShape(24.dp),
+        )
+        Button(
+            onClick = send,
+            enabled = draft.isNotBlank(),
+            shapes = ButtonDefaults.shapes(),
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF22C55E),
+                    contentColor = Color.Black,
+                ),
+        ) {
+            Text(sendLabel)
         }
     }
 }

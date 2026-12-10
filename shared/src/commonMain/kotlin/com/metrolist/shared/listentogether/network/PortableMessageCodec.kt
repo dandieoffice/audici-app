@@ -232,6 +232,10 @@ class PortableMessageCodec(
                 SuggestionSubmittedPayload(f.string(1), f.nested(2).orEmpty().track())
             }
 
+            MessageTypes.CHAT_MESSAGE -> {
+                ChatMessagePayload(f.string(1), f.string(2), f.string(3), f.string(4), f.long(5))
+            }
+
             else -> {
                 error("Payload not supported: $msgType")
             }
@@ -341,6 +345,14 @@ class PortableMessageCodec(
                 is SuggestionSubmittedPayload -> {
                     string(1, payload.suggestionId)
                     nested(2, encodeTrack(payload.trackInfo))
+                }
+
+                is ChatMessagePayload -> {
+                    string(1, payload.messageId)
+                    string(2, payload.fromUserId)
+                    string(3, payload.fromUsername)
+                    string(4, payload.text)
+                    long(5, payload.sentAtMs)
                 }
 
                 is RoomCreatedPayload -> {

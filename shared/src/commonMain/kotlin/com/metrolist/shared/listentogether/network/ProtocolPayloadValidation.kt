@@ -12,6 +12,11 @@ internal fun validatePlaybackPayload(payload: Any?) {
     }
 
     when (payload) {
+        is ChatMessagePayload -> {
+            require(payload.text.isNotBlank()) { "Chat message text is blank" }
+            require(payload.text.length <= MAX_CHAT_TEXT_LENGTH) { "Chat message text is too long" }
+            require(payload.sentAtMs >= 0L) { "Invalid chat message timestamp" }
+        }
         is PlaybackActionPayload -> validateNumbers(payload.position, payload.volume, payload.revision)
         is SyncStatePayload -> validateNumbers(payload.position, payload.volume, payload.revision)
         is JoinApprovedPayload -> validateNumbers(payload.state.position, payload.state.volume, payload.state.revision)
@@ -36,6 +41,7 @@ internal fun payloadMatchesMessageType(
         MessageTypes.PING -> payload is PingPayload
         MessageTypes.RECONNECT -> payload is ReconnectPayload
         MessageTypes.SUGGEST_TRACK -> payload is SuggestTrackPayload
+        MessageTypes.CHAT_MESSAGE -> payload is ChatMessagePayload
         MessageTypes.APPROVE_SUGGESTION -> payload is ApproveSuggestionPayload
         MessageTypes.REJECT_SUGGESTION -> payload is RejectSuggestionPayload
         MessageTypes.CLIENT_CAPABILITIES -> payload is ClientCapabilities
@@ -107,6 +113,7 @@ internal val knownMessageTypes =
         MessageTypes.ACK,
         MessageTypes.SERVER_RESTARTING,
         MessageTypes.SUGGESTION_SUBMITTED,
+        MessageTypes.CHAT_MESSAGE,
     )
 
 internal val payloadlessMessageTypes = setOf(MessageTypes.LEAVE_ROOM, MessageTypes.REQUEST_SYNC, MessageTypes.ACK)

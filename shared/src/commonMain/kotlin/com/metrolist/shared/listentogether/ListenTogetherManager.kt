@@ -10,6 +10,7 @@ import com.metrolist.shared.listentogether.network.ApproveSuggestionPayload
 import com.metrolist.shared.listentogether.network.BufferCompletePayload
 import com.metrolist.shared.listentogether.network.BufferReadyPayload
 import com.metrolist.shared.listentogether.network.BufferWaitPayload
+import com.metrolist.shared.listentogether.network.ChatMessagePayload
 import com.metrolist.shared.listentogether.network.ClientCapabilities
 import com.metrolist.shared.listentogether.network.CreateRoomPayload
 import com.metrolist.shared.listentogether.network.ErrorPayload
@@ -21,6 +22,7 @@ import com.metrolist.shared.listentogether.network.JoinRoomPayload
 import com.metrolist.shared.listentogether.network.KickUserPayload
 import com.metrolist.shared.listentogether.network.KickedPayload
 import com.metrolist.shared.listentogether.network.ListenTogetherMessageCodec
+import com.metrolist.shared.listentogether.network.MAX_CHAT_TEXT_LENGTH
 import com.metrolist.shared.listentogether.network.MessageTypes
 import com.metrolist.shared.listentogether.network.PingPayload
 import com.metrolist.shared.listentogether.network.PlaybackActionPayload
@@ -172,6 +174,7 @@ class ListenTogetherManager(
         const val SEND_TIMEOUT_MS = 5_000L
         const val ROOM_REQUEST_TIMEOUT_MS = 5 * 60_000L
         const val PLAYER_OBSERVER_INTERVAL_MS = 800L
+        const val MAX_CHAT_MESSAGES_KEPT = 100
 
         // A cold resolve waits for a PO token and can exceed 10 s; a load failure still ends the wait early.
         const val READY_TIMEOUT_MS = 30_000L
@@ -282,6 +285,8 @@ class ListenTogetherManager(
     val failedRoomTrack: StateFlow<TrackInfo?> = _failedRoomTrack.asStateFlow()
     private val _submittedSuggestions = MutableStateFlow<Map<String, TrackInfo>>(emptyMap())
     val submittedSuggestions: StateFlow<Map<String, TrackInfo>> = _submittedSuggestions.asStateFlow()
+    private val _chatMessages = MutableStateFlow<List<ListenTogetherChatMessage>>(emptyList())
+    val chatMessages: StateFlow<List<ListenTogetherChatMessage>> = _chatMessages.asStateFlow()
     private val _pendingJoinRequests = MutableStateFlow<List<ListenTogetherJoinRequest>>(emptyList())
     val pendingJoinRequests: StateFlow<List<ListenTogetherJoinRequest>> = _pendingJoinRequests.asStateFlow()
     private val autoApprovingSuggestions = mutableMapOf<String, ListenTogetherSuggestion>()
@@ -714,6 +719,23 @@ class ListenTogetherManager(
         // in transit never blocks suggesting the track again.
         synchronized(participationLock) { outgoingSuggestions.getOrPut(track.id) { PendingSuggestion(track) } }
         sendPendingSuggestions()
+    }
+
+    /**
+     * Sends a room chat message. Returns false when not in a room or the text is blank or
+     * over [MAX_CHAT_TEXT_LENGTH]. The relay echoes the message back to the whole room,
+     * including the sender, so the local list is only updated when the echo arrives.
+     */
+    fun sendChatMessage(text: String): Boolean {
+        val trimmed = text.trim()
+        if (!_isInRoom.value || !_roomAuthenticated.value || trimmed.isBlank() ||
+            trimmed.length > MAX_CHAT_TEXT_LENGTH
+        ) {
+            return false
+        }
+        val messageId = "${wallClockMs()}-${Random.nextLong().toString(radix = 16)}"
+        launchSend(MessageTypes.CHAT_MESSAGE, ChatMessagePayload(messageId = messageId, text = trimmed))
+        return true
     }
 
     private fun sendPendingSuggestions() {
@@ -1425,6 +1447,10 @@ class ListenTogetherManager(
                 }
             }
 
+            MessageTypes.CHAT_MESSAGE -> {
+                handleChatMessage(payload as? ChatMessagePayload ?: return)
+            }
+
             MessageTypes.ROOM_CREATED -> {
                 handleRoomCreated(payload as? RoomCreatedPayload ?: return)
             }
@@ -1540,6 +1566,14 @@ class ListenTogetherManager(
                         return
                     }
                 }
+                if (requestType == MessageTypes.CHAT_MESSAGE &&
+                    error.code in setOf("unsupported", "invalid_message")
+                ) {
+                    // Relay lama belum kenal chat_message: abaikan diam-diam, jangan
+                    // tampilkan "Server error" dan jangan putuskan room.
+                    log(ListenTogetherLogLevel.WARNING, "Room chat is not supported by this server")
+                    return
+                }
                 if (isBackgroundRequestError(requestType, error)) {
                     log(ListenTogetherLogLevel.WARNING, "$requestType rejected: ${error.code}")
                     if (error.code == "sync_rate_limited") {
@@ -1607,6 +1641,25 @@ class ListenTogetherManager(
         }
     }
 
+    private fun handleChatMessage(payload: ChatMessagePayload) {
+        if (!_isInRoom.value) return
+        if (payload.text.isBlank() || payload.text.length > MAX_CHAT_TEXT_LENGTH) return
+        val message =
+            ListenTogetherChatMessage(
+                messageId = payload.messageId,
+                fromUserId = payload.fromUserId,
+                fromUsername = payload.fromUsername,
+                text = payload.text,
+                sentAtMs = payload.sentAtMs,
+            )
+        _chatMessages.update { current ->
+            if (message.messageId.isNotBlank() && current.any { it.messageId == message.messageId }) {
+                return@update current
+            }
+            (current + message).takeLast(MAX_CHAT_MESSAGES_KEPT)
+        }
+    }
+
     private fun handleRoomCreated(payload: RoomCreatedPayload) {
         if (!claimRoomRequest()) return
         sessionToken = payload.sessionToken
@@ -1619,6 +1672,7 @@ class ListenTogetherManager(
         _roomAuthenticated.value = true
         resetHostObservation()
         revisionFilter.reset()
+        _chatMessages.value = emptyList()
         _roomState.value =
             RoomState(
                 roomCode = payload.roomCode,
@@ -1661,6 +1715,7 @@ class ListenTogetherManager(
         authenticatedConnectionGeneration = connectionGeneration
         _roomAuthenticated.value = true
         revisionFilter.reset(payload.state.revision)
+        _chatMessages.value = emptyList()
         _roomState.value = payload.state
         persistSession(isHost = false)
         markRoomActive()
@@ -2478,6 +2533,7 @@ class ListenTogetherManager(
         synchronized(participationLock) { autoApprovingSuggestions.clear() }
         _pendingSuggestions.value = emptyList()
         _submittedSuggestions.value = emptyMap()
+        _chatMessages.value = emptyList()
         synchronized(participationLock) {
             outgoingSuggestions.clear()
             suggestionRequests.clear()

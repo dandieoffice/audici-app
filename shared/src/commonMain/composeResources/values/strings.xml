@@ -1726,6 +1726,10 @@
     <string name="listen_together_end_session">End session</string>
     <!-- Translators: Imperative action label for leave in the AuDuo. -->
     <string name="listen_together_leave">Leave</string>
+    <string name="listen_together_chat_title">Room chat</string>
+    <string name="listen_together_chat_placeholder">Message the room…</string>
+    <string name="listen_together_chat_send">Send</string>
+    <string name="listen_together_chat_empty">No messages yet. Say hello to the room.</string>
     <!-- Translators: Heading for guest choice in the AuDuo. -->
     <string name="listen_together_guest_choice_title">AuDuo</string>
     <!-- Translators: Confirmation prompt for guest choice in the AuDuo. -->
