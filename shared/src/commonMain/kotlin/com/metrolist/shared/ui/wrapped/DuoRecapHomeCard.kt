@@ -42,6 +42,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.duo_recap_body
 import com.metrolist.shared.generated.resources.duo_recap_title
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.utils.toPolygonShape
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
