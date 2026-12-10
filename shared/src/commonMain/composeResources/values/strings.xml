@@ -4120,6 +4120,10 @@
     <string name="lyrics">Lyrics</string>
     <!-- Translators: Label for the karaoke mode toggle in the player controls. -->
     <string name="karaoke">Karaoke</string>
+    <!-- Translators: Supporting text under the Karaoke item in the player menu while karaoke is on. -->
+    <string name="karaoke_menu_description_active">On. Vocals are softened, ready to sing.</string>
+    <!-- Translators: Supporting text under the Karaoke item in the player menu while karaoke is off. -->
+    <string name="karaoke_menu_description_inactive">Off. Tap to soften the vocals and sing along.</string>
     <!-- Translators: Label for the vocal suppression slider in the karaoke bar. -->
     <string name="karaoke_vocal_suppression">Vocal suppression</string>
     <!-- Translators: Karaoke turn pattern where singers alternate lines. -->

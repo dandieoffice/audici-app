@@ -1121,6 +1121,8 @@
     <string name="library">Koleksi</string>
     <string name="lyrics">Lirik</string>
     <string name="karaoke">Karaoke</string>
+    <string name="karaoke_menu_description_active">Aktif. Vokal ditekan, siap nyanyi.</string>
+    <string name="karaoke_menu_description_inactive">Nonaktif. Ketuk untuk menekan vokal dan ikut nyanyi.</string>
     <string name="karaoke_vocal_suppression">Tekan vokal</string>
     <string name="karaoke_turn_alternating">Bergantian</string>
     <string name="karaoke_turn_together">Semua bareng</string>
