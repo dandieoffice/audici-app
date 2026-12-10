@@ -33,11 +33,14 @@ import com.metrolist.shared.generated.resources.listen_together_track_load_faile
 import com.metrolist.shared.generated.resources.listen_together_chat_send_failed
 import com.metrolist.shared.generated.resources.listen_together_fallback_relay
 import com.metrolist.shared.generated.resources.listen_together_fallback_relay_new_room
+import com.metrolist.shared.generated.resources.listen_together_room_not_found
+import com.metrolist.shared.generated.resources.listen_together_room_full
+import com.metrolist.shared.generated.resources.listen_together_session_gone
 import com.metrolist.shared.generated.resources.listen_together_server_rejected
 import com.metrolist.shared.generated.resources.listen_together_voice_mic_not_found
 import com.metrolist.shared.generated.resources.listen_together_voice_mic_permission_denied
 import com.metrolist.shared.generated.resources.listen_together_voice_mic_unavailable
-import com.metrolist.shared.generated.resources.scrobble_connection_failed
+import com.metrolist.shared.generated.resources.listen_together_connection_failed
 import com.metrolist.shared.listentogether.ListenTogetherLogLevel
 import com.metrolist.shared.listentogether.ListenTogetherLogger
 import com.metrolist.shared.listentogether.ListenTogetherManager
@@ -78,7 +81,7 @@ object ListenTogetherState {
     }
 
     private suspend fun preloadPresentationText() {
-        presentationTextMap[ListenTogetherText.CONNECTION_FAILED] = getString(Res.string.scrobble_connection_failed)
+        presentationTextMap[ListenTogetherText.CONNECTION_FAILED] = getString(Res.string.listen_together_connection_failed)
         presentationTextMap[ListenTogetherText.ROOM_CREATED] = getString(Res.string.listen_together_log_room_created)
         presentationTextMap[ListenTogetherText.JOINED_ROOM] = getString(Res.string.listen_together_log_joined_room)
         presentationTextMap[ListenTogetherText.JOIN_REJECTED] = getString(Res.string.listen_together_log_join_rejected)
@@ -103,6 +106,9 @@ object ListenTogetherState {
         presentationTextMap[ListenTogetherText.VOICE_MIC_UNAVAILABLE] = getString(Res.string.listen_together_voice_mic_unavailable)
         presentationTextMap[ListenTogetherText.CHAT_SEND_FAILED] = getString(Res.string.listen_together_chat_send_failed)
         presentationTextMap[ListenTogetherText.SERVER_REJECTED] = getString(Res.string.listen_together_server_rejected)
+        presentationTextMap[ListenTogetherText.ROOM_NOT_FOUND] = getString(Res.string.listen_together_room_not_found)
+        presentationTextMap[ListenTogetherText.ROOM_FULL] = getString(Res.string.listen_together_room_full)
+        presentationTextMap[ListenTogetherText.SESSION_GONE] = getString(Res.string.listen_together_session_gone)
         presentationTextMap[ListenTogetherText.FALLBACK_RELAY] = getString(Res.string.listen_together_fallback_relay)
         presentationTextMap[ListenTogetherText.FALLBACK_RELAY_NEW_ROOM] = getString(Res.string.listen_together_fallback_relay_new_room)
     }

@@ -109,6 +109,9 @@ enum class ListenTogetherText {
     VOICE_MIC_UNAVAILABLE,
     CHAT_SEND_FAILED,
     SERVER_REJECTED,
+    ROOM_NOT_FOUND,
+    ROOM_FULL,
+    SESSION_GONE,
 }
 
 enum class ListenTogetherLogLevel { INFO, WARNING, ERROR, DEBUG }

@@ -377,7 +377,7 @@ private fun PlayerConnection.PlaybackState.toReadiness(): PlaybackReadiness =
 internal fun Context.listenTogetherText(key: ListenTogetherText): String =
     getString(
         when (key) {
-            ListenTogetherText.CONNECTION_FAILED -> R.string.scrobble_connection_failed
+            ListenTogetherText.CONNECTION_FAILED -> R.string.listen_together_connection_failed
             ListenTogetherText.ROOM_CREATED -> R.string.listen_together_log_room_created
             ListenTogetherText.JOINED_ROOM -> R.string.listen_together_log_joined_room
             ListenTogetherText.JOIN_REJECTED -> R.string.listen_together_log_join_rejected
@@ -401,6 +401,9 @@ internal fun Context.listenTogetherText(key: ListenTogetherText): String =
             ListenTogetherText.VOICE_MIC_UNAVAILABLE -> R.string.listen_together_voice_mic_unavailable
             ListenTogetherText.CHAT_SEND_FAILED -> R.string.listen_together_chat_send_failed
             ListenTogetherText.SERVER_REJECTED -> R.string.listen_together_server_rejected
+            ListenTogetherText.ROOM_NOT_FOUND -> R.string.listen_together_room_not_found
+            ListenTogetherText.ROOM_FULL -> R.string.listen_together_room_full
+            ListenTogetherText.SESSION_GONE -> R.string.listen_together_session_gone
             ListenTogetherText.FALLBACK_RELAY -> R.string.listen_together_fallback_relay
             ListenTogetherText.FALLBACK_RELAY_NEW_ROOM -> R.string.listen_together_fallback_relay_new_room
         },

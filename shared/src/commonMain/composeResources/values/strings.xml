@@ -1751,6 +1751,10 @@
     <string name="listen_together_chat_offline">You are disconnected from the room, so messages cannot be sent yet.</string>
     <string name="listen_together_reconnect">Reconnect</string>
     <string name="listen_together_server_rejected">The room server turned that request down. Please try again in a moment.</string>
+    <string name="listen_together_room_not_found">Room not found. Check the code, or the room may have ended. You can create a new room.</string>
+    <string name="listen_together_connection_failed">Could not connect to the server, check your internet.</string>
+    <string name="listen_together_room_full">That room is full. Ask the host, or create a new room.</string>
+    <string name="listen_together_session_gone">Your old room has ended, so the old session was cleaned up. You can create a new room.</string>
     <!-- Translators: Heading for guest choice in the AuDuo. -->
     <string name="listen_together_guest_choice_title">AuDuo</string>
     <!-- Translators: Confirmation prompt for guest choice in the AuDuo. -->

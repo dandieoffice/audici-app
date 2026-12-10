@@ -216,6 +216,9 @@ import com.metrolist.shared.generated.resources.listen_together_disconnect_sessi
 import com.metrolist.shared.generated.resources.listen_together_delete_session
 import com.metrolist.shared.generated.resources.listen_together_old_session_room
 import com.metrolist.shared.generated.resources.listen_together_reconnect_timed_out
+import com.metrolist.shared.generated.resources.listen_together_room_not_found
+import com.metrolist.shared.generated.resources.listen_together_room_full
+import com.metrolist.shared.generated.resources.listen_together_session_gone
 import com.metrolist.shared.generated.resources.listen_together_reconnecting
 import com.metrolist.shared.generated.resources.listen_together_voice_mic_unavailable
 import com.metrolist.shared.generated.resources.listen_together_voice_mic_not_found
@@ -263,7 +266,7 @@ import com.metrolist.shared.generated.resources.required
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.generated.resources.scrobble_connecting
-import com.metrolist.shared.generated.resources.scrobble_connection_failed
+import com.metrolist.shared.generated.resources.listen_together_connection_failed
 import com.metrolist.shared.generated.resources.server_logs
 import com.metrolist.shared.generated.resources.server_logs_desc
 import com.metrolist.shared.generated.resources.settings
@@ -2987,7 +2990,7 @@ private fun ListenTogetherUnavailable(
 @Composable
 internal fun listenTogetherPresentationMessages(): Map<ListenTogetherText, String> =
     mapOf(
-        ListenTogetherText.CONNECTION_FAILED to stringResource(Res.string.scrobble_connection_failed),
+        ListenTogetherText.CONNECTION_FAILED to stringResource(Res.string.listen_together_connection_failed),
         ListenTogetherText.ROOM_CREATED to stringResource(Res.string.listen_together_log_room_created),
         ListenTogetherText.JOINED_ROOM to stringResource(Res.string.listen_together_log_joined_room),
         ListenTogetherText.JOIN_REJECTED to stringResource(Res.string.listen_together_log_join_rejected),
@@ -3013,6 +3016,9 @@ internal fun listenTogetherPresentationMessages(): Map<ListenTogetherText, Strin
         ListenTogetherText.VOICE_MIC_UNAVAILABLE to stringResource(Res.string.listen_together_voice_mic_unavailable),
         ListenTogetherText.CHAT_SEND_FAILED to stringResource(Res.string.listen_together_chat_send_failed),
         ListenTogetherText.SERVER_REJECTED to stringResource(Res.string.listen_together_server_rejected),
+        ListenTogetherText.ROOM_NOT_FOUND to stringResource(Res.string.listen_together_room_not_found),
+        ListenTogetherText.ROOM_FULL to stringResource(Res.string.listen_together_room_full),
+        ListenTogetherText.SESSION_GONE to stringResource(Res.string.listen_together_session_gone),
     )
 
 @Composable

@@ -482,6 +482,10 @@
     <string name="listen_together_chat_offline">Kamu sedang terputus dari room, jadi pesan belum bisa dikirim.</string>
     <string name="listen_together_reconnect">Sambung ulang</string>
     <string name="listen_together_server_rejected">Server room menolak permintaan itu. Coba lagi sebentar lagi ya.</string>
+    <string name="listen_together_room_not_found">Kode ruang tidak ditemukan, cek lagi kodenya ya.</string>
+    <string name="listen_together_connection_failed">Tidak bisa nyambung ke server, cek internetnya ya.</string>
+    <string name="listen_together_room_full">Ruangnya sudah penuh, coba buat ruang baru ya.</string>
+    <string name="listen_together_session_gone">Ruang lamamu sudah bubar, buat ruang baru ya.</string>
     <string name="listen_together_guest_choice_title">AuDuo</string>
     <string name="listen_together_guest_choice_message">Tambahkan musik ini ke antrean ruangan atau keluar dari AuDuo dan dengarkan sendiri?</string>
     <string name="listen_together_guest_queue">Tambah ke antrean ruangan</string>

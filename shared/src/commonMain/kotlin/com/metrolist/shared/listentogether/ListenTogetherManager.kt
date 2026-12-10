@@ -400,6 +400,7 @@ class ListenTogetherManager(
     @Volatile
     private var relayOverrideUrl: String? = null
     private var fallbackRelayTried = false
+    @Volatile private var crossRelayJoinTried = false
     private var connectionServerUrl: String? = null
     private var pingSequence = 0L
     private var lastPongSequence = 0L
@@ -626,6 +627,7 @@ class ListenTogetherManager(
                 pendingAction = PendingAction.Create
                 relayOverrideUrl = null
                 fallbackRelayTried = false
+                crossRelayJoinTried = false
                 awaitingRoomResponse = false
                 requestedRoomCode = null
                 ++roomRequestGeneration
@@ -652,6 +654,7 @@ class ListenTogetherManager(
                 pendingAction = PendingAction.Join(code)
                 relayOverrideUrl = null
                 fallbackRelayTried = false
+                crossRelayJoinTried = false
                 _joinRequestPending.value = true
                 awaitingRoomResponse = false
                 requestedRoomCode = code
@@ -2006,14 +2009,68 @@ class ListenTogetherManager(
                     }
                     return
                 }
-                if (sessionToken != null && error.code == "session_not_found") {
+                val joinCode = requestedRoomCode ?: (pendingAction as? PendingAction.Join)?.roomCode
+                if (error.code == "room_not_found" && joinCode != null && !_isInRoom.value &&
+                    _serverUrl.value == DEFAULT_SERVER_URL && !crossRelayJoinTried
+                ) {
+                    // Ruang bisa hidup di relay satunya: host di VPS, tamu
+                    // kebawa fallback ke Koyeb (atau sebaliknya). Coba relay
+                    // lain dulu sebelum menyerah, sekali saja.
+                    crossRelayJoinTried = true
+                    val otherRelay =
+                        if (connectionServerUrl == FALLBACK_SERVER_URL) DEFAULT_SERVER_URL else FALLBACK_SERVER_URL
+                    log(
+                        ListenTogetherLogLevel.WARNING,
+                        "Room not found on $connectionServerUrl, trying other relay for join",
+                    )
+                    val session = socket
+                    val connection = connectJob
+                    synchronized(participationLock) {
+                        relayOverrideUrl = otherRelay
+                        fallbackRelayTried = true
+                        pendingAction = PendingAction.Join(joinCode)
+                        awaitingRoomResponse = false
+                        _joinRequestPending.value = true
+                        _joinRequestSubmitted.value = false
+                        requestedRoomCode = joinCode
+                        socket = null
+                        connectJob = null
+                        ++connectionGeneration
+                        pingJob?.cancel()
+                        pingJob = null
+                        reconnectAttempts = 0
+                    }
+                    session?.cancel()
+                    connection?.cancel()
+                    connect()
+                    return
+                }
+                if (sessionToken != null &&
+                    (error.code == "session_not_found" || error.code == "session_expired" ||
+                        (error.code == "room_not_found" && joinCode == null))
+                ) {
+                    // Sesi lama ruangnya sudah mati: berhenti mencoba,
+                    // bersihkan sesi, kasih tahu user bisa buat baru.
                     sessionReconnectRejected = true
                     val session = socket
-                    socket = null
-                    pingJob?.cancel()
-                    pingJob = null
+                    val connection = connectJob
+                    synchronized(participationLock) {
+                        socket = null
+                        connectJob = null
+                        ++connectionGeneration
+                        pingJob?.cancel()
+                        pingJob = null
+                        reconnectJob?.cancel()
+                        reconnectJob = null
+                        reconnectDeadlineJob?.cancel()
+                        reconnectDeadlineJob = null
+                    }
+                    cleanupRoom(clearSession = true)
+                    _connectionState.value = ListenTogetherConnectionState.DISCONNECTED
                     session?.cancel()
-                    connectJob?.cancel()
+                    connection?.cancel()
+                    log(ListenTogetherLogLevel.WARNING, "Old session gone: ${error.code}")
+                    emitFailure(ListenTogetherText.SESSION_GONE)
                 } else {
                     val failedRoomRequest = hasPendingRoomRequest
                     if (
@@ -2032,9 +2089,11 @@ class ListenTogetherManager(
                     val key =
                         when (error.code) {
                             "queue_too_large" -> ListenTogetherText.QUEUE_TOO_LARGE
-                            "room_not_found", "not_in_room", "user_not_found", "session_not_found", "session_expired" ->
-                                ListenTogetherText.SERVER_REJECTED
+                            "room_not_found", "invalid_room_code", "not_in_room", "user_not_found" ->
+                                ListenTogetherText.ROOM_NOT_FOUND
 
+                            "room_full", "max_members", "room_is_full" -> ListenTogetherText.ROOM_FULL
+                            "session_not_found", "session_expired" -> ListenTogetherText.SESSION_GONE
                             else -> ListenTogetherText.SERVER_ERROR
                         }
                     // Raw server text goes to the log only, never to the user.
