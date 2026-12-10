@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.audici_update_available
-import com.metrolist.shared.generated.resources.logo
+import com.metrolist.shared.generated.resources.logo_transparent
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -88,19 +88,11 @@ fun AudiciHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
-            painter = painterResource(Res.drawable.logo),
+            painter = painterResource(Res.drawable.logo_transparent),
             contentDescription = null,
             modifier =
                 Modifier
-                    .size(HeaderLogoSize)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.Black)
-                    .padding(4.dp)
-                    .border(
-                        width = 1.5.dp,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-                        shape = RoundedCornerShape(14.dp),
-                    ),
+.size(HeaderLogoSize),
         )
         Spacer(Modifier.width(12.dp))
         Column(

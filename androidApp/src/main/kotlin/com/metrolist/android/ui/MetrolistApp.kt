@@ -1547,7 +1547,7 @@ fun MetrolistApp(
                                                         ) {
                                                             stringResource(Res.string.offline_mode)
                                                         } else {
-                                                            audiciTagline()
+                                                            null
                                                         },
                                                     // Offline pembaruan tidak bisa diambil, lencana akun tetap menandainya.
                                                     showUpdatePill =
