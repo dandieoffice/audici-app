@@ -456,6 +456,8 @@ fun LyricsView(
                 )
         }
 
+    val karaokeAgentOrder = remember(lyrics) { karaokeAgentOrder(lyrics) }
+
     val providerTextAlign =
         when (Settings.shared.lyricsTextPosition.uppercase()) {
             "LEFT" -> TextAlign.Start
@@ -1583,6 +1585,14 @@ fun LyricsView(
                                                             hasMultipleSingers = hasMultipleSingers,
                                                             textSizeMultiplier = textSizeMultiplier,
                                                             textColor = textColor,
+                                                            karaokeTextColor =
+                                                                karaokeLineColor(
+                                                                    entry,
+                                                                    idx,
+                                                                    karaokeAgentOrder,
+                                                                    Settings.shared.karaokeTurnPattern,
+                                                                    Settings.shared.karaokeEnabled,
+                                                                ),
                                                             textMeasurer = textMeasurer,
                                                             isPlaying = isPlaying && isVisible,
                                                             flipShifter = scrollShifter,

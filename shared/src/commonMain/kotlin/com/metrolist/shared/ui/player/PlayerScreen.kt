@@ -3081,6 +3081,8 @@ fun PlayerScreen(
                                                 onShowPlayerMenu = { showPlayerMenu = true },
                                                 isLyricsVisible = uiState.isLyricsVisible,
                                                 onIsLyricsVisibleChange = { visible -> viewModel.setLyricsVisible(visible) },
+                                                isKaraokeActive = uiState.isKaraokeActive,
+                                                onKaraokeClick = { viewModel.toggleKaraoke() },
                                                 isVideoAvailable = uiState.isVideoAvailable,
                                                 isListenTogetherGuest = isListenTogetherGuest,
                                                 onCastClick =

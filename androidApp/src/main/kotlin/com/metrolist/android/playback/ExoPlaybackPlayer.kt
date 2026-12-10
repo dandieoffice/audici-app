@@ -391,6 +391,7 @@ class ExoPlaybackPlayer(
             .build()
     private val silenceSupport = mutableMapOf<ExoPlayer, SilenceSkippingSupport>()
     private val normalizationProcessors = WeakHashMap<ExoPlayer, NormalizationAudioProcessor>()
+    private val karaokeProcessors = WeakHashMap<ExoPlayer, KaraokeAudioProcessor>()
     private val audioTrackConfigurations = WeakHashMap<ExoPlayer, AudioTrackConfig>()
     private val playerInstanceIds = WeakHashMap<Player, Long>()
     private val pendingVolumeLogs = mutableMapOf<Player, Job>()
@@ -417,12 +418,14 @@ class ExoPlaybackPlayer(
         audioSessionId: Int = sharedAudioSessionId,
     ): ExoPlayer {
         val normalization = NormalizationAudioProcessor { it.normalizationGain().coerceAtLeast(1f) }
+        val karaoke = KaraokeAudioProcessor().also { it.refresh(Settings.shared.karaokeEnabled, Settings.shared.karaokeStrength) }
         lateinit var createdPlayer: ExoPlayer
         var routeObserved = false
         val silence =
             SilenceSkippingSupport(
                 context,
                 normalization,
+                karaoke,
                 onAudioOutputEvent = { event, details ->
                     scope.launch {
                         recordPlaybackState(
@@ -461,6 +464,7 @@ class ExoPlaybackPlayer(
                         Player.REPEAT_MODE_OFF
                     }
                 normalizationProcessors[this] = normalization
+                karaokeProcessors[this] = karaoke
                 silenceSupport[this] = silence
                 silence.attach(this)
                 val player = this
@@ -1014,6 +1018,10 @@ class ExoPlaybackPlayer(
             }.combine(AudioSpectrumMeter.hasConsumers) { _, _ -> Unit }
                 .collect { applyAudioPreferences() }
         }
+        scope.launch {
+            snapshotFlow { Settings.shared.karaokeEnabled to Settings.shared.karaokeStrength }
+                .collect { applyAudioPreferences() }
+        }
         attachPlayerListeners(exo)
         scope.launch {
             ProcessLifecycleOwner
@@ -1281,6 +1289,7 @@ class ExoPlaybackPlayer(
 
     override fun applyAudioPreferences() {
         normalizationProcessors.values.forEach { it.refreshGain() }
+        karaokeProcessors.values.forEach { it.refresh(Settings.shared.karaokeEnabled, Settings.shared.karaokeStrength) }
         applyPlaybackGains()
     }
 
@@ -2163,6 +2172,7 @@ class ExoPlaybackPlayer(
                     meterActive = AudioSpectrumMeter.hasConsumers.value,
                     audioResourceAvailable = resource != null,
                     outputFailed = offloadFailed,
+                    karaokeEnabled = Settings.shared.karaokeEnabled,
                 ).canOffload
         val requireGapless =
             nextPlaylistIndex != C.INDEX_UNSET &&

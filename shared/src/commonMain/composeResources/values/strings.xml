@@ -4074,6 +4074,20 @@
     <string name="library">Library</string>
     <!-- Translators: Label for lyrics in the connected-player controls and lyrics view. -->
     <string name="lyrics">Lyrics</string>
+    <!-- Translators: Label for the karaoke mode toggle in the player controls. -->
+    <string name="karaoke">Karaoke</string>
+    <!-- Translators: Label for the vocal suppression slider in the karaoke bar. -->
+    <string name="karaoke_vocal_suppression">Vocal suppression</string>
+    <!-- Translators: Karaoke turn pattern where singers alternate lines. -->
+    <string name="karaoke_turn_alternating">Alternating</string>
+    <!-- Translators: Karaoke turn pattern where everyone sings together. -->
+    <string name="karaoke_turn_together">Together</string>
+    <!-- Translators: Legend label for your lines in karaoke mode. -->
+    <string name="karaoke_you">You</string>
+    <!-- Translators: Legend label for your partner's lines in karaoke mode. -->
+    <string name="karaoke_partner">Partner</string>
+    <!-- Translators: Vocal suppression strength as a percentage. %1$d is the strength from 0 to 100. -->
+    <string name="karaoke_strength_percent">%1$d%%</string>
     <!-- Translators: Error message about error; retained for translation compatibility but not currently referenced by app code. -->
     <string name="error">Error</string>
     <!-- Translators: Imperative action label for start in the desktop player. -->

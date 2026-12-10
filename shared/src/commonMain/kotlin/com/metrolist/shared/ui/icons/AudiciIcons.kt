@@ -168,6 +168,19 @@ object AudiciIcons {
                 ),
         )
     }
+
+    val Karaoke: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Karaoke",
+            paths =
+                listOf(
+                    "M12 2a3 3 0 0 1 3 3v5.5a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3Z",
+                    "M5 11a7 7 0 0 0 14 0",
+                    "M12 18v3",
+                    "M8.5 21h7",
+                ),
+        )
+    }
 }
 
 private fun audiciStrokeIcon(

@@ -120,6 +120,8 @@ import com.metrolist.shared.ui.components.applySheetBackTransform
 import com.metrolist.shared.ui.components.formatSleepTimerRemaining
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.lyrics.ActiveLyricsLineContent
+import com.metrolist.shared.ui.components.lyrics.karaokeAgentOrder
+import com.metrolist.shared.ui.components.lyrics.karaokeLineColor
 import com.metrolist.shared.ui.components.lyrics.rememberCaptionLyricsPositionState
 import com.metrolist.shared.ui.components.rememberSheetBackProgress
 import com.metrolist.shared.ui.components.sliders.collectPlaybackDisplayState
@@ -697,6 +699,7 @@ private fun SubtitleOverlay(
         derivedStateOf(structuralEqualityPolicy()) { LyricsUtils.findCurrentLineIndex(lyrics, lyricsPositionState.value) }
     }
     val currentLine = lyrics.getOrNull(currentLineIndex)
+    val karaokeAgentOrder = remember(lyrics) { karaokeAgentOrder(lyrics) }
     val nextLine = lyrics.getOrNull(currentLineIndex + 1)
 
     val lineEndTime =
@@ -803,6 +806,14 @@ private fun SubtitleOverlay(
                                 lineEndTimeMs = displayedLineEndTime,
                                 isPlaying = isPlaying,
                                 textColor = Color.White,
+                                karaokeTextColor =
+                                    karaokeLineColor(
+                                        line,
+                                        lyrics.indexOf(line),
+                                        karaokeAgentOrder,
+                                        Settings.shared.karaokeTurnPattern,
+                                        Settings.shared.karaokeEnabled,
+                                    ),
                                 lyricStyle = style,
                                 textMeasurer = rememberTextMeasurer(),
                                 alignment = LyricsUtils.textAlignment(Settings.shared.activeLyricsTextPosition),
