@@ -1113,7 +1113,7 @@
     <string name="listen_together_auto_approval_suggestions_desc">Automatisch Songvorschläge von Gästen genehmigen und der Warteschlange hinzufügen</string>
     <string name="listen_together_sync_volume">Host-Lautstärke synchronisieren</string>
     <string name="listen_together_sync_volume_desc">Gäste passen sich der Host-Lautstärke an</string>
-    <string name="listen_together_not_configured">Gemeinsames Hören ist nicht konfiguriert. Stelle die Server-URL in den Einstellungen unter Integrationen, dann Listen Together ein.</string>
+    <string name="listen_together_not_configured">Gemeinsames Hören ist nicht konfiguriert. Stelle die Server-URL in den Einstellungen unter Integrationen, dann Denger Bareng ein.</string>
     <string name="listen_together_room_created">Raum erstellt: %1$s</string>
     <string name="invalid_room_code">Ungültiger Raumcode</string>
     <string name="connect">Verbinden</string>

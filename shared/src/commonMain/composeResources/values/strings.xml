@@ -43,7 +43,7 @@
     <!-- Translators: Label for mood and genres in the Home and browse screens. -->
     <string name="mood_and_genres">Moods and genres</string>
     <!-- Translators: Label for footer greeting in the Home. -->
-    <!-- Translators: Option or section label for account in the Listen Together and integration settings. -->
+    <!-- Translators: Option or section label for account in the Denger Bareng and integration settings. -->
     <string name="account">Account</string>
     <!-- Translators: Label for quick picks in the Home and browse screens. -->
     <string name="quick_picks">Quick picks</string>
@@ -1682,61 +1682,61 @@
     <!-- Translators: Supporting text beneath the block AI slop artists option in the settings. -->
     <string name="block_ai_slop_artists_desc">Hide channels on Override92/AiSList. The CC BY-NC 4.0 list updates daily and stays available offline.</string>
 
-    <!-- Settings: Listen Together -->
+    <!-- Settings: Denger Bareng -->
     <!-- Translators: Imperative action label for create room; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for join room; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Supporting label for entry subtitle in the Listen Together. -->
+    <!-- Translators: Supporting label for entry subtitle in the Denger Bareng. -->
     <string name="listen_together_entry_subtitle">Listen to music with friends in real time.</string>
     <string name="listen_together_description">Listen to music with your friends in real time. Create a room to host, or join an existing room with a code</string>
-    <!-- Translators: Heading of the host card on the Listen Together entry screen. -->
+    <!-- Translators: Heading of the host card on the Denger Bareng entry screen. -->
     <string name="listen_together_host_card_title">Host a room</string>
-    <!-- Translators: Supporting text inside the host card on the Listen Together entry screen. -->
+    <!-- Translators: Supporting text inside the host card on the Denger Bareng entry screen. -->
     <string name="listen_together_host_card_desc">Start a session and share the code. Friends hear what you play, live.</string>
-    <!-- Translators: Heading of the join card on the Listen Together entry screen. -->
-    <!-- Translators: Label of the Join segment next to Host in the Listen Together join screen. -->
+    <!-- Translators: Heading of the join card on the Denger Bareng entry screen. -->
+    <!-- Translators: Label of the Join segment next to Host in the Denger Bareng join screen. -->
     <string name="listen_together_join_tab">Join</string>
-    <!-- Translators: Heading of the Listen Together join screen. -->
+    <!-- Translators: Heading of the Denger Bareng join screen. -->
     <string name="listen_together_enter_code_title">Enter the room code</string>
-    <!-- Translators: Hint under the heading of the Listen Together join screen. -->
+    <!-- Translators: Hint under the heading of the Denger Bareng join screen. -->
     <string name="listen_together_enter_code_hint">Ask your friend for the 8-character code.</string>
-    <!-- Translators: Title of the Listen Together room screen. -->
+    <!-- Translators: Title of the Denger Bareng room screen. -->
     <string name="listen_together_room">Room</string>
-    <!-- Translators: Status next to a connected user in a Listen Together room. -->
-    <!-- Translators: Label above the current track in a Listen Together room. -->
+    <!-- Translators: Status next to a connected user in a Denger Bareng room. -->
+    <!-- Translators: Label above the current track in a Denger Bareng room. -->
     <string name="listen_together_now_playing">Now playing for everyone</string>
-    <!-- Translators: Heading for create room in the Listen Together. -->
+    <!-- Translators: Heading for create room in the Denger Bareng. -->
     <string name="listen_together_create_room_title">Create a room</string>
-    <!-- Translators: Heading for join room in the Listen Together. -->
-    <!-- Translators: Label for username required in the Listen Together. -->
+    <!-- Translators: Heading for join room in the Denger Bareng. -->
+    <!-- Translators: Label for username required in the Denger Bareng. -->
     <string name="listen_together_username_required">Username is required</string>
-    <!-- Translators: Label for lobby code in the Listen Together. -->
+    <!-- Translators: Label for lobby code in the Denger Bareng. -->
     <string name="listen_together_lobby_code">Lobby code</string>
-    <!-- Translators: Supporting text beneath the listen together settings option in the Listen Together. -->
+    <!-- Translators: Supporting text beneath the listen together settings option in the Denger Bareng. -->
     <string name="listen_together_settings_description">Set up your server and username</string>
-    <!-- Translators: Imperative action label for copy link in the Listen Together. -->
+    <!-- Translators: Imperative action label for copy link in the Denger Bareng. -->
     <string name="listen_together_copy_link">Copy link</string>
-    <!-- Translators: Imperative action label for copy code in the Listen Together. -->
+    <!-- Translators: Imperative action label for copy code in the Denger Bareng. -->
     <string name="listen_together_copy_code">Copy code</string>
-    <!-- Translators: Label for connected users in the Listen Together. -->
-    <!-- Translators: Progress or status message for pending users in the Listen Together. -->
+    <!-- Translators: Label for connected users in the Denger Bareng. -->
+    <!-- Translators: Progress or status message for pending users in the Denger Bareng. -->
     <string name="listen_together_pending_users">Pending users</string>
-    <!-- Translators: Progress or status message for pending suggestions in the Listen Together. -->
+    <!-- Translators: Progress or status message for pending suggestions in the Denger Bareng. -->
     <string name="listen_together_pending_suggestions">Pending suggestions</string>
-    <!-- Translators: Label for end session in the Listen Together. -->
+    <!-- Translators: Label for end session in the Denger Bareng. -->
     <string name="listen_together_end_session">End session</string>
-    <!-- Translators: Imperative action label for leave in the Listen Together. -->
+    <!-- Translators: Imperative action label for leave in the Denger Bareng. -->
     <string name="listen_together_leave">Leave</string>
-    <!-- Translators: Heading for guest choice in the Listen Together. -->
-    <string name="listen_together_guest_choice_title">Listen Together</string>
-    <!-- Translators: Confirmation prompt for guest choice in the Listen Together. -->
-    <string name="listen_together_guest_choice_message">Add this music to the room queue or leave Listen Together and listen by yourself?</string>
-    <!-- Translators: Imperative action label for guest queue in the Listen Together. -->
+    <!-- Translators: Heading for guest choice in the Denger Bareng. -->
+    <string name="listen_together_guest_choice_title">Denger Bareng</string>
+    <!-- Translators: Confirmation prompt for guest choice in the Denger Bareng. -->
+    <string name="listen_together_guest_choice_message">Add this music to the room queue or leave Denger Bareng and listen by yourself?</string>
+    <!-- Translators: Imperative action label for guest queue in the Denger Bareng. -->
     <string name="listen_together_guest_queue">Add to room queue</string>
-    <!-- Translators: Imperative action label for guest solo in the Listen Together. -->
+    <!-- Translators: Imperative action label for guest solo in the Denger Bareng. -->
     <string name="listen_together_guest_solo">Leave and listen alone</string>
-    <!-- Translators: Progress or status message for waiting for approval in the Listen Together. -->
+    <!-- Translators: Progress or status message for waiting for approval in the Denger Bareng. -->
     <string name="listen_together_waiting_for_approval">Waiting for the host to approve your request…</string>
-    <!-- Translators: Label for host in the Listen Together. -->
+    <!-- Translators: Label for host in the Denger Bareng. -->
     <string name="listen_together_host">Host</string>
     <!-- Verb for the tab that starts a room. listen_together_host names the host role. -->
     <string name="listen_together_host_action">Host</string>
@@ -1938,7 +1938,7 @@
     <!-- Retained for translation catalog compatibility; no longer referenced by Device Connect. -->
     <!-- Translators: Message explaining signed-out pairing in Device Connect. -->
     <string name="device_connect_signed_out_pairing">You are signed out. Compare the pairing code on both devices before approving.</string>
-    <!-- Translators: Imperative action label for copy logs in the Listen Together. -->
+    <!-- Translators: Imperative action label for copy logs in the Denger Bareng. -->
     <string name="copy_logs">Copy logs</string>
     <!-- Translators: Confirmation message about logs copied in the Device Connect. -->
     <!-- Translators: Label for running in the Device Connect. %1$d is the local port number; %2$s is the connection mode. -->
@@ -2017,7 +2017,7 @@
     <!-- Android UI strings -->
     <!-- Translators: Imperative action label for cannot be undone in the multiple app screens. -->
     <string name="action_cannot_be_undone">This action cannot be undone.</string>
-    <!-- Translators: Imperative action label for add in the Listen Together and playlist screen. -->
+    <!-- Translators: Imperative action label for add in the Denger Bareng and playlist screen. -->
     <string name="add">Add</string>
     <!-- Translators: Imperative action label for add a song in the playlist screen. -->
     <string name="add_a_song">Add a song</string>
@@ -2169,7 +2169,7 @@
     <string name="authentication_data_extraction_failed">Failed to extract authentication data. Try again.</string>
     <!-- Translators: Option or section label for automatic in the settings. -->
     <string name="automatic">Automatic</string>
-    <!-- Translators: Imperative action label for block in the Listen Together. -->
+    <!-- Translators: Imperative action label for block in the Denger Bareng. -->
     <string name="block">Block</string>
     <!-- Translators: Imperative action label for block artist in the media item menus and player menu. -->
     <string name="block_artist">Block artist</string>
@@ -2415,58 +2415,58 @@
     <string name="library_uploaded_songs">Your uploaded songs</string>
     <!-- Translators: Label for linear; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for linear wavy; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Imperative action label for add custom server in the Listen Together. -->
+    <!-- Translators: Imperative action label for add custom server in the Denger Bareng. -->
     <string name="listen_together_add_custom_server">Add a custom server</string>
-    <!-- Translators: Confirmation prompt for add queue in the Listen Together. %1$s is the selected collection name. -->
+    <!-- Translators: Confirmation prompt for add queue in the Denger Bareng. %1$s is the selected collection name. -->
     <string name="listen_together_add_queue_title">Add %1$s?</string>
     <!-- Translators: Label for auto join paired room; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for pair this room; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Label for server in the Listen Together. -->
+    <!-- Translators: Label for server in the Denger Bareng. -->
     <string name="listen_together_server">Server</string>
-    <!-- Translators: Label for servers in the Listen Together. -->
+    <!-- Translators: Label for servers in the Denger Bareng. -->
     <string name="listen_together_servers">Servers</string>
-    <!-- Translators: Imperative action label for share logs in the Listen Together. -->
-    <string name="listen_together_share_logs">Share Listen Together logs</string>
-    <!-- Translators: Label for users in the Listen Together. -->
+    <!-- Translators: Imperative action label for share logs in the Denger Bareng. -->
+    <string name="listen_together_share_logs">Share Denger Bareng logs</string>
+    <!-- Translators: Label for users in the Denger Bareng. -->
     <string name="listen_together_users">Users</string>
-    <!-- Translators: Label for android user in the Listen Together. -->
+    <!-- Translators: Label for android user in the Denger Bareng. -->
     <string name="listen_together_android_user">Android user</string>
-    <!-- Translators: Label for blocked by host in the Listen Together. -->
+    <!-- Translators: Label for blocked by host in the Denger Bareng. -->
     <string name="listen_together_blocked_by_host">Blocked by host</string>
-    <!-- Translators: Listen Together server option for a user-supplied server. -->
+    <!-- Translators: Denger Bareng server option for a user-supplied server. -->
     <!-- Translators: Label for log auto approved join; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for log auto approved suggestion; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Label for log host changed in the Listen Together. -->
+    <!-- Translators: Label for log host changed in the Denger Bareng. -->
     <string name="listen_together_log_host_changed">Host changed</string>
     <!-- Translators: Label for log ignored stale revision; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Imperative action label for log join rejected in the Listen Together. -->
+    <!-- Translators: Imperative action label for log join rejected in the Denger Bareng. -->
     <string name="listen_together_log_join_rejected">Join rejected</string>
     <!-- Translators: Imperative action label for log join request received; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Label for log joined room in the Listen Together. -->
+    <!-- Translators: Label for log joined room in the Denger Bareng. -->
     <string name="listen_together_log_joined_room">Joined room</string>
-    <!-- Translators: Label for log kicked from room in the Listen Together. -->
+    <!-- Translators: Label for log kicked from room in the Denger Bareng. -->
     <string name="listen_together_log_kicked_from_room">Kicked from room</string>
-    <!-- Translators: Label for log reconnected to room in the Listen Together. -->
+    <!-- Translators: Label for log reconnected to room in the Denger Bareng. -->
     <string name="listen_together_log_reconnected_to_room">Reconnected to room</string>
     <!-- Translators: Label for log rejected blocked join; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Label for log room created in the Listen Together. -->
+    <!-- Translators: Label for log room created in the Denger Bareng. -->
     <string name="listen_together_log_room_created">Room created</string>
-    <!-- Translators: Error message about log server in the Listen Together. -->
+    <!-- Translators: Error message about log server in the Denger Bareng. -->
     <string name="listen_together_log_server_error">Server error</string>
     <!-- Translators: Label for log suggestion approved; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Label for log suggestion received in the Listen Together. -->
+    <!-- Translators: Label for log suggestion received in the Denger Bareng. -->
     <string name="listen_together_log_suggestion_received">Song suggestion received</string>
     <!-- Translators: Label for log suggestion rejected; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for log user disconnected; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Label for log user joined in the Listen Together. -->
+    <!-- Translators: Label for log user joined in the Denger Bareng. -->
     <string name="listen_together_log_user_joined">User joined</string>
-    <!-- Translators: Label for log user left in the Listen Together. -->
+    <!-- Translators: Label for log user left in the Denger Bareng. -->
     <string name="listen_together_log_user_left">User left</string>
     <!-- Translators: Label for log user reconnected; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Label for log waiting for buffers in the Listen Together. -->
+    <!-- Translators: Label for log waiting for buffers in the Denger Bareng. -->
     <string name="listen_together_log_waiting_for_buffers">Waiting for playback buffers</string>
     <!-- Translators: Label for user; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Label for you are blocked in the Listen Together. -->
+    <!-- Translators: Label for you are blocked in the Denger Bareng. -->
     <string name="listen_together_you_are_blocked">You are blocked</string>
     <!-- Translators: Progress or status message for loading in the multiple app screens. -->
     <string name="loading">Loading…</string>
@@ -2654,7 +2654,7 @@
     <string name="rename_playlist">Rename playlist</string>
     <!-- Translators: Supporting text beneath the rename playlist option in the media item menus. -->
     <string name="rename_playlist_description">Change playlist name</string>
-    <!-- Translators: Imperative action label for replace in the Listen Together. -->
+    <!-- Translators: Imperative action label for replace in the Denger Bareng. -->
     <string name="replace">Replace</string>
     <!-- Translators: Label for required in the multiple app screens. -->
     <string name="required">Required</string>
@@ -2798,7 +2798,7 @@
     <!-- Translators: Generic subscriber-count label outside an artist header. -->
     <string name="subscribers">Subscribers</string>
     <!-- Translators: Error message about subscribe; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Imperative action label for suggest in the Listen Together. -->
+    <!-- Translators: Imperative action label for suggest in the Denger Bareng. -->
     <string name="suggest">Suggest</string>
     <!-- Translators: Label for suggested to host in the player menu and song menu. -->
     <string name="suggested_to_host">Suggested to host</string>
@@ -2951,12 +2951,12 @@
         <item quantity="one">%1$s time</item>
         <item quantity="other">%1$s times</item>
     </plurals>
-    <!-- Translators: Pluralized count or status for add tracks to queue in the Listen Together. %1$d is the track count. -->
+    <!-- Translators: Pluralized count or status for add tracks to queue in the Denger Bareng. %1$d is the track count. -->
     <plurals name="listen_together_add_tracks_to_queue">
         <item quantity="one">Add %1$d track to the room queue or replace the current queue.</item>
         <item quantity="other">Add %1$d tracks to the room queue or replace the current queue.</item>
     </plurals>
-    <!-- Translators: Pluralized count or status for suggest tracks to host in the Listen Together. %1$d is the track count. -->
+    <!-- Translators: Pluralized count or status for suggest tracks to host in the Denger Bareng. %1$d is the track count. -->
     <plurals name="listen_together_suggest_tracks_to_host">
         <item quantity="one">Suggest %1$d track to the host. Only the host can replace the room queue.</item>
         <item quantity="other">Suggest %1$d tracks to the host. Only the host can replace the room queue.</item>
@@ -3246,7 +3246,7 @@
     <string name="lyrics_romanization_syllable_title">Syllable romanization under words</string>
     <!-- Translators: Supporting text beneath the syllable option in the lyrics romanization settings. -->
     <string name="lyrics_romanization_syllable_description">Show romanization below each word in word-synced lyrics (Apple Music style)</string>
-    <!-- Translators: Option or section label for username in the Listen Together and integration settings. -->
+    <!-- Translators: Option or section label for username in the Denger Bareng and integration settings. -->
     <string name="username">Username</string>
     <!-- Translators: Option or section label for password in the integration settings. -->
     <string name="password">Password</string>
@@ -3351,10 +3351,10 @@
     <!-- Translators: Notification text shown while the home-screen widget records audio to identify a song. -->
     <string name="widget_recognizer_notification_text">Recording audio to identify the song…</string>
 
-    <!-- Listen Together -->
+    <!-- Denger Bareng -->
     <!-- Translators: Label for listen together in the multiple app screens. -->
-    <string name="listen_together">Listen Together</string>
-    <!-- Translators: Label for server URL in the Listen Together. -->
+    <string name="listen_together">Denger Bareng</string>
+    <!-- Translators: Label for server URL in the Denger Bareng. -->
     <string name="listen_together_server_url">Server URL</string>
     <string name="listen_together_invalid_server_url">Enter a wss:// address, or a ws:// address on your local network</string>
     <string name="listen_together_insecure_server_title">Use an unencrypted connection?</string>
@@ -3367,70 +3367,70 @@
     <string name="listen_together_custom_server_maintainer">User</string>
     <string name="listen_together_edit_server">Edit server details</string>
     <!-- Translators: Label for custom server; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Listen Together room connection status. -->
+    <!-- Translators: Denger Bareng room connection status. -->
     <string name="listen_together_connected">Connected</string>
-    <!-- Translators: Progress or status message for reconnecting in the Listen Together. -->
+    <!-- Translators: Progress or status message for reconnecting in the Denger Bareng. -->
     <string name="listen_together_reconnecting">Reconnecting…</string>
-    <!-- Translators: Label for disconnected in the Listen Together. -->
+    <!-- Translators: Label for disconnected in the Denger Bareng. -->
     <string name="listen_together_disconnected">Disconnected</string>
-    <!-- Translators: Error message about listen together in the Listen Together. -->
+    <!-- Translators: Error message about listen together in the Denger Bareng. -->
     <string name="listen_together_error">Connection error</string>
-    <!-- Translators: Label for room code in the Listen Together. -->
+    <!-- Translators: Label for room code in the Denger Bareng. -->
     <string name="listen_together_room_code">Room code</string>
     <!-- Translators: Label for mute; retained for translation compatibility but not currently referenced by app code. -->
     <string name="mute">Mute</string>
     <!-- Translators: Imperative action label for unmute; retained for translation compatibility but not currently referenced by app code. -->
     <string name="unmute">Unmute</string>
-    <!-- Translators: Label for logs in the Listen Together. -->
+    <!-- Translators: Label for logs in the Denger Bareng. -->
     <string name="listen_together_logs">Connection logs</string>
-    <!-- Translators: Label for no logs in the Listen Together. -->
+    <!-- Translators: Label for no logs in the Denger Bareng. -->
     <string name="listen_together_no_logs">No logs yet</string>
-    <!-- Translators: Label for auto approval joins in the Listen Together. -->
+    <!-- Translators: Label for auto approval joins in the Denger Bareng. -->
     <string name="listen_together_auto_approval_joins">Auto-approve join requests</string>
-    <!-- Translators: Label for auto approval suggestions in the Listen Together. -->
+    <!-- Translators: Label for auto approval suggestions in the Denger Bareng. -->
     <string name="listen_together_auto_approval_suggestions">Auto-approve song suggestions</string>
-    <!-- Translators: Supporting text beneath the auto approval suggestions option in the Listen Together. -->
+    <!-- Translators: Supporting text beneath the auto approval suggestions option in the Denger Bareng. -->
     <string name="listen_together_auto_approval_suggestions_desc">Automatically approve and queue song suggestions from guests</string>
-    <!-- Translators: Label for sync volume in the Listen Together. -->
+    <!-- Translators: Label for sync volume in the Denger Bareng. -->
     <string name="listen_together_sync_volume">Sync host volume</string>
-    <!-- Translators: Supporting text beneath the sync volume option in the Listen Together. -->
+    <!-- Translators: Supporting text beneath the sync volume option in the Denger Bareng. -->
     <string name="listen_together_sync_volume_desc">Guests follow the host volume level</string>
-    <!-- Translators: Message explaining not configured in the Listen Together. -->
-    <string name="listen_together_not_configured">Listen Together is not configured. Set the server URL in Settings, under Integrations, then Listen Together.</string>
-    <!-- Translators: Label for room created in the Listen Together. %1$s is the room code. -->
+    <!-- Translators: Message explaining not configured in the Denger Bareng. -->
+    <string name="listen_together_not_configured">Denger Bareng is not configured. Set the server URL in Settings, under Integrations, then Denger Bareng.</string>
+    <!-- Translators: Label for room created in the Denger Bareng. %1$s is the room code. -->
     <string name="listen_together_room_created">Room created: %1$s</string>
-    <!-- Translators: Label for invalid room code in the Listen Together. -->
+    <!-- Translators: Label for invalid room code in the Denger Bareng. -->
     <string name="invalid_room_code">Invalid room code</string>
     <!-- Translators: Imperative action label for leave room; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Imperative action that connects to a Listen Together server or room. -->
+    <!-- Translators: Imperative action that connects to a Denger Bareng server or room. -->
     <string name="connect">Connect</string>
-    <!-- Translators: Label for approve in the Listen Together. -->
+    <!-- Translators: Label for approve in the Denger Bareng. -->
     <string name="approve">Approve</string>
-    <!-- Translators: Label for reject in the Listen Together. -->
+    <!-- Translators: Label for reject in the Denger Bareng. -->
     <string name="reject">Reject</string>
     <!-- Translators: Imperative action label for clear in the multiple app screens. -->
     <string name="clear">Clear</string>
     <!-- Translators: Imperative action label for copy in the integration settings and player menu. -->
     <string name="copy">Copy</string>
-    <!-- Translators: Label for not set in the Listen Together. -->
+    <!-- Translators: Label for not set in the Denger Bareng. -->
     <string name="not_set">Not set</string>
     <!-- Translators: Imperative action label for suggest to host in the multiple app screens. -->
     <string name="suggest_to_host">Suggest to host</string>
-    <!-- Translators: Imperative action label for kick user in the Listen Together. -->
+    <!-- Translators: Imperative action label for kick user in the Denger Bareng. -->
     <string name="kick_user">Kick</string>
     <!-- Translators: Imperative action label for enter username; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for enter room code; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for resync; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Label for blocked users in the Listen Together. -->
+    <!-- Translators: Label for blocked users in the Denger Bareng. -->
     <string name="listen_together_blocked_users">Blocked users</string>
-    <!-- Translators: Pluralized count or status for blocked users count in the Listen Together. %1$d is the user count. -->
+    <!-- Translators: Pluralized count or status for blocked users count in the Denger Bareng. %1$d is the user count. -->
     <plurals name="listen_together_blocked_users_count">
         <item quantity="one">%1$d user blocked</item>
         <item quantity="other">%1$d users blocked</item>
     </plurals>
-    <!-- Translators: Label for no blocked users in the Listen Together. -->
+    <!-- Translators: Label for no blocked users in the Denger Bareng. -->
     <string name="listen_together_no_blocked_users">No blocked users</string>
-    <!-- Translators: Imperative action label for unblock in the Listen Together and media item menus. -->
+    <!-- Translators: Imperative action label for unblock in the Denger Bareng and media item menus. -->
     <string name="unblock">Unblock</string>
 
     <!-- AI Lyrics Translation -->
@@ -3832,7 +3832,7 @@
     <!-- Translators: Option or section label for seconds value in the settings. %1$d is the second count. -->
     <string name="settings_seconds_value">%1$d seconds</string>
     <!-- Translators: Option or section label for speed locked listen together in the settings. -->
-    <string name="settings_playback_speed_locked_listen_together">Playback speed is fixed while using Listen Together</string>
+    <string name="settings_playback_speed_locked_listen_together">Playback speed is fixed while using Denger Bareng</string>
     <!-- Translators: Option or section label for diagnostic logging in the settings. -->
     <string name="settings_diagnostic_logging">Diagnostic logging</string>
     <!-- Translators: Supporting text beneath the diagnostic logging option in the settings. -->
@@ -4098,7 +4098,7 @@
     <!-- Translators: Option or section label for check for updates in the settings. -->
     <!-- Translators: Supporting text beneath the check for updates option in the settings. -->
 
-    <!-- Desktop: Listen Together settings -->
+    <!-- Desktop: Denger Bareng settings -->
     <!-- Translators: Label for blocked users; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for server; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for auto approve join; retained for translation compatibility but not currently referenced by app code. -->
@@ -4110,11 +4110,11 @@
     <!-- Translators: Label for shared room code; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for auto join paired; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Supporting text beneath the auto join paired option; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Label for server logs in the Listen Together. -->
+    <!-- Translators: Label for server logs in the Denger Bareng. -->
     <string name="server_logs">Server logs</string>
-    <!-- Translators: Supporting text beneath the server logs option in the Listen Together. -->
+    <!-- Translators: Supporting text beneath the server logs option in the Denger Bareng. -->
     <string name="server_logs_desc">Debug and connection logs</string>
-    <!-- Translators: Label for username to block in the Listen Together. -->
+    <!-- Translators: Label for username to block in the Denger Bareng. -->
     <string name="username_to_block">Username to block</string>
     <!-- Translators: Label for display name; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for custom ws URL; retained for translation compatibility but not currently referenced by app code. -->
@@ -4171,7 +4171,7 @@
     <string name="delete_playlist_confirm">Delete playlist?</string>
     <!-- Translators: Supporting text beneath the delete playlist option; retained for translation compatibility but not currently referenced by app code. %1$s is the playlist name. -->
 
-    <!-- Desktop: Listen Together -->
+    <!-- Desktop: Denger Bareng -->
     <!-- Translators: Confirmation prompt for leave room; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for leave; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for room code; retained for translation compatibility but not currently referenced by app code. -->
@@ -4469,7 +4469,7 @@
     <!-- Translators: Imperative action label for create backup countdown in the Backup & Restore. %1$d is the seconds remaining before backup creation. -->
     <string name="create_backup_countdown">Create backup (%1$d)</string>
 
-    <!-- Desktop: Listen Together settings -->
+    <!-- Desktop: Denger Bareng settings -->
     <!-- Translators: Label for paired devices; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Heading for listen together; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Input hint for username to block; retained for translation compatibility but not currently referenced by app code. -->
@@ -4479,13 +4479,13 @@
     <!-- Translators: Label for logs cleared; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for copy all; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for clear logs; retained for translation compatibility but not currently referenced by app code. -->
-    <!-- Translators: Label for how it works in the Listen Together. -->
+    <!-- Translators: Label for how it works in the Denger Bareng. -->
     <string name="listen_together_how_it_works">How it works</string>
-    <!-- Translators: Message explaining how it works body in the Listen Together. -->
+    <!-- Translators: Message explaining how it works body in the Denger Bareng. -->
     <string name="listen_together_how_it_works_body">Listen to music in sync with friends. The host controls playback and guests follow automatically.</string>
-    <!-- Translators: Message explaining how it works bullets in the Listen Together. -->
+    <!-- Translators: Message explaining how it works bullets in the Denger Bareng. -->
     <string name="listen_together_how_it_works_bullets">• Create a room to become the host\n• Share your room code with friends\n• Guests can join using the room code\n• Only the host can control playback</string>
-    <!-- Translators: Imperative action label for remove server in the Listen Together. -->
+    <!-- Translators: Imperative action label for remove server in the Denger Bareng. -->
     <string name="remove_server">Remove server</string>
     <!-- Translators: Label for selected; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for choose server or add custom; retained for translation compatibility but not currently referenced by app code. -->
@@ -4767,7 +4767,7 @@
     <!-- Translators: Error message about login helper in the sign-in flow. %1$s is the helper error details. -->
     <string name="login_helper_failed">Helper failed: %1$s</string>
 
-    <!-- Desktop: Listen Together -->
+    <!-- Desktop: Denger Bareng -->
     <!-- Translators: Confirmation message about saved as paired room; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for pair this room; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for suggested by user; retained for translation compatibility but not currently referenced by app code. %1$s is the username. -->
@@ -5261,10 +5261,10 @@
     <!-- Translators: Content description for the artist subscription button in the mini player. -->
     <string name="mini_player_unsubscribe_artist">Unsubscribe from artist</string>
     <string name="subscribed_to_artist">Subscribed to %1$s</string>
-    <string name="listen_together_debug_uploading" translatable="false">Uploading Listen Together logs…</string>
+    <string name="listen_together_debug_uploading" translatable="false">Uploading Denger Bareng logs…</string>
     <string name="listen_together_debug_link_copied" translatable="false">Log link copied to clipboard</string>
-    <string name="listen_together_debug_upload_failed" translatable="false">Couldn\u0027t upload Listen Together logs</string>
-    <string name="listen_together_debug_clip_label" translatable="false">Listen Together logs</string>
+    <string name="listen_together_debug_upload_failed" translatable="false">Couldn\u0027t upload Denger Bareng logs</string>
+    <string name="listen_together_debug_clip_label" translatable="false">Denger Bareng logs</string>
     <string name="animated_artwork_cache">Animated artwork cache</string>
     <string name="max_animated_artwork_cache_size">Maximum animated artwork cache size</string>
     <string name="clear_animated_artwork_cache">Clear animated artwork cache</string>

@@ -565,7 +565,7 @@
     <string name="listen_together_pending_suggestions">Suggestions en attente</string>
     <string name="listen_together_end_session">Terminer la session</string>
     <string name="listen_together_leave">Quitter</string>
-    <string name="listen_together_guest_choice_title">Listen Together</string>
+    <string name="listen_together_guest_choice_title">Denger Bareng</string>
     <string name="listen_together_guest_queue">Ajouter à la file d'attente du salon</string>
     <string name="listen_together_guest_solo">Quitter le salon et écouter seul</string>
     <string name="listen_together_waiting_for_approval">En attente de l'hôte…</string>
@@ -869,12 +869,12 @@
     <string name="playback_error_explicit_sign_in">Connectez-vous à YouTube Music pour lire ce titre explicite.</string>
     <string name="menu_play">Lire</string>
     <string name="tray_play">Lecture</string>
-    <string name="listen_together_guest_choice_message">Ajouter ce titre à la file d'attente Listen Together ou quitter le salon pour l'écouter seul ?</string>
-    <string name="listen_together_share_logs">Partager les journaux Listen Together</string>
-    <string name="listen_together">Listen Together</string>
-    <string name="listen_together_not_configured">Listen Together n'est pas configuré. Paramétrez un serveur depuis la page Intégrations du menu de l'application.</string>
-    <string name="settings_playback_speed_locked_listen_together">La vitesse de lecture ne peut pas être modifiée pendant une session Listen Together</string>
-    <string name="listen_together_how_it_works_body">Listen Together permet d'écouter de la musique avec vos ami·e·s en temps réel. L'hôte contrôle la lecture et les invité·e·s suivent automatiquement.</string>
+    <string name="listen_together_guest_choice_message">Ajouter ce titre à la file d'attente Denger Bareng ou quitter le salon pour l'écouter seul ?</string>
+    <string name="listen_together_share_logs">Partager les journaux Denger Bareng</string>
+    <string name="listen_together">Denger Bareng</string>
+    <string name="listen_together_not_configured">Denger Bareng n'est pas configuré. Paramétrez un serveur depuis la page Intégrations du menu de l'application.</string>
+    <string name="settings_playback_speed_locked_listen_together">La vitesse de lecture ne peut pas être modifiée pendant une session Denger Bareng</string>
+    <string name="listen_together_how_it_works_body">Denger Bareng permet d'écouter de la musique avec vos ami·e·s en temps réel. L'hôte contrôle la lecture et les invité·e·s suivent automatiquement.</string>
     <string name="switch_youtube_channel">Changer de compte YouTube</string>
     <string name="select_all">Tout sélectionner</string>
     <string name="deselect_all">Tout désélectionner</string>
@@ -2216,7 +2216,7 @@
     <string name="settings_discord_activity_name_summary">Nom affiché à côté du type d'activité sur Discord</string>
     <string name="settings_discord_link_button_summary">Afficher un bouton avec un lien</string>
     <string name="settings_quick_add_summary">Playlist du bouton Ajouter à une playlist dans Android Auto</string>
-    <string name="settings_room_server_summary">Choisissez le serveur utilisé pour héberger vos salons Listen Together</string>
+    <string name="settings_room_server_summary">Choisissez le serveur utilisé pour héberger vos salons Denger Bareng</string>
     <string name="settings_room_blocks_summary">Les utilisateurs que vous avez bloqués ne peuvent pas rejoindre votre salon</string>
     <string name="settings_room_help_summary">Codes de salon, hôte et suggestions de titres</string>
     <string name="settings_room_address_summary">Ajoutez et gérez d'autres serveurs</string>

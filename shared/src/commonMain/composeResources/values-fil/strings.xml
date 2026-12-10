@@ -502,7 +502,7 @@
     <string name="listen_together_end_session">Tapusin ang session</string>
     <string name="listen_together_leave">Umalis</string>
     <string name="listen_together_guest_choice_title">Makinig nang Sama-sama</string>
-    <string name="listen_together_guest_choice_message">I-add ang music na ito sa room queue o umalis sa Listen Together at makinig nang sarili mo lang?</string>
+    <string name="listen_together_guest_choice_message">I-add ang music na ito sa room queue o umalis sa Denger Bareng at makinig nang sarili mo lang?</string>
     <string name="listen_together_guest_queue">Idagdag sa queue ng room</string>
     <string name="listen_together_guest_solo">Alis at makinig nang mag-isa</string>
     <string name="listen_together_waiting_for_approval">Naghihintay na aprubahan ng host ang iyong kahilingan…</string>
@@ -701,7 +701,7 @@
     <string name="listen_together_add_queue_title">Idagdag ang %1$s?</string>
     <string name="listen_together_server">Server</string>
     <string name="listen_together_servers">Servers</string>
-    <string name="listen_together_share_logs">Ibahagi ang mga log ng Listen Together</string>
+    <string name="listen_together_share_logs">Ibahagi ang mga log ng Denger Bareng</string>
     <string name="listen_together_blocked_by_host">Hinarang ng host</string>
     <string name="listen_together_log_host_changed">Binago ang host</string>
     <string name="listen_together_log_join_rejected">Tinanggihan ang pagsali</string>
@@ -1274,7 +1274,7 @@
     <string name="settings_artist_banner_source">Source ng banner ng artist</string>
     <string name="settings_artist_source_custom">Pasadya</string>
     <string name="settings_seconds_value">%1$d segundo</string>
-    <string name="settings_playback_speed_locked_listen_together">Nakatakda ang bilis ng playback habang ginagamit ang Listen Together</string>
+    <string name="settings_playback_speed_locked_listen_together">Nakatakda ang bilis ng playback habang ginagamit ang Denger Bareng</string>
     <string name="settings_diagnostic_logging">Pagtatala para sa pagsusuri ng mga problema</string>
     <string name="settings_diagnostic_logging_description">Isulat ang mga diagnostic ng application sa lokal na log file</string>
     <string name="settings_view_application_logs">Tingnan ang mga log ng aplikasyon</string>

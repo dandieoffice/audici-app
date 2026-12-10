@@ -529,7 +529,7 @@
     <string name="listen_together_end_session">सेसन अन्त्य गर्नुहोस्</string>
     <string name="listen_together_leave">छोड्नुहोस्</string>
     <string name="listen_together_guest_choice_title">सँगै सुन्नुहोस्</string>
-    <string name="listen_together_guest_choice_message">यो संगीतलाई रुमको क्युमा थप्ने कि Listen Together बाट बाहिरिएर आफैं सुन्ने?</string>
+    <string name="listen_together_guest_choice_message">यो संगीतलाई रुमको क्युमा थप्ने कि Denger Bareng बाट बाहिरिएर आफैं सुन्ने?</string>
     <string name="listen_together_guest_queue">रुमको क्युमा थप्नुहोस्</string>
     <string name="listen_together_guest_solo">बाहिरिएर एक्लै सुन्नुहोस्</string>
     <string name="listen_together_waiting_for_approval">होस्टले तपाईंको अनुरोध स्वीकृत गर्न पर्खिँदै…</string>
@@ -734,7 +734,7 @@
     <string name="listen_together_add_queue_title">%1$s थप्न चाहनुहुन्छ?</string>
     <string name="listen_together_server">सर्भर</string>
     <string name="listen_together_servers">सर्भरहरू</string>
-    <string name="listen_together_share_logs">Listen Together लगहरू सेयर गर्नुहोस्</string>
+    <string name="listen_together_share_logs">Denger Bareng लगहरू सेयर गर्नुहोस्</string>
     <string name="listen_together_users">प्रयोगकर्ताहरू</string>
     <string name="listen_together_android_user">Android प्रयोगकर्ता</string>
     <string name="listen_together_blocked_by_host">होस्ट द्वारा अवरोध गरिएको</string>
@@ -817,7 +817,7 @@
     <string name="save_podcast">पोडकास्ट सेभ गर्नुहोस्</string>
     <string name="show_lyrics">लिरिक्स देखाउनुहोस्</string>
     <string name="show_queue">क्यु देखाउनुहोस्</string>
-    <string name="listen_together_how_it_works_body">Listen Together ले साथीहरूसँग संगीत सँगै सुन्न दिन्छ। होस्टले प्लेब्याक नियन्त्रण गर्छन र अतिथिहरूले स्वचालित रूपमा त्यसैअनुसार सुन्छन्।</string>
+    <string name="listen_together_how_it_works_body">Denger Bareng ले साथीहरूसँग संगीत सँगै सुन्न दिन्छ। होस्टले प्लेब्याक नियन्त्रण गर्छन र अतिथिहरूले स्वचालित रूपमा त्यसैअनुसार सुन्छन्।</string>
     <string name="listen_together_how_it_works_bullets">• रुम सिर्जना गरेर होस्ट बन्नुहोस्\n• आफ्नो रुम कोड साथीहरूसँग साझा गर्नुहोस्\n• अतिथिहरू रुम कोड प्रयोग गरेर सामेल हुन सक्नुहुन्छ\n• प्लेब्याक नियन्त्रण गर्ने अधिकार होस्टसँग मात्र हुन्छ</string>
     <string name="update_failed">अपडेट असफल भयो</string>
     <string name="update_available">अपडेट उपलब्ध छ</string>

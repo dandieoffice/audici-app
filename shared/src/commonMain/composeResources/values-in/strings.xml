@@ -460,8 +460,8 @@
     <string name="listen_together_pending_suggestions">Saran yang menunggu persetujuan</string>
     <string name="listen_together_end_session">Akhiri sesi</string>
     <string name="listen_together_leave">Keluar</string>
-    <string name="listen_together_guest_choice_title">Dengar Bersama</string>
-    <string name="listen_together_guest_choice_message">Tambahkan musik ini ke antrean ruangan atau keluar dari Dengar Bersama dan dengarkan sendiri?</string>
+    <string name="listen_together_guest_choice_title">Denger Bareng</string>
+    <string name="listen_together_guest_choice_message">Tambahkan musik ini ke antrean ruangan atau keluar dari Denger Bareng dan dengarkan sendiri?</string>
     <string name="listen_together_guest_queue">Tambah ke antrean ruangan</string>
     <string name="listen_together_guest_solo">Keluar dan dengarkan sendiri</string>
     <string name="listen_together_waiting_for_approval">Menunggu host menyetujui permintaan Anda…</string>
@@ -636,7 +636,7 @@
     <string name="library_uploaded_songs">Lagu yang Anda unggah</string>
     <string name="listen_together_add_custom_server">Tambahkan server kustom</string>
     <string name="listen_together_add_queue_title">Tambahkan %1$s?</string>
-    <string name="listen_together_share_logs">Bagikan log Dengar Bersama</string>
+    <string name="listen_together_share_logs">Bagikan log Denger Bareng</string>
     <string name="listen_together_users">Pengguna</string>
     <string name="listen_together_android_user">Pengguna Android</string>
     <string name="listen_together_blocked_by_host">Diblokir oleh host</string>
@@ -984,7 +984,7 @@
     <plurals name="listen_together_suggest_tracks_to_host">
         <item quantity="other">Sarankan %1$d lagu kepada host. Hanya host yang dapat mengganti antrean ruangan.</item>
     </plurals>
-    <string name="listen_together">Dengar Bersama</string>
+    <string name="listen_together">Denger Bareng</string>
     <string name="listen_together_server_url">URL Server</string>
     <string name="listen_together_connected">Terhubung</string>
     <string name="listen_together_reconnecting">Menghubungkan ulang…</string>
@@ -998,14 +998,14 @@
     <string name="listen_together_auto_approval_suggestions_desc">Menyetujui dan memasukkan saran lagu dari tamu ke dalam antrean secara otomatis</string>
     <string name="listen_together_sync_volume">Sinkronkan volume host</string>
     <string name="listen_together_sync_volume_desc">Tamu mengikuti volume host</string>
-    <string name="listen_together_not_configured">Dengar Bersama belum dikonfigurasi. Atur URL server di Pengaturan, dalam Integrasi, lalu Dengar Bersama.</string>
+    <string name="listen_together_not_configured">Denger Bareng belum dikonfigurasi. Atur URL server di Pengaturan, dalam Integrasi, lalu Denger Bareng.</string>
     <string name="listen_together_room_created">Ruangan dibuat: %1$s</string>
     <string name="listen_together_blocked_users">Pengguna yang diblokir</string>
     <plurals name="listen_together_blocked_users_count">
         <item quantity="other">%1$d pengguna diblokir</item>
     </plurals>
     <string name="listen_together_no_blocked_users">Tidak ada pengguna yang diblokir</string>
-    <string name="settings_playback_speed_locked_listen_together">Kecepatan pemutaran tetap saat menggunakan Dengar Bersama</string>
+    <string name="settings_playback_speed_locked_listen_together">Kecepatan pemutaran tetap saat menggunakan Denger Bareng</string>
     <string name="listen_together_how_it_works">Bagaimana ini bekerja</string>
     <string name="listen_together_how_it_works_body">Dengarkan musik secara sinkron dengan teman. Host mengendalikan pemutaran dan tamu mengikuti secara otomatis.</string>
     <string name="listen_together_how_it_works_bullets">• Buat ruangan untuk menjadi host\n• Bagikan kode ruangan Anda ke teman-teman\n• Tamu dapat masuk menggunakan kode ruangan\n• Hanya host yang dapat mengontrol pemutaran</string>

@@ -494,7 +494,7 @@
     <string name="listen_together_pending_suggestions">Cadangan yang belum selesai</string>
     <string name="listen_together_end_session">Tamat sesi</string>
     <string name="listen_together_leave">Tinggalkan</string>
-    <string name="listen_together_guest_choice_message">Tambahkan muzik ini ke barisan bilik atau tinggalkan Listen Together dan dengar sendiri?</string>
+    <string name="listen_together_guest_choice_message">Tambahkan muzik ini ke barisan bilik atau tinggalkan Denger Bareng dan dengar sendiri?</string>
     <string name="listen_together_guest_queue">Tambah ke baris gilir bilik</string>
     <string name="listen_together_guest_solo">Tinggalkan dan dengar sendiri</string>
     <string name="listen_together_waiting_for_approval">Sedang menunggu hos meluluskan permintaan anda...</string>

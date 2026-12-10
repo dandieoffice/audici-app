@@ -528,8 +528,8 @@
     <string name="listen_together_pending_suggestions">Jonottavat ehdotukset</string>
     <string name="listen_together_end_session">Lopeta sessio</string>
     <string name="listen_together_leave">Poistu</string>
-    <string name="listen_together_guest_choice_title">Listen Together</string>
-    <string name="listen_together_guest_choice_message">Lisäätkö tämän kappaleen Listen Together -jonoon vai poistutko huoneesta ja kuuntelet sen yksin?</string>
+    <string name="listen_together_guest_choice_title">Denger Bareng</string>
+    <string name="listen_together_guest_choice_message">Lisäätkö tämän kappaleen Denger Bareng -jonoon vai poistutko huoneesta ja kuuntelet sen yksin?</string>
     <string name="listen_together_guest_queue">Lisää huoneen jonoon</string>
     <string name="listen_together_guest_solo">Poistu ja kuuntele yksin</string>
     <string name="listen_together_waiting_for_approval">Odotetaan huoneen ylläpitäjän hyväksyntää…</string>
@@ -734,7 +734,7 @@
     <string name="listen_together_add_queue_title">Lisää %1$s?</string>
     <string name="listen_together_server">Palvelin</string>
     <string name="listen_together_servers">Palvelimet</string>
-    <string name="listen_together_share_logs">Jaa Listen Together -lokit</string>
+    <string name="listen_together_share_logs">Jaa Denger Bareng -lokit</string>
     <string name="listen_together_users">Käyttäjät</string>
     <string name="listen_together_android_user">Android-käyttäjä</string>
     <string name="listen_together_blocked_by_host">Ylläpitäjän estämä</string>
@@ -1128,7 +1128,7 @@
     <string name="next">Seuraava</string>
     <string name="widget_turntable">Levylautanen</string>
     <string name="listen_together_blocked_users">Estetyt käyttäjät</string>
-    <string name="listen_together">Listen Together</string>
+    <string name="listen_together">Denger Bareng</string>
     <string name="listen_together_server_url">Palvelimen URL</string>
     <string name="cache_size_warning_message">Uusi raja on alempi kuin mitä tällä hetkellä on käytössä (%1$s). Sovellus saattaa poistaa tiedostoja %2$ssta saavuttaakseen uuden rajan. Haluatko jatkaa?</string>
     <string name="expressive_style">Expressive (Ilmeikäs)</string>
@@ -1140,7 +1140,7 @@
     <string name="unmute">Poista mykistys</string>
     <string name="listen_together_no_logs">Lokeja ei vielä ole</string>
     <string name="listen_together_sync_volume_desc">Jäsenet seuraavat ylläpitäjän äänenvoimakkuutta</string>
-    <string name="listen_together_not_configured">Listen Togetheria ei ole määritetty. Aseta palvelimen URL-osoite kohdassa Asetukset, Integraatiot, Listen Together.</string>
+    <string name="listen_together_not_configured">Denger Barengia ei ole määritetty. Aseta palvelimen URL-osoite kohdassa Asetukset, Integraatiot, Denger Bareng.</string>
     <string name="listen_together_room_created">Huone luotu: %1$s</string>
     <string name="approve">Hyväksy</string>
     <string name="reject">Hylkää</string>
@@ -1309,7 +1309,7 @@
     <string name="settings_artist_banner_source">Artistien bannerien lähteet</string>
     <string name="settings_artist_source_custom">Mukautettu</string>
     <string name="settings_seconds_value">%1$d sekuntia</string>
-    <string name="settings_playback_speed_locked_listen_together">Listen Together lukitsee toistonopeuden</string>
+    <string name="settings_playback_speed_locked_listen_together">Denger Bareng lukitsee toistonopeuden</string>
     <string name="settings_diagnostic_logging">Vianmäärityksen lokit</string>
     <string name="settings_diagnostic_logging_description">Tallenna tietoja sovelluksen toiminnasta paikalliseen lokitiedostoon</string>
     <string name="settings_view_application_logs">Näytä sovelluksen lokit</string>
