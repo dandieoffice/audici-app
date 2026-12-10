@@ -114,6 +114,30 @@ class PortableMessageCodecTest {
     }
 
     @Test
+    fun voiceSignalingRoundTripsAndRejectsInvalidSignals() {
+        val offer = VoiceSignalPayload("host-id", "guest-id", "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\n")
+        listOf(
+            MessageTypes.VOICE_OFFER to offer,
+            MessageTypes.VOICE_ANSWER to offer.copy(fromUserId = "guest-id", targetUserId = "host-id", data = "v=0\r\nanswer"),
+            MessageTypes.VOICE_ICE to VoiceSignalPayload("", "guest-id", "{\"candidate\":\"candidate:1\"}"),
+            MessageTypes.VOICE_STATE to VoiceStatePayload("guest-id", true),
+            MessageTypes.VOICE_STATE to VoiceStatePayload("guest-id", false),
+        ).forEach { (type, payload) ->
+            val envelope = codec.decodeEnvelope(codec.encode(type, payload))
+            assertEquals(type, envelope.type)
+            assertEquals(payload, codec.decodePayload(envelope.type, envelope.payload), type)
+        }
+        val noTarget = codec.decode(codec.encode(MessageTypes.VOICE_OFFER, VoiceSignalPayload("", "", "sdp")))
+        assertFailsWith<IllegalArgumentException> { codec.decodePayload(noTarget.first, noTarget.second) }
+        val noData = codec.decode(codec.encode(MessageTypes.VOICE_OFFER, VoiceSignalPayload("host-id", "guest-id", "")))
+        assertFailsWith<IllegalArgumentException> { codec.decodePayload(noData.first, noData.second) }
+        val tooBig = codec.decode(codec.encode(MessageTypes.VOICE_OFFER, VoiceSignalPayload("host-id", "guest-id", "x".repeat(33 * 1024))))
+        assertFailsWith<IllegalArgumentException> { codec.decodePayload(tooBig.first, tooBig.second) }
+        val noUser = codec.decode(codec.encode(MessageTypes.VOICE_STATE, VoiceStatePayload("", true)))
+        assertFailsWith<IllegalArgumentException> { codec.decodePayload(noUser.first, noUser.second) }
+    }
+
+    @Test
     fun rejectsMalformedFieldsAndWrongPayloads() {
         listOf("00", "0a80", "0880808080808080808002", "0affffffffffffffffff01", "0d01", "0b").forEach { hex ->
             assertFailsWith<IllegalArgumentException>(hex) { codec.decodePayload(MessageTypes.PING, hex.hexToByteArray()) }

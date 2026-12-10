@@ -232,6 +232,14 @@ class PortableMessageCodec(
                 SuggestionSubmittedPayload(f.string(1), f.nested(2).orEmpty().track())
             }
 
+            MessageTypes.VOICE_OFFER, MessageTypes.VOICE_ANSWER, MessageTypes.VOICE_ICE -> {
+                VoiceSignalPayload(f.string(1), f.string(2), f.string(3))
+            }
+
+            MessageTypes.VOICE_STATE -> {
+                VoiceStatePayload(f.string(1), f.bool(2))
+            }
+
             else -> {
                 error("Payload not supported: $msgType")
             }
@@ -341,6 +349,17 @@ class PortableMessageCodec(
                 is SuggestionSubmittedPayload -> {
                     string(1, payload.suggestionId)
                     nested(2, encodeTrack(payload.trackInfo))
+                }
+
+                is VoiceSignalPayload -> {
+                    string(1, payload.fromUserId)
+                    string(2, payload.targetUserId)
+                    string(3, payload.data)
+                }
+
+                is VoiceStatePayload -> {
+                    string(1, payload.userId)
+                    bool(2, payload.micEnabled)
                 }
 
                 is RoomCreatedPayload -> {

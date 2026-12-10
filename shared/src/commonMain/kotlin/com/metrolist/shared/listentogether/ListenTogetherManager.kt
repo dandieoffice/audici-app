@@ -21,6 +21,7 @@ import com.metrolist.shared.listentogether.network.JoinRoomPayload
 import com.metrolist.shared.listentogether.network.KickUserPayload
 import com.metrolist.shared.listentogether.network.KickedPayload
 import com.metrolist.shared.listentogether.network.ListenTogetherMessageCodec
+import com.metrolist.shared.listentogether.network.MAX_VOICE_SIGNAL_BYTES
 import com.metrolist.shared.listentogether.network.MessageTypes
 import com.metrolist.shared.listentogether.network.PingPayload
 import com.metrolist.shared.listentogether.network.PlaybackActionPayload
@@ -49,6 +50,8 @@ import com.metrolist.shared.listentogether.network.UserInfo
 import com.metrolist.shared.listentogether.network.UserJoinedPayload
 import com.metrolist.shared.listentogether.network.UserLeftPayload
 import com.metrolist.shared.listentogether.network.UserReconnectedPayload
+import com.metrolist.shared.listentogether.network.VoiceSignalPayload
+import com.metrolist.shared.listentogether.network.VoiceStatePayload
 import com.metrolist.shared.listentogether.network.createListenTogetherMessageCodec
 import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.metrolist.shared.listentogether.network.roomStateHash
@@ -246,6 +249,10 @@ class ListenTogetherManager(
     private val managerJob = SupervisorJob(callerScope.coroutineContext[Job])
     private val scope = CoroutineScope(callerScope.coroutineContext + managerJob)
     private val codec = createListenTogetherMessageCodec()
+    private val voiceEngine: AuDuoVoiceEngine? = createAuDuoVoiceEngine()
+
+    /** True only when this build ships a voice call engine. */
+    val voiceEngineAvailable: Boolean get() = voiceEngine != null
     private val serverClock = ServerClock(monotonicClockMs)
     private val revisionFilter = PlaybackRevisionFilter()
     private val outgoing = Channel<OutgoingMessage>(OUTGOING_CAPACITY)
@@ -297,6 +304,12 @@ class ListenTogetherManager(
     val autoApproveSongSuggestions: StateFlow<Boolean> = _autoApproveSongSuggestions.asStateFlow()
     private val _syncHostVolume = MutableStateFlow(Settings.shared.listenTogetherSyncHostVolume)
     val syncHostVolume: StateFlow<Boolean> = _syncHostVolume.asStateFlow()
+    private val _voiceMicEnabled = MutableStateFlow(false)
+    val voiceMicEnabled: StateFlow<Boolean> = _voiceMicEnabled.asStateFlow()
+    private val _peerVoiceMic = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    val peerVoiceMic: StateFlow<Map<String, Boolean>> = _peerVoiceMic.asStateFlow()
+    private val _voiceSignalingAvailable = MutableStateFlow(false)
+    val voiceSignalingAvailable: StateFlow<Boolean> = _voiceSignalingAvailable.asStateFlow()
     private val _logs = MutableStateFlow<List<ListenTogetherLogEntry>>(emptyList())
     val logs: StateFlow<List<ListenTogetherLogEntry>> = _logs.asStateFlow()
     private val _events = MutableSharedFlow<ListenTogetherEvent>(extraBufferCapacity = 32)
@@ -639,6 +652,12 @@ class ListenTogetherManager(
         val connection = connectJob
         ++connectionGeneration
         clearRoomRequest()
+        if (_voiceMicEnabled.value) {
+            _voiceMicEnabled.value = false
+            _userId.value?.let { userId ->
+                runCatching { send(MessageTypes.VOICE_STATE, VoiceStatePayload(userId, false)) }
+            }
+        }
         val leaveSent = runCatching { send(MessageTypes.LEAVE_ROOM) }.getOrDefault(false)
         if (socket === session) socket = null
         closeTransport(session, connection, "User disconnected".takeIf { leaveSent })
@@ -829,6 +848,7 @@ class ListenTogetherManager(
             pingJob = null
             cleanupRoom(clearSession = true)
             serverFeatures = emptySet()
+            _voiceSignalingAvailable.value = false
             requestTypes.clear()
             outstandingPings.clear()
             restartDelayMs = null
@@ -884,6 +904,74 @@ class ListenTogetherManager(
         Settings.shared.listenTogetherSyncHostVolume = enabled
     }
 
+    /**
+     * Mic toggle from the room UI. The mic is off by default and only turns
+     * on from this explicit call, after the UI has the microphone permission.
+     * Turning it on without a voice engine, or against a relay that does not
+     * advertise voice signaling, emits [ListenTogetherEvent.VoiceUnavailable]
+     * and leaves the mic off instead of pretending it is live. Leaving the
+     * room or losing the connection always turns the mic off again.
+     */
+    fun setVoiceMicEnabled(enabled: Boolean) {
+        if (!_isInRoom.value) return
+        if (enabled && (voiceEngine == null || !_voiceSignalingAvailable.value)) {
+            _events.tryEmit(ListenTogetherEvent.VoiceUnavailable)
+            return
+        }
+        scope.launch {
+            if (!_isInRoom.value) return@launch
+            val engine = voiceEngine
+            if (enabled) {
+                if (engine?.setMicrophoneEnabled(true) != true) return@launch
+                _voiceMicEnabled.value = true
+                broadcastVoiceState(true)
+            } else {
+                engine?.setMicrophoneEnabled(false)
+                if (_voiceMicEnabled.value) {
+                    _voiceMicEnabled.value = false
+                    broadcastVoiceState(false)
+                }
+            }
+        }
+    }
+
+    /** Called by the room UI when the user refuses the microphone permission. */
+    fun onVoiceMicPermissionDenied() {
+        _events.tryEmit(ListenTogetherEvent.Failure(ListenTogetherText.VOICE_MIC_PERMISSION_DENIED))
+    }
+
+    /** WebRTC signaling for the voice engine: SDP offer, answer, ICE candidate. */
+    fun sendVoiceOffer(
+        targetUserId: String,
+        sdp: String,
+    ) = sendVoiceSignal(MessageTypes.VOICE_OFFER, targetUserId, sdp)
+
+    fun sendVoiceAnswer(
+        targetUserId: String,
+        sdp: String,
+    ) = sendVoiceSignal(MessageTypes.VOICE_ANSWER, targetUserId, sdp)
+
+    fun sendVoiceIce(
+        targetUserId: String,
+        candidateJson: String,
+    ) = sendVoiceSignal(MessageTypes.VOICE_ICE, targetUserId, candidateJson)
+
+    private fun sendVoiceSignal(
+        type: String,
+        targetUserId: String,
+        data: String,
+    ) {
+        if (!_isInRoom.value) return
+        if (targetUserId.isBlank() || data.isBlank()) return
+        if (data.encodeToByteArray().size > MAX_VOICE_SIGNAL_BYTES) return
+        launchSend(type, VoiceSignalPayload(targetUserId = targetUserId, data = data))
+    }
+
+    private fun broadcastVoiceState(enabled: Boolean) {
+        val userId = _userId.value ?: return
+        launchSend(MessageTypes.VOICE_STATE, VoiceStatePayload(userId, enabled))
+    }
+
     fun blockUser(username: String) {
         val updated = ListenTogetherModeration.add(username, _blockedUsernames.value)
         val added = updated != _blockedUsernames.value
@@ -928,6 +1016,7 @@ class ListenTogetherManager(
         _connectionState.value = ListenTogetherConnectionState.DISCONNECTED
         val _ = runCatching { session?.cancel() }
         outgoing.close()
+        voiceEngine?.close()
         managerJob.cancel()
         if (restorePlaybackSpeed) {
             callerScope.launch {
@@ -1586,6 +1675,7 @@ class ListenTogetherManager(
 
             MessageTypes.SERVER_CAPABILITIES -> {
                 val capabilities = payload as? ServerCapabilities ?: return
+                _voiceSignalingAvailable.value = ProtocolFeatures.VOICE_SIGNALING in capabilities.features
                 if (capabilities.supportsProtobuf) {
                     codec.compressionEnabled = capabilities.supportsCompression
                 } else {
@@ -1603,6 +1693,19 @@ class ListenTogetherManager(
                             session?.close(CloseReason(CloseReason.Codes.PROTOCOL_ERROR, "Protobuf support required"))
                         }
                 }
+            }
+
+            MessageTypes.VOICE_OFFER, MessageTypes.VOICE_ANSWER, MessageTypes.VOICE_ICE -> {
+                val signal = payload as? VoiceSignalPayload ?: return
+                if (signal.fromUserId.isBlank() || signal.fromUserId == _userId.value) return
+                voiceEngine?.onVoiceSignal(type, signal.fromUserId, signal.data)
+                _events.emit(ListenTogetherEvent.VoiceSignalReceived(type, signal.fromUserId, signal.data))
+            }
+
+            MessageTypes.VOICE_STATE -> {
+                val state = payload as? VoiceStatePayload ?: return
+                if (state.userId.isBlank() || state.userId == _userId.value) return
+                _peerVoiceMic.value = _peerVoiceMic.value + (state.userId to state.micEnabled)
             }
         }
     }
@@ -1681,6 +1784,7 @@ class ListenTogetherManager(
 
     private fun handleUserLeft(payload: UserLeftPayload) {
         _roomState.value = _roomState.value?.let { it.copy(users = it.users.filterNot { user -> user.userId == payload.userId }) }
+        _peerVoiceMic.value = _peerVoiceMic.value - payload.userId
         log(ListenTogetherLogLevel.INFO, presentationText.text(ListenTogetherText.USER_LEFT))
     }
 
@@ -2002,6 +2106,7 @@ class ListenTogetherManager(
             _roomState.value?.let { state ->
                 state.copy(users = state.users.map { if (it.userId == id) it.copy(isConnected = connected) else it })
             }
+        if (!connected) _peerVoiceMic.value = _peerVoiceMic.value - id
     }
 
     private fun handleSuggestion(payload: SuggestionReceivedPayload) {
@@ -2485,6 +2590,11 @@ class ListenTogetherManager(
         }
         _failedRoomTrack.value = null
         _pendingQueueImport.value = null
+        _voiceMicEnabled.value = false
+        _peerVoiceMic.value = emptyMap()
+        voiceEngine?.let { engine ->
+            scope.launch { runCatching { engine.setMicrophoneEnabled(false) } }
+        }
         reconnectAttempts = 0
         sessionReconnectRejected = false
         resetHostObservation()

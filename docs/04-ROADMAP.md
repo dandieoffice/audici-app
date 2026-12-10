@@ -42,6 +42,6 @@ Prinsip: pakai source yang ada dan modifikasi, bukan bangun dari awal. Rilis pri
 
 ## Tahap 5 - Suara berdua dan publik
 
-- [ ] Voice chat WebRTC di room (mic eksplisit, indikator, saran headset)
+- [ ] Voice chat WebRTC di room (mic eksplisit, indikator, saran headset) - sebagian: signaling + UI + izin mic selesai, audio WebRTC belum (tidak ada runtime WebRTC di repo)
 - [ ] Audit GPL + branding sebelum publik (06-LISENSI.md)
 - [ ] Rilis publik lewat GitHub Releases (bukan Play Store)

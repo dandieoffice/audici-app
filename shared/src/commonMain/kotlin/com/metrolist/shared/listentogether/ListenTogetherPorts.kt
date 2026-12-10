@@ -102,6 +102,7 @@ enum class ListenTogetherText {
     QUEUE_TOO_LARGE,
     TRACK_LOAD_FAILED,
     BECAME_HOST,
+    VOICE_MIC_PERMISSION_DENIED,
 }
 
 enum class ListenTogetherLogLevel { INFO, WARNING, ERROR, DEBUG }
@@ -167,4 +168,17 @@ sealed interface ListenTogetherEvent {
         val attempt: Int,
         val maxAttempts: Int,
     ) : ListenTogetherEvent
+
+    /**
+     * One incoming WebRTC signaling message. The voice engine consumes it;
+     * [type] is one of voice_offer, voice_answer or voice_ice.
+     */
+    data class VoiceSignalReceived(
+        val type: String,
+        val fromUserId: String,
+        val data: String,
+    ) : ListenTogetherEvent
+
+    /** The mic was requested but this build ships no voice call engine. */
+    data object VoiceUnavailable : ListenTogetherEvent
 }
