@@ -45,6 +45,7 @@ import com.metrolist.shared.ui.theme.LocalPlayerDarkThemeColorScheme
 import com.metrolist.shared.ui.theme.MetrolistShapes
 import com.metrolist.shared.ui.theme.ThemeColorExtractor
 import com.metrolist.shared.ui.theme.animateColorScheme
+import com.metrolist.shared.ui.theme.audiciDark
 import com.metrolist.shared.ui.theme.orIfIllegible
 import com.metrolist.shared.ui.theme.pureBlack
 import com.metrolist.shared.ui.theme.shouldUseSystemDynamicColors
@@ -152,11 +153,15 @@ fun MetrolistTheme(
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
-            } else {
-                baseColorScheme
+            when {
+                darkTheme && pureBlack -> baseColorScheme.pureBlack()
+                darkTheme -> baseColorScheme.audiciDark()
+                else -> baseColorScheme
             }
+        }
+    val audiciPlayerDarkColorScheme =
+        remember(playerDarkColorScheme, pureBlack) {
+            if (pureBlack) playerDarkColorScheme.pureBlack() else playerDarkColorScheme.audiciDark()
         }
 
     val motionScheme = remember { MotionScheme.expressive() }
@@ -167,7 +172,7 @@ fun MetrolistTheme(
         onDispose { }
     }
 
-    CompositionLocalProvider(LocalPlayerDarkThemeColorScheme provides playerDarkColorScheme) {
+    CompositionLocalProvider(LocalPlayerDarkThemeColorScheme provides audiciPlayerDarkColorScheme) {
         MaterialExpressiveTheme(
             colorScheme = animatedColorScheme,
             typography = getAppTypography(),

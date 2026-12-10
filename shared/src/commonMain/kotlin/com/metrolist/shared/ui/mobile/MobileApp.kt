@@ -1167,6 +1167,7 @@ fun MobileApp(
                                                         WrappedHomeCard(
                                                             onClick = { open(MobileRoute.Wrapped) },
                                                             onDismissed = { scope.launch { snackbarHostState.showSnackbar(it) } },
+                                                            database = database,
                                                         )
                                                     }
                                                 },

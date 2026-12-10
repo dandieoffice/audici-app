@@ -40,7 +40,8 @@ import com.metrolist.shared.utils.artworkColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val DefaultThemeColor = Color(0xFF6750A4)
+// Audici identity seed: fresh green on near-black (see audiciDark below).
+val DefaultThemeColor = Color(0xFF22C55E)
 
 val LocalPlayerDarkThemeColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
 
@@ -96,14 +97,18 @@ fun MetrolistTheme(
     content: @Composable () -> Unit,
 ) {
     val baseColorScheme = colorScheme ?: rememberDynamicColorScheme(seedColor, darkTheme, seedFromArtwork)
-    val darkPlayerColorScheme = playerDarkColorScheme ?: rememberDynamicColorScheme(seedColor, true, seedFromArtwork)
+    val generatedPlayerDarkColorScheme = playerDarkColorScheme ?: rememberDynamicColorScheme(seedColor, true, seedFromArtwork)
+    val darkPlayerColorScheme =
+        remember(generatedPlayerDarkColorScheme, pureBlack) {
+            if (pureBlack) generatedPlayerDarkColorScheme.pureBlack() else generatedPlayerDarkColorScheme.audiciDark()
+        }
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
-            } else {
-                baseColorScheme
+            when {
+                darkTheme && pureBlack -> baseColorScheme.pureBlack()
+                darkTheme -> baseColorScheme.audiciDark()
+                else -> baseColorScheme
             }
         }
 
@@ -235,6 +240,15 @@ fun ColorScheme.pureBlack() =
         surfaceContainerHigh = Color.Black,
         surfaceContainerHighest = Color.Black,
         surfaceVariant = Color.Black,
+    )
+
+// Audici dark identity: near-black base, containers keep a hint of the seed tint.
+fun ColorScheme.audiciDark() =
+    copy(
+        background = Color(0xFF050505),
+        surface = Color(0xFF0A0A0A),
+        surfaceDim = Color(0xFF050505),
+        surfaceContainerLowest = Color(0xFF050505),
     )
 
 expect class ThemeColorExtractor() {

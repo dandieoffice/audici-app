@@ -49,7 +49,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         displayLarge =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 localeList = localeList,
                 fontSize = 57.sp,
                 lineHeight = 64.sp,
@@ -58,7 +58,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         displayMedium =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = 45.sp,
                 localeList = localeList,
                 lineHeight = 52.sp,
@@ -67,7 +67,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         displaySmall =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = 36.sp,
                 localeList = localeList,
                 lineHeight = 44.sp,
@@ -76,7 +76,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         headlineLarge =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = 32.sp,
                 localeList = localeList,
                 lineHeight = 40.sp,
@@ -85,7 +85,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         headlineMedium =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = 28.sp,
                 localeList = localeList,
                 lineHeight = 36.sp,
@@ -94,7 +94,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         headlineSmall =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = 24.sp,
                 localeList = localeList,
                 lineHeight = 32.sp,
@@ -103,7 +103,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         titleLarge =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 localeList = localeList,
                 fontSize = 22.sp,
                 lineHeight = 28.sp,

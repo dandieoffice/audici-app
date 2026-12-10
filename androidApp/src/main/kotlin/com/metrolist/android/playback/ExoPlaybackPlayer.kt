@@ -411,8 +411,8 @@ class ExoPlaybackPlayer(
     private val a2dpMonitor = BluetoothA2dpMonitor(this.context) { maybeRecoverAudioOutput(a2dpStateChanged = true) }
 
     private fun createPlayer(
-        bufferForPlaybackMs: Int = 750,
-        bufferForPlaybackAfterRebufferMs: Int = 2_000,
+        bufferForPlaybackMs: Int = 400,
+        bufferForPlaybackAfterRebufferMs: Int = 1_200,
         role: AndroidPlaybackPlayerRole = AndroidPlaybackPlayerRole.PRIMARY,
         audioSessionId: Int = sharedAudioSessionId,
     ): ExoPlayer {

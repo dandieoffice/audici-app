@@ -3,7 +3,6 @@ package com.metrolist.shared.ui.theme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -13,11 +12,11 @@ import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
 
 private val LightColors =
     lightColorScheme(
-        primary = Color(0xFF1B5E20),
+        primary = Color(0xFF15803D),
         onPrimary = Color.White,
-        secondary = Color(0xFF388E3C),
+        secondary = Color(0xFF22C55E),
         onSecondary = Color.White,
-        background = Color(0xFFF1F8E9),
+        background = Color(0xFFF4FBF6),
         onBackground = Color(0xFF212121),
         surface = Color.White,
         onSurface = Color(0xFF212121),
@@ -27,13 +26,13 @@ private val LightColors =
 
 private val DarkColors =
     darkColorScheme(
-        primary = Color(0xFF81C784),
+        primary = Color(0xFF4ADE80),
         onPrimary = Color.Black,
-        secondary = Color(0xFFA5D6A7),
+        secondary = Color(0xFF86EFAC),
         onSecondary = Color.Black,
-        background = Color(0xFF101010),
+        background = Color(0xFF050505),
         onBackground = Color(0xFFEFEFEF),
-        surface = Color(0xFF121212),
+        surface = Color(0xFF0A0A0A),
         onSurface = Color(0xFFEFEFEF),
         error = Color(0xFFCF6679),
         onError = Color.Black,
@@ -51,7 +50,8 @@ fun MetrolistTheme(
     MaterialExpressiveTheme(
         colorScheme = animateColorScheme(colors, motionScheme),
         motionScheme = motionScheme,
-        typography = Typography(),
+        typography = MetrolistTypography(),
+        shapes = MetrolistShapes,
         content = { MetrolistHapticsProvider(content) },
     )
 }

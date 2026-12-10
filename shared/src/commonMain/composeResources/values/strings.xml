@@ -5811,13 +5811,13 @@
     <string name="discord_example_artist_name" translatable="false">Rick Astley</string>
     <string name="discord_example_album_name" translatable="false">Whenever You Need Somebody</string>
     <string name="wrapped">Audici Wrapped</string>
-    <string name="wrapped_short">Wrapped</string>
+    <string name="wrapped_short">Recap</string>
     <string name="wrapped_cover_heading">You pressed play.</string>
     <string name="wrapped_time_heading">Time well spent</string>
-    <string name="wrapped_year">Your %1$s Wrapped</string>
+    <string name="wrapped_year">Your %1$s Recap</string>
     <string name="wrapped_chapter">%1$s of %2$s</string>
     <string name="wrapped_summary">Your year in music</string>
-    <string name="wrapped_empty">There are no saved plays for this year yet. Listen to music or sync your YouTube history to build your Wrapped.</string>
+    <string name="wrapped_empty">There are no saved plays for this year yet. Listen to music or sync your YouTube history to build your Recap.</string>
     <string name="wrapped_measured_time">Measured listening time</string>
     <string name="wrapped_time_coverage">Based on %1$s plays with recorded durations, out of %2$s combined plays. Imported durations may be incomplete.</string>
     <string name="wrapped_share_summary">Share your summary</string>
@@ -5844,9 +5844,9 @@
     <string name="wrapped_longest_streak">Your longest streak</string>
     <string name="wrapped_longest_session">Your longest session</string>
     <string name="wrapped_biggest_day">Your biggest day</string>
-    <string name="wrapped_home_title">Your %1$s Wrapped is here</string>
-    <string name="wrapped_home_body">See your year in music and share it.</string>
-    <string name="wrapped_home_card_dismissed">You can find your %1$s Wrapped in Statistics until December 31.</string>
+    <string name="wrapped_home_title">Your %1$s Recap is here</string>
+    <string name="wrapped_home_body">Your year in music, Audici style. Take a look and share it.</string>
+    <string name="wrapped_home_card_dismissed">You can find your %1$s Recap in Statistics until December 31.</string>
     <string name="car_lights_title">Car lights</string>
     <string name="settings_car_lights_overview">Magic CarLight theme colors over Bluetooth</string>
     <string name="car_lights_enable">Enable car lights</string>

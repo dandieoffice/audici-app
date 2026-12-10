@@ -353,6 +353,7 @@ fun HomeScreen(
                             WrappedHomeCard(
                                 onClick = onNavigateToWrapped,
                                 onDismissed = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
+                                database = database,
                             )
                         }
                     }

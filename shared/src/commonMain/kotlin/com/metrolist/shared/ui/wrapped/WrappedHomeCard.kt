@@ -26,6 +26,7 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,10 +42,13 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.wrapped_home_body
 import com.metrolist.shared.generated.resources.wrapped_home_card_dismissed
 import com.metrolist.shared.generated.resources.wrapped_home_title
+import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.db.wrappedStatisticsSnapshot
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.toPolygonShape
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -66,10 +70,28 @@ fun WrappedHomeCard(
     onClick: () -> Unit,
     onDismissed: (message: String) -> Unit,
     modifier: Modifier = Modifier,
+    database: MusicDatabase? = null,
 ) {
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
     var dismissed by remember { mutableStateOf(false) }
-    if (dismissed || !wrappedHomeCardDue(today)) return
+    // Kartu Recap hanya tampil bila tahun ini memang ada data dengar yang
+    // cukup; pengguna baru tidak disambut recap kosong.
+    var hasListeningData by remember(database) { mutableStateOf(database == null) }
+    LaunchedEffect(database, today.year) {
+        if (database != null) {
+            val sinceMs =
+                LocalDate(today.year, 1, 1)
+                    .atStartOfDayIn(TimeZone.currentSystemDefault())
+                    .toEpochMilliseconds()
+            hasListeningData =
+                runCatching {
+                    database
+                        .wrappedStatisticsSnapshot(sinceMs, Clock.System.now().toEpochMilliseconds())
+                        .totals.playCount >= 10
+                }.getOrDefault(false)
+        }
+    }
+    if (dismissed || !hasListeningData || !wrappedHomeCardDue(today)) return
     val message = stringResource(Res.string.wrapped_home_card_dismissed, today.year.toString())
     val state =
         remember {

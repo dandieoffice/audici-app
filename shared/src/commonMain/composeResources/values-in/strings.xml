@@ -2491,4 +2491,9 @@
     <string name="desktop_minimize_to_tray_desc">Menutup jendela akan memperkecil Audici ke tray</string>
     <string name="desktop_tray_toggle_on_click">Sembunyikan atau tampilkan saat klik di tray</string>
     <string name="desktop_tray_toggle_on_click_desc">Klik kiri ikon tray akan membuka atau menutup jendela Audici</string>
+    <string name="wrapped_short">Recap</string>
+    <string name="wrapped_year">Recap %1$s kamu</string>
+    <string name="wrapped_home_title">Recap %1$s kamu sudah jadi</string>
+    <string name="wrapped_home_body">Setahun musikmu, gaya Audici. Lihat dan bagikan.</string>
+    <string name="wrapped_home_card_dismissed">Recap %1$s kamu bisa dibuka di Statistik sampai 31 Desember.</string>
 </resources>
