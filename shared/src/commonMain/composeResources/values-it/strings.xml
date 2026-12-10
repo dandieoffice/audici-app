@@ -538,7 +538,7 @@
     <string name="listen_together_pending_suggestions">Proposte in attesa</string>
     <string name="listen_together_end_session">Termina sessione</string>
     <string name="listen_together_leave">Esci</string>
-    <string name="listen_together_guest_choice_title">Denger Bareng</string>
+    <string name="listen_together_guest_choice_title">AuDuo</string>
     <string name="listen_together_guest_choice_message">Vuoi aggiungere questo brano alla coda della stanza o lasciare la sessione e ascoltarlo da solo?</string>
     <string name="listen_together_guest_queue">Aggiungi alla coda della stanza</string>
     <string name="listen_together_guest_solo">Esci e ascoltala da solo</string>
@@ -806,7 +806,7 @@
     <string name="settings_solid">Tinta unita</string>
     <string name="song_already_in_playlist">%1$s è già presente in questa playlist.</string>
     <string name="song_already_in_named_playlist">%1$s già presente in %2$s.</string>
-    <string name="listen_together_share_logs">Condividi i log di Denger Bareng</string>
+    <string name="listen_together_share_logs">Condividi i log di AuDuo</string>
     <string name="listen_together_log_reconnected_to_room">Riconnesso alla stanza</string>
     <string name="listen_together_log_suggestion_received">Suggerimento brano ricevuto</string>
     <string name="listen_together_log_user_left">Utente uscito</string>
@@ -1209,7 +1209,7 @@
     <string name="widget_description">Lettore con controlli di riproduzione</string>
     <string name="turntable_widget_description">Cover album circolare con controlli di riproduzione</string>
     <string name="widget_turntable">Giradischi</string>
-    <string name="listen_together">Denger Bareng</string>
+    <string name="listen_together">AuDuo</string>
     <string name="listen_together_server_url">URL server</string>
     <string name="listen_together_connected">Connesso</string>
     <string name="listen_together_reconnecting">Riconnessione in corso…</string>
@@ -1225,7 +1225,7 @@
     <string name="listen_together_auto_approval_suggestions_desc">Approva e inserisce in coda automaticamente le richieste dei brani dagli ospiti</string>
     <string name="listen_together_sync_volume">Sincronizza il volume dell'host</string>
     <string name="listen_together_sync_volume_desc">Gli ospiti seguono il livello del volume dell'host</string>
-    <string name="listen_together_not_configured">Denger Bareng non è configurato. Impostare l'URL del server in Impostazioni, Integrazioni, quindi Denger Bareng.</string>
+    <string name="listen_together_not_configured">AuDuo non è configurato. Impostare l'URL del server in Impostazioni, Integrazioni, quindi AuDuo.</string>
     <string name="listen_together_room_created">Stanza creata: %1$s</string>
     <string name="invalid_room_code">Codice stanza non valido</string>
     <string name="connect">Connettiti</string>
@@ -1365,7 +1365,7 @@
     <string name="video_stats_mv_source">Fonte video musicale</string>
     <string name="video_stats_stream_source">Fonte stream</string>
     <string name="settings_seconds_value">%1$d secondi</string>
-    <string name="settings_playback_speed_locked_listen_together">La velocità di riproduzione è fissata quando si utilizza Denger Bareng</string>
+    <string name="settings_playback_speed_locked_listen_together">La velocità di riproduzione è fissata quando si utilizza AuDuo</string>
     <string name="settings_diagnostic_logging">Log di diagnostica</string>
     <string name="settings_diagnostic_logging_description">Scrive la diagnostica dell'applicazione su un file di log locale</string>
     <string name="settings_view_application_logs">Vedi log applicazione</string>

@@ -814,7 +814,7 @@
     <string name="remove_from_playlist">प्लेलिस्ट से हटायें</string>
     <string name="remove_from_saved_podcasts">सहेजे गए पॉडकास्टस से हटाएं</string>
     <string name="detail_add_token">टोकन डाले</string>
-    <string name="listen_together_how_it_works_body">Denger Bareng से आप दोस्तों के साथ तालमेल में संगीत सुन सकते हैं। होस्ट प्लेबैक नियंत्रित करता है और मेहमान अपने आप साथ सुनते हैं।</string>
+    <string name="listen_together_how_it_works_body">AuDuo से आप दोस्तों के साथ तालमेल में संगीत सुन सकते हैं। होस्ट प्लेबैक नियंत्रित करता है और मेहमान अपने आप साथ सुनते हैं।</string>
     <string name="listen_together_how_it_works_bullets">• होस्ट बनने के लिए रूम बनाएँ\n• अपना रूम कोड दोस्तों के साथ साझा करें\n• मेहमान रूम कोड का उपयोग करके जुड़ सकते हैं\n• केवल होस्ट ही प्लेबैक कंट्रोल कर सकता है</string>
     <string name="discord_disconnected">विच्छेदित</string>
     <string name="listenbrainz_description">ListenBrainz से कनेक्ट करें और scrobble व्यवहार को समायोजित करें</string>

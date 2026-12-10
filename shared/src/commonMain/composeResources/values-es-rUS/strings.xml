@@ -539,8 +539,8 @@
     <string name="listen_together_pending_suggestions">Sugerencias pendientes</string>
     <string name="listen_together_end_session">Terminar sesión</string>
     <string name="listen_together_leave">Salir</string>
-    <string name="listen_together_guest_choice_title">Denger Bareng</string>
-    <string name="listen_together_guest_choice_message">¿Agregar esta música a la fila de la sala o salir de Denger Bareng y escuchar por tu cuenta?</string>
+    <string name="listen_together_guest_choice_title">AuDuo</string>
+    <string name="listen_together_guest_choice_message">¿Agregar esta música a la fila de la sala o salir de AuDuo y escuchar por tu cuenta?</string>
     <string name="listen_together_guest_queue">Agregar a la fila de la sala</string>
     <string name="listen_together_guest_solo">Salir y escuchar solo</string>
     <string name="listen_together_waiting_for_approval">Esperando a que el anfitrión apruebe tu solicitud…</string>
@@ -752,7 +752,7 @@
     <string name="listen_together_add_queue_title">¿Agregar %1$s?</string>
     <string name="listen_together_server">Servidor</string>
     <string name="listen_together_servers">Servidores</string>
-    <string name="listen_together_share_logs">Compartir registros de Denger Bareng</string>
+    <string name="listen_together_share_logs">Compartir registros de AuDuo</string>
     <string name="listen_together_users">Usuarios</string>
     <string name="listen_together_android_user">Usuario Android</string>
     <string name="listen_together_blocked_by_host">Bloqueado por el anfitrión</string>
@@ -1132,7 +1132,7 @@
     <string name="turntable_widget_description">Widget de portada circular con controles de reproducción</string>
     <string name="widget_music_player">Reproductor de música</string>
     <string name="widget_turntable">Plato</string>
-    <string name="listen_together">Denger Bareng</string>
+    <string name="listen_together">AuDuo</string>
     <string name="listen_together_server_url">URL del servidor</string>
     <string name="listen_together_connected">Conectado</string>
     <string name="listen_together_reconnecting">Reconectando…</string>
@@ -1148,7 +1148,7 @@
     <string name="listen_together_auto_approval_suggestions_desc">Aprobar y poner en fila automáticamente las sugerencias de canciones de los invitados</string>
     <string name="listen_together_sync_volume">Sincronizar volumen del anfitrión</string>
     <string name="listen_together_sync_volume_desc">Los invitados siguen el nivel de volumen del anfitrión</string>
-    <string name="listen_together_not_configured">Denger Bareng no está configurado. Ve a Configuración → Integraciones → Denger Bareng para configurar la URL del servidor.</string>
+    <string name="listen_together_not_configured">AuDuo no está configurado. Ve a Configuración → Integraciones → AuDuo para configurar la URL del servidor.</string>
     <string name="listen_together_room_created">Sala creada: %1$s</string>
     <string name="invalid_room_code">Código de sala no válido</string>
     <string name="connect">Conectar</string>
@@ -1309,7 +1309,7 @@
     <string name="settings_artist_banner_source">Fuente del banner de artista</string>
     <string name="settings_artist_source_custom">Personalizado</string>
     <string name="settings_seconds_value">%1$d segundos</string>
-    <string name="settings_playback_speed_locked_listen_together">La velocidad de reproducción está fija mientras se usa Denger Bareng</string>
+    <string name="settings_playback_speed_locked_listen_together">La velocidad de reproducción está fija mientras se usa AuDuo</string>
     <string name="settings_diagnostic_logging">Registro de diagnóstico</string>
     <string name="settings_diagnostic_logging_description">Escribe los diagnósticos de la aplicación en el archivo de registro local</string>
     <string name="settings_view_application_logs">Ver registros de la aplicación</string>
@@ -1549,7 +1549,7 @@
     <string name="restore_replaces_data">Se reemplazará tu configuración actual, credenciales, cuentas y datos de la biblioteca. Audici se reiniciará automáticamente.</string>
     <string name="create_backup_countdown">Crear copia de seguridad (%1$d)</string>
     <string name="listen_together_how_it_works">Cómo funciona</string>
-    <string name="listen_together_how_it_works_body">Denger Bareng te permite escuchar música sincronizada con amigos. El anfitrión controla la reproducción y los invitados la siguen automáticamente.</string>
+    <string name="listen_together_how_it_works_body">AuDuo te permite escuchar música sincronizada con amigos. El anfitrión controla la reproducción y los invitados la siguen automáticamente.</string>
     <string name="listen_together_how_it_works_bullets">• Crea una sala para convertirte en anfitrión\n• Comparte tu código de sala con amigos\n• Los invitados pueden unirse con el código de sala\n• Solo el anfitrión puede controlar la reproducción</string>
     <string name="remove_server">Eliminar servidor</string>
     <string name="discord_disconnected">Desconectado</string>
