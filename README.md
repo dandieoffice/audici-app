@@ -6,6 +6,8 @@
 
 **Music player universal dengan AuDuo sebagai fitur andalan.**
 
+*Dengerin bareng, nyanyi bareng.*
+
 Putar musik, bikin room, ajak orang tersayang dengerin lagu yang sama di detik yang sama.
 
 [![Rilis terbaru](https://img.shields.io/github/v/release/dandieoffice/audici-app?label=rilis&color=22c55e)](https://github.com/dandieoffice/audici-app/releases/latest)

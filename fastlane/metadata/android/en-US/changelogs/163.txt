@@ -1,0 +1,12 @@
+v14.1.3
+Dengerin bareng, nyanyi bareng. Suara berdua beneran, relay dua tempat, wajah baru hijau-hitam.
+
+- Suara berdua WebRTC di Android dan Windows: ngobrol di room AuDuo sambil lagu tetap jalan (belum teruji dua perangkat asli; dua HP data seluler mungkin butuh TURN)
+- Relay AuDuo dua tempat: utama VPS + cadangan Koyeb, pindah otomatis kalau utama tidak terjangkau, sambung ulang cepat, host keluar room tidak bubar
+- Chat room lebih rapi, pesan gagal tampil jelas dan bisa dicoba lagi
+- Karaoke: kartu karaoke, mode solo bersih, masuk menu titik tiga pemutar
+- Rombak visual hijau-hitam: navigasi dock 5 tab bisa digeser, Beranda, Koleksi, rekomendasi Pencarian, warna pemutar mengikuti sampul lagu, lembar akun
+- Onboarding baru logo ADS + animasi sambutan, dan tidak lagi muncul tiap aplikasi dibuka
+- Ikon notifikasi siluet ADS, bahasa Indonesia tuntas, kreator tunggal Ahmad Dandi Subhani, Audici mendukung Palestina
+
+Isi rilis: APK Android + installer EXE Windows.

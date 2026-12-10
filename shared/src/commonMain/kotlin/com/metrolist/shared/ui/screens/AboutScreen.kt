@@ -80,6 +80,7 @@ import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.about_play_favorite_song
 import com.metrolist.shared.generated.resources.app_name
+import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.audici_stands_with_palestine
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.build_type_debug
@@ -213,6 +214,14 @@ fun AboutScreen(
                 isDebug = isDebug,
                 colorScheme = colorScheme,
                 onLogoClick = ::handleLogoClick,
+            )
+
+            Text(
+                text = stringResource(Res.string.audici_tagline),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                color = colorScheme.onSurfaceVariant,
             )
 
             CommunitySection(

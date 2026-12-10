@@ -73,14 +73,18 @@ jobs:
           echo "$AUDICI_KEYSTORE_B64" | base64 -d > /tmp/audici-release.jks
           BT=$(ls -d "$ANDROID_HOME"/build-tools/37* | sort -V | tail -1)
           UNSIGNED=$(ls androidApp/build/outputs/apk/release/*.apk | head -1)
+          VERSION=$(sed -nE 's/^appVersion=(.+)$/\1/p' gradle.properties)
+          test -n "$VERSION"
+          APK="Audici-v${VERSION}.apk"
+          echo "APK=$APK" >> "$GITHUB_ENV"
           "$BT/zipalign" -f 4 "$UNSIGNED" /tmp/audici-aligned.apk
-          "$BT/apksigner" sign --ks /tmp/audici-release.jks             --ks-pass "pass:$AUDICI_KEYSTORE_PASSWORD"             --ks-key-alias "$AUDICI_KEY_ALIAS"             --key-pass "pass:$AUDICI_KEY_PASSWORD"             --out Audici-v14.1.0.apk /tmp/audici-aligned.apk
-          "$BT/apksigner" verify --print-certs Audici-v14.1.0.apk | head -3
+          "$BT/apksigner" sign --ks /tmp/audici-release.jks             --ks-pass "pass:$AUDICI_KEYSTORE_PASSWORD"             --ks-key-alias "$AUDICI_KEY_ALIAS"             --key-pass "pass:$AUDICI_KEY_PASSWORD"             --out "$APK" /tmp/audici-aligned.apk
+          "$BT/apksigner" verify --print-certs "$APK" | head -3
           rm -f /tmp/audici-release.jks
 
       - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: audici-apk-signed
-          path: Audici-v14.1.0.apk
+          path: ${{ env.APK }}
           if-no-files-found: error

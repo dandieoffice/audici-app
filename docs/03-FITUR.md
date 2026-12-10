@@ -31,12 +31,12 @@ Status: **Ada** = bawaan basis, tinggal pakai. **Port** = diambil dari ArchiveTu
 ## Khas Audici (Baru/Rencana)
 
 - **Karaoke** (Baru): penekanan vokal (pembatalan kanal tengah WebAudio/native), lirik giliran warna per penyanyi (legenda titik warna + nama, pola Bergantian / Semua bareng), baris aktif membesar - mengikuti perilaku yang sudah dibangun di Audici web
-- **Chat teks di room** (Rencana): pesan teks antaranggota room AuDuo, disalurkan lewat relay yang sama
-- **Suara berdua** (Sebagian): signaling voice chat WebRTC di room sudah ada (pesan voice_offer, voice_answer, voice_ice, voice_state lewat relay; tombol mic eksplisit, indikator mic di avatar, saran headset) - lihat 02-RELAY.md. Audio WebRTC-nya sendiri BELUM: tidak ada runtime WebRTC di build ini, mic belum benar-benar menyala.
-- **Recap** (Rencana): recap dengar pribadi (total menit, lagu/artis teratas) + recap Duo (waktu di AuDuo, lagu berdua teratas), gaya Wrapped, dari riwayat lokal
-- **Relay sendiri** (Rencana): lihat 02-RELAY.md
+- **Chat teks di room** (Baru, 14.1.3): pesan teks antaranggota room AuDuo lewat relay sendiri, signaling terbukti live di relay VPS + Koyeb (audici-relay/1.3)
+- **Suara berdua** (Baru, 14.1.3): mesin WebRTC beneran di Android (stream-webrtc-android) dan desktop/Windows (webrtc-java), signaling voice_offer/voice_answer/voice_ice/voice_state lewat relay, mic eksplisit, musik tetap jalan. Belum teruji di perangkat asli dua HP/PC; bawaan hanya STUN publik, jadi dua HP di data seluler (CGNAT) kemungkinan wajib TURN - lihat 02-RELAY.md.
+- **Recap** (Baru): recap dengar pribadi (total menit, lagu/artis teratas) + recap Duo (waktu di AuDuo, lagu berdua teratas), gaya Wrapped hijau-hitam, dari riwayat lokal
+- **Relay sendiri** (Baru): relay AuDuo audici-relay/1.3 jalan di dua tempat, utama VPS (api.mysika.my.id) + cadangan Koyeb (mysika.my.id), klien fallback otomatis untuk server bawaan, sambung ulang cepat dan host sementara - lihat 02-RELAY.md
 - **Mode Solo/Duo di layar masuk** (Rencana): nama bebas tanpa akun; Solo = full lokal tanpa room; Duo = langsung siap AuDuo. (Di basis, AuDuo mulai dari menu; Audici menambah pintu masuk ini.)
-- **UI + animasi khas Audici** (Rencana): mengikuti bahasa desain Audici web - gelap, aksen hijau khas, sudut membulat konsisten, satu halaman per tampilan, tanpa elemen bertumpuk. Mockup awal: `~/workspace/audici-app/mockup/`
+- **UI + animasi khas Audici** (Baru, dirombak 14.1.3): hijau-hitam khas Audici, dock navigasi 5 tab dengan pil geser mengikuti jari, header, Beranda, Koleksi, rekomendasi Pencarian, warna pemutar mengikuti sampul lagu, lembar akun, onboarding sekali tampil dengan logo ADS dan animasi sambutan
 - **Logo ADS** (Ada): monogram ADS nomor 2, sudah terpasang sebagai ikon launcher
 
 ## Di luar cakupan

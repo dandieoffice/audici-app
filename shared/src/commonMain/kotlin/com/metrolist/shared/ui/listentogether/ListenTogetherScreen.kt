@@ -213,6 +213,10 @@ import com.metrolist.shared.generated.resources.listen_together_queue_too_large
 import com.metrolist.shared.generated.resources.listen_together_reconnect_hint
 import com.metrolist.shared.generated.resources.listen_together_reconnect
 import com.metrolist.shared.generated.resources.listen_together_reconnecting
+import com.metrolist.shared.generated.resources.listen_together_voice_mic_unavailable
+import com.metrolist.shared.generated.resources.listen_together_voice_mic_not_found
+import com.metrolist.shared.generated.resources.listen_together_server_rejected
+import com.metrolist.shared.generated.resources.listen_together_chat_send_failed
 import com.metrolist.shared.generated.resources.listen_together_fallback_relay_new_room
 import com.metrolist.shared.generated.resources.listen_together_fallback_relay
 import com.metrolist.shared.generated.resources.listen_together_room
