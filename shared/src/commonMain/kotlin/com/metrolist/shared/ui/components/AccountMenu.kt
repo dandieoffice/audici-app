@@ -5,6 +5,7 @@ package com.metrolist.shared.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -29,7 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -74,6 +75,7 @@ import com.metrolist.shared.generated.resources.account_logout_message
 import com.metrolist.shared.generated.resources.account_menu_license
 import com.metrolist.shared.generated.resources.account_menu_title
 import com.metrolist.shared.generated.resources.account_sign_in
+import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.account_user_icon
 import com.metrolist.shared.generated.resources.action_logout
 import com.metrolist.shared.generated.resources.cancel
@@ -86,12 +88,9 @@ import com.metrolist.shared.generated.resources.switch_youtube_channel
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.AudiciIcons
-import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.settings.SettingsNavigationRow
 import com.metrolist.shared.ui.utils.rememberCopyAppDiagnostics
-import com.metrolist.shared.ui.utils.segmentedGroupShape
-import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -174,7 +173,7 @@ fun AccountMenu(
                 Modifier
                     .width(menuWidth)
                     .heightIn(max = maxMenuHeight),
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(32.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             AccountMenuContent(
@@ -266,7 +265,7 @@ internal fun AccountMenuContent(
             )
             val tokenInteraction = remember { MutableInteractionSource() }
             val tokenPressed by tokenInteraction.collectIsPressedAsState()
-            val tokenShape = segmentedGroupShape(isFirst = false, isLast = true, pressed = tokenPressed)
+            val tokenShape = RoundedCornerShape(20.dp)
             Row(
                 modifier =
                     Modifier
@@ -275,24 +274,41 @@ internal fun AccountMenuContent(
                         .then(focusModifier(tokenShape))
                         .clip(tokenShape)
                         .background(colorScheme.surfaceContainer)
+                        .border(1.dp, colorScheme.primary.copy(alpha = 0.18f), tokenShape)
                         .clickable(interactionSource = tokenInteraction, indication = ripple(), role = Role.Button) {
                             onDismiss(onTokenLogin)
                         }.padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    MetrolistIcons.Outlined.Token,
-                    contentDescription = null,
-                    tint = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        AudiciIcons.Key,
+                        contentDescription = null,
+                        tint = colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
                 Text(
                     stringResource(
                         if (isSignedIn) Res.string.account_login_with_token_hint else Res.string.account_login_with_token,
                     ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    AudiciIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
@@ -303,11 +319,10 @@ internal fun AccountMenuContent(
                     SettingsNavigationRow(
                         title = stringResource(Res.string.menu_history),
                         icon = AudiciIcons.History,
-                        iconSize = 28.dp,
-                        iconTint = colorScheme.primary,
-                        trailingContent = null,
+                        iconSize = 24.dp,
+                        trailingContent = { AccountMenuChevron() },
                         first = true,
-                        last = !statisticsVisible,
+                        last = true,
                         onClick = {
                             onDismiss(onNavigateToHistory)
                         },
@@ -317,11 +332,10 @@ internal fun AccountMenuContent(
                 if (statisticsVisible) {
                     SettingsNavigationRow(
                         title = stringResource(Res.string.statistics),
-                        icon = MetrolistIcons.Filled.SsidChart,
-                        iconSize = 28.dp,
-                        iconTint = colorScheme.primary,
-                        trailingContent = null,
-                        first = !showHistory,
+                        icon = AudiciIcons.Chart,
+                        iconSize = 24.dp,
+                        trailingContent = { AccountMenuChevron() },
+                        first = true,
                         last = true,
                         onClick = {
                             onDismiss(onNavigateToStatistics)
@@ -336,12 +350,11 @@ internal fun AccountMenuContent(
             if (showIntegrations) {
                 SettingsNavigationRow(
                     title = stringResource(Res.string.integrations),
-                    icon = MetrolistIcons.Outlined.Api,
-                    iconSize = 28.dp,
-                    iconTint = colorScheme.primary,
-                    trailingContent = null,
+                    icon = AudiciIcons.Plug,
+                    iconSize = 24.dp,
+                    trailingContent = { AccountMenuChevron() },
                     first = true,
-                    last = false,
+                    last = true,
                     onClick = {
                         onDismiss(onNavigateToIntegrations)
                     },
@@ -351,10 +364,9 @@ internal fun AccountMenuContent(
             SettingsNavigationRow(
                 title = stringResource(Res.string.settings),
                 icon = AudiciIcons.Settings,
-                iconSize = 28.dp,
-                iconTint = colorScheme.primary,
-                trailingContent = null,
-                first = !showIntegrations,
+                iconSize = 24.dp,
+                trailingContent = { AccountMenuChevron() },
+                first = true,
                 last = true,
                 onClick = {
                     onDismiss(onNavigateToSettings)
@@ -372,8 +384,21 @@ internal fun AccountMenuContent(
         ) {
             Text(
                 stringResource(Res.string.account_menu_title, BuildConfig.APP_VERSION),
-                modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = copyDiagnostics).padding(12.dp),
+                modifier =
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(CircleShape)
+                        .background(colorScheme.primaryContainer)
+                        .clickable(role = Role.Button, onClick = copyDiagnostics)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                 style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = colorScheme.onPrimaryContainer,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                stringResource(Res.string.audici_tagline),
+                style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.primary,
                 textAlign = TextAlign.Center,
             )
@@ -445,11 +470,21 @@ private object FullWindowPosition : PopupPositionProvider {
 }
 
 @Composable
+private fun AccountMenuChevron() {
+    Icon(
+        AudiciIcons.ChevronRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(20.dp),
+    )
+}
+
+@Composable
 private fun AccountMenuGroup(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
 @Composable
@@ -467,8 +502,8 @@ private fun AccountMenuHero(
     focusModifier: @Composable (Shape) -> Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val heroShape = segmentedGroupShape(isFirst = true, isLast = false, pressed = false)
-    val avatarShape = MaterialShapes.Cookie9Sided.toPolygonShape()
+    val heroShape = RoundedCornerShape(28.dp)
+    val avatarShape = CircleShape
     val reveal = remember { Animatable(0f) }
     val spatial = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     LaunchedEffect(Unit) { reveal.animateTo(1f, spatial) }
@@ -495,7 +530,14 @@ private fun AccountMenuHero(
                 .fillMaxWidth()
                 .then(focusModifier(heroShape))
                 .clip(heroShape)
-                .background(colorScheme.surfaceContainer)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            colorScheme.primary.copy(alpha = 0.28f),
+                            colorScheme.surfaceContainer,
+                        ),
+                    ),
+                ).border(1.dp, colorScheme.primary.copy(alpha = 0.30f), heroShape)
                 .clickable(interactionSource = interactionSource, indication = ripple(), onClick = onClick)
                 .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = if (isSignedIn) 4.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -527,10 +569,10 @@ private fun AccountMenuHero(
                 )
             } else {
                 Icon(
-                    MetrolistIcons.Outlined.AccountCircle,
+                    AudiciIcons.Profile,
                     contentDescription = null,
                     tint = colorScheme.onPrimary,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(36.dp),
                 )
             }
         }
@@ -563,7 +605,7 @@ private fun AccountMenuHero(
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    MetrolistIcons.AutoMirrored.Outlined.Logout,
+                    AudiciIcons.Logout,
                     contentDescription = stringResource(Res.string.action_logout),
                 )
             }

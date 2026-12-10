@@ -366,6 +366,72 @@ object AudiciIcons {
                 ),
         )
     }
+    // Profil: kepala dan bahu dalam lingkaran.
+    val Profile: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Profile",
+            paths =
+                listOf(
+                    "M12 20.4a8.4 8.4 0 1 0 0-16.8 8.4 8.4 0 0 0 0 16.8Z",
+                    "M12 11.6a3.1 3.1 0 1 0 0-6.2 3.1 3.1 0 0 0 0 6.2Z",
+                    "M5.8 19.2c1.2-2.2 3.4-3.3 6.2-3.3s5 1.1 6.2 3.3",
+                ),
+        )
+    }
+
+    // Token: kunci.
+    val Key: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Key",
+            paths =
+                listOf(
+                    "M14.6 5.4a4.6 4.6 0 1 0 4 6.7L21 9.7V6h-3.7l-1.5 1.5a4.6 4.6 0 0 0-1.2-2.1Z",
+                    "m11.8 12.2-7.4 7.4",
+                    "m6.8 16.8 2.6 2.6",
+                ),
+        )
+    }
+
+    // Statistik: batang naik.
+    val Chart: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Chart",
+            paths =
+                listOf(
+                    "M4 4v15.4h16",
+                    "M8.2 16.6v-4.2",
+                    "M12.4 16.6V8.8",
+                    "M16.6 16.6v-6.4",
+                ),
+        )
+    }
+
+    // Integrasi: colokan tersambung.
+    val Plug: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Plug",
+            paths =
+                listOf(
+                    "M9 3.8v5",
+                    "M15 3.8v5",
+                    "M6.4 8.8h11.2v2.4a5.6 5.6 0 0 1-11.2 0V8.8Z",
+                    "M12 16.8v3.4",
+                ),
+        )
+    }
+
+    // Keluar: pintu dan panah.
+    val Logout: ImageVector by lazy {
+        audiciStrokeIcon(
+            name = "Audici.Logout",
+            paths =
+                listOf(
+                    "M14 4.6H7.2A2.6 2.6 0 0 0 4.6 7.2v9.6a2.6 2.6 0 0 0 2.6 2.6H14",
+                    "M10.4 12h9.4",
+                    "m16.4 8.4 3.6 3.6-3.6 3.6",
+                ),
+        )
+    }
 }
 
 private fun audiciStrokeIcon(
