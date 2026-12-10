@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -341,7 +342,7 @@ TextAlign.Left,
                             val textScaleState = rememberSliderState(value = style.textScale, trackRange = 0.5f..2f)
                             textScaleState.value = style.textScale
                             Slider(
-                                modifier = Modifier.retainPlaybackKeyFocus(),
+                                modifier = Modifier.retainPlaybackKeyFocus().height(28.dp),
                                 state = textScaleState,
                                 onValueChange = { style = style.copy(textScale = it) },
                                 enabled = !busy,
@@ -350,7 +351,7 @@ TextAlign.Left,
                             val contentScaleState = rememberSliderState(value = style.contentScale, trackRange = 0.6f..1.35f)
                             contentScaleState.value = style.contentScale
                             Slider(
-                                modifier = Modifier.retainPlaybackKeyFocus(),
+                                modifier = Modifier.retainPlaybackKeyFocus().height(28.dp),
                                 state = contentScaleState,
                                 onValueChange = { style = style.copy(contentScale = it) },
                                 enabled = !busy,

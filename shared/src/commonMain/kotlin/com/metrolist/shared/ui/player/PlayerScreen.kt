@@ -1911,13 +1911,9 @@ fun PlayerScreen(
                         } else {
                             // Split-screen windows can be shorter than the controls; scroll instead of overlapping them.
                             val portraitScroll = rememberScrollState()
-                            val scrollsPortrait = maxHeight < MinPortraitPlayerHeight
+                            val scrollsPortrait = maxHeight < MinPortraitPlayerHeight || (playerType == PlayerType.MODERN && !uiState.isLyricsVisible)
                             // Open on the playback controls; the bottom bar would otherwise cover them.
-                            LaunchedEffect(scrollsPortrait) {
-                                if (scrollsPortrait) {
-                                    portraitScroll.scrollTo(snapshotFlow { portraitScroll.maxValue }.first { it > 0 })
-                                }
-                            }
+
                             Column(
                                 modifier =
                                     Modifier
@@ -1928,7 +1924,7 @@ fun PlayerScreen(
                                                 Modifier
                                                     .nestedScroll(bottomSheetState.preUpPostDownNestedScrollConnection)
                                                     .verticalScroll(portraitScroll)
-                                                    .height(MinPortraitPlayerHeight)
+                                                    .height(maxHeight)
                                             } else {
                                                 Modifier.fillMaxHeight()
                                             },
@@ -1945,7 +1941,7 @@ fun PlayerScreen(
                                             .togetherWith(fadeOut(animationSpec = tween(400)))
                                     },
                                     label = "lyricsToggle",
-                                    modifier = Modifier.weight(1f),
+                                    modifier = if (scrollsPortrait) Modifier.fillMaxWidth().height(maxHeight * 0.66f) else Modifier.weight(1f),
                                 ) { showLyrics ->
                                     if (showLyrics) {
                                         LyricsViewWithPosition(

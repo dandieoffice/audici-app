@@ -112,7 +112,7 @@ internal fun PlayerBelowCards(
     val activeIndex = remember(lines, positionMs) {
         lines.indexOfLast { it.time <= positionMs }.coerceAtLeast(0)
     }
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (lines.isNotEmpty()) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
