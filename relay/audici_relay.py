@@ -60,8 +60,9 @@ MAX_ROOMS = int(os.getenv("AUDICI_MAX_ROOMS", "500"))
 MAX_MEMBERS = int(os.getenv("AUDICI_MAX_MEMBERS", "10"))
 MAX_QUEUE = 1000
 MAX_QUEUE_BYTES = 200 * 1024         # sama dengan publishableQueue klien
-RECONNECT_GRACE_S = float(os.getenv("AUDICI_RECONNECT_GRACE_S", "300"))
-HOST_PROMOTE_DELAY_S = float(os.getenv("AUDICI_HOST_PROMOTE_DELAY_S", "15"))
+RECONNECT_GRACE_S = float(os.getenv("AUDICI_RECONNECT_GRACE_S", "1800"))
+# Host diberi waktu 5 menit buat masuk lagi sebelum peran pindah ke tamu.
+HOST_PROMOTE_DELAY_S = float(os.getenv("AUDICI_HOST_PROMOTE_DELAY_S", "300"))
 CHAT_HISTORY_MAX = int(os.getenv("AUDICI_CHAT_HISTORY_MAX", "50"))
 JOIN_TIMEOUT_S = 120.0
 BUFFER_TIMEOUT_S = 15.0

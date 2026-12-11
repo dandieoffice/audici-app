@@ -44,6 +44,7 @@ import com.metrolist.shared.listentogether.network.ServerCapabilities
 import com.metrolist.shared.listentogether.network.ServerClock
 import com.metrolist.shared.listentogether.network.ServerRestartingPayload
 import com.metrolist.shared.listentogether.network.SuggestTrackPayload
+import com.metrolist.shared.listentogether.network.TransferHostPayload
 import com.metrolist.shared.listentogether.network.SuggestionApprovedPayload
 import com.metrolist.shared.listentogether.network.SuggestionReceivedPayload
 import com.metrolist.shared.listentogether.network.SuggestionRejectedPayload
@@ -203,6 +204,11 @@ class ListenTogetherManager(
         const val CHAT_DELETE_MARKER = "\u0001A1D\u0001"
         const val CHAT_PLAY_QUEUE_MARKER = "\u0001A1P\u0001"
         const val CHAT_MOVE_QUEUE_MARKER = "\u0001A1M\u0001"
+        const val CHAT_RECLAIM_HOST_MARKER = "\u0001A1H\u0001"
+        // Host asli diberi waktu 5 menit buat masuk lagi. Selama itu tamu
+        // stay menunggu, tidak langsung jadi host; lewat 5 menit host
+        // belum balik, peran baru pindah ke tamu.
+        const val HOST_RETURN_GRACE_MS = 5 * 60_000L
         const val MAX_REACTIONS_KEPT = 24
         const val REACTION_LIFETIME_MS = 3_200L
         const val REACTION_MIN_INTERVAL_MS = 250L
@@ -467,6 +473,21 @@ class ListenTogetherManager(
     // biar lagu lama tidak numpuk dan antrean bisa dicustom berdua.
     // Sambung ulang sesi yang sama tidak mengosongkan lagi.
     private var duoQueueClearedOnJoin = false
+    // Host asli room ini. Kalau host asli keluar (mis. update aplikasi),
+    // tamu naik jadi host sementara; pas host asli masuk lagi peran host
+    // wajib balik ke dia, tamu balik jadi tamu, antrean dan lagu tetap.
+    // Relay lama belum tentu mengembalikan peran itu sendiri, jadi klien
+    // mengingat host aslinya dan host sementara menyerahkan kembali peran
+    // lewat transfer_host begitu host asli tersambung ulang.
+    private var originalHostId: String? = null
+    // Sesi lama sebelum originalHostId disimpan: flag isHost tersimpan
+    // cukup buat tahu kita host aslinya pas reconnect jadi tamu.
+    private var restoredWasHost = false
+    // Relay lama bisa mempromosikan tamu lebih cepat dari 5 menit; peran
+    // host ditahan dulu di klien sampai tenggang host asli habis.
+    private var interimHostJob: Job? = null
+    private var interimHostSinceMs = 0L
+    private var originalHostDisconnectedAtMs = 0L
     // Lagu usulan member yang sudah disetujui relay. Snapshot antrean host
     // bisa diambil sebelum usulan ini sampai ke antrean lokal host, terutama
     // pas ganti ke lagu berikutnya; tanpa perlindungan ini snapshot lama
@@ -797,6 +818,8 @@ class ListenTogetherManager(
         pingJob = null
         sessionToken = null
         restoredRoomCode = null
+        originalHostId = null
+        restoredWasHost = false
         _persistedRoomSession.value = false
         _persistedRoomCode.value = null
         if (sessionPersistenceEnabled) Settings.shared.listenTogetherDesktopSession = ""
@@ -2546,7 +2569,9 @@ class ListenTogetherManager(
             }
 
             MessageTypes.USER_RECONNECTED -> {
-                updateConnected(payload as? UserReconnectedPayload ?: return, true)
+                val reconnected = payload as? UserReconnectedPayload ?: return
+                updateConnected(reconnected, true)
+                maybeHandBackHost(reconnected.userId)
             }
 
             MessageTypes.USER_DISCONNECTED -> {
@@ -2777,6 +2802,13 @@ class ListenTogetherManager(
         // Penanda putar antrean dari tamu versi lama diabaikan: putar dari
         // antrean hanya host, jangan tampilkan sebagai gelembung.
         if (payload.text.startsWith(CHAT_PLAY_QUEUE_MARKER)) return
+        // Penanda host asli minta peran host balik sesudah reconnect.
+        // Host sementara menyerahkan peran lewat transfer_host; antrean
+        // dan lagu yang lagi jalan tidak disentuh.
+        if (payload.text.startsWith(CHAT_RECLAIM_HOST_MARKER)) {
+            maybeHandBackHost(payload.fromUserId)
+            return
+        }
         // Penanda naikkan urutan antrean dari tamu: host menerapkan ke
         // antrean kanonis lalu menyiarkannya, jadi urutan di HP tamu
         // beneran berpengaruh di host. Indeks dan id lagu harus cocok
@@ -2902,6 +2934,7 @@ class ListenTogetherManager(
         revisionFilter.reset()
         _chatMessages.value = emptyList()
         duoQueueClearedOnJoin = false
+        originalHostId = payload.userId
         clearProtectedQueueTracks()
         playback.currentSong.value?.let { rememberSuggestedBy(it.id, _username.value) }
         _roomState.value =
@@ -2981,6 +3014,7 @@ class ListenTogetherManager(
         }
         // Pas join duo antrean dikosongkan, biar bisa custom sendiri
         // berdua tanpa lagu lama yang numpuk.
+        originalHostId = payload.state.hostId
         val duoJoin = payload.state.users.size <= 2
         duoQueueClearedOnJoin = duoJoin
         if (duoJoin) clearProtectedQueueTracks() else seedProtectedQueueTracks(payload.state.queue)
@@ -3021,8 +3055,34 @@ class ListenTogetherManager(
         log(ListenTogetherLogLevel.INFO, presentationText.text(ListenTogetherText.USER_LEFT))
     }
 
+    // Host sementara menyerahkan peran balik ke host asli yang baru
+    // tersambung ulang. Antrean dan lagu tidak disentuh, room tidak putus.
+    private fun maybeHandBackHost(returningUserId: String) {
+        if (_role.value != ListenTogetherRoomRole.HOST && interimHostJob == null) return
+        if (returningUserId.isBlank() || returningUserId == _userId.value) return
+        if (originalHostId != null && originalHostId != returningUserId) return
+        if (_roomState.value?.users?.none { it.userId == returningUserId } == true) return
+        originalHostId = returningUserId
+        interimHostJob?.cancel()
+        interimHostJob = null
+        launchSend(MessageTypes.TRANSFER_HOST, TransferHostPayload(returningUserId))
+    }
+
     private suspend fun handleHostChanged(payload: HostChangedPayload) {
         val becameHost = _userId.value == payload.newHostId
+        val previousHostId = _roomState.value?.hostId
+        if (becameHost && previousHostId != null && previousHostId != payload.newHostId &&
+            originalHostId == null
+        ) {
+            // Naik jadi host sementara karena host asli keluar; ingat siapa
+            // host aslinya biar peran bisa diserahkan balik pas dia kembali.
+            originalHostId = previousHostId
+        }
+        if (!becameHost && payload.newHostId == originalHostId) {
+            // Host asli sudah mengambil alih lagi; tidak ada yang perlu
+            // diserahkan lagi sesudah ini.
+            originalHostId = payload.newHostId
+        }
         if (becameHost) {
             cancelRemotePlayback()
             _failedRoomTrack.value = null
@@ -3035,6 +3095,37 @@ class ListenTogetherManager(
                 )
             }
         if (!becameHost) synchronized(participationLock) { autoApprovingSuggestions.clear() }
+        val interimPromotion = becameHost && originalHostId != null && originalHostId != payload.newHostId
+        if (interimPromotion) {
+            // Host asli baru keluar: kasih waktu 5 menit buat masuk lagi.
+            // Tamu stay menunggu sebagai tamu; kalau host asli balik,
+            // peran diserahkan kembali, kalau tidak, sesudah 5 menit
+            // tamu baru beneran jadi host.
+            _role.value = ListenTogetherRoomRole.GUEST
+            interimHostSinceMs = wallClockMs()
+            val disconnectedAt = originalHostDisconnectedAtMs.takeIf { it > 0L } ?: interimHostSinceMs
+            val remainingGraceMs =
+                (HOST_RETURN_GRACE_MS - (interimHostSinceMs - disconnectedAt)).coerceAtLeast(0L)
+            interimHostJob?.cancel()
+            interimHostJob =
+                scope.launch {
+                    delay(remainingGraceMs)
+                    interimHostJob = null
+                    if (_role.value == ListenTogetherRoomRole.HOST) return@launch
+                    if (_roomState.value?.hostId != _userId.value) return@launch
+                    cancelRemotePlayback()
+                    _failedRoomTrack.value = null
+                    _role.value = ListenTogetherRoomRole.HOST
+                    resetHostObservation()
+                    _roomState.value?.let { applyRoomState(it, barrier = false) }
+                    persistSession(isHost = true)
+                    emitNotice(ListenTogetherText.BECAME_HOST)
+                }
+            persistSession(isHost = false)
+            return
+        }
+        interimHostJob?.cancel()
+        interimHostJob = null
         _role.value = if (becameHost) ListenTogetherRoomRole.HOST else ListenTogetherRoomRole.GUEST
         if (becameHost) {
             resetHostObservation()
@@ -3360,10 +3451,23 @@ class ListenTogetherManager(
             broadcastVoiceState(_voiceMicEnabled.value)
         }
         if (payload.isHost) {
+            originalHostId = payload.userId
+            persistSession(isHost = true)
             syncHostReconnectedPlayback(payload.state)
         } else {
             applyRoomState(payload.state, barrier = false)
             sendPendingSuggestions()
+            if (originalHostId == payload.userId || restoredWasHost) {
+                originalHostId = payload.userId
+                // Kita host aslinya tapi peran lagi dipegang host sementara
+                // karena tadi keluar. Minta peran itu balik; host sementara
+                // menyerahkannya lewat transfer_host tanpa memutus room.
+                val markerId = "${wallClockMs()}-${Random.nextLong().toString(radix = 16)}"
+                launchSend(
+                    MessageTypes.CHAT_MESSAGE,
+                    ChatMessagePayload(messageId = markerId, text = CHAT_RECLAIM_HOST_MARKER),
+                )
+            }
         }
     }
 
@@ -3430,6 +3534,8 @@ class ListenTogetherManager(
                 state.copy(users = state.users.map { if (it.userId == id) it.copy(isConnected = connected) else it })
             }
         if (!connected) _peerVoiceMic.value = _peerVoiceMic.value - id
+        if (!connected && id == originalHostId) originalHostDisconnectedAtMs = wallClockMs()
+        if (connected && id == originalHostId) originalHostDisconnectedAtMs = 0L
     }
 
     private fun handleSuggestion(payload: SuggestionReceivedPayload) {
@@ -4161,12 +4267,13 @@ class ListenTogetherManager(
                 isHost.toString(),
                 sessionStartedAt.toString(),
                 connectionServerUrl ?: _serverUrl.value,
+                originalHostId.orEmpty(),
             ).joinToString(SESSION_SEPARATOR)
     }
 
     private fun restoreSession() {
         val fields = Settings.shared.listenTogetherDesktopSession.split(SESSION_SEPARATOR)
-        if (fields.size != 6) return
+        if (fields.size !in 6..7) return
         val restoredUrl = fields[5].takeIf(::isAllowedListenTogetherServerUrl) ?: return
         sessionToken = fields[0].takeIf { it.isNotBlank() }
         restoredRoomCode = fields[1].takeIf { it.isNotBlank() }
@@ -4180,6 +4287,8 @@ class ListenTogetherManager(
             return
         }
         if (_username.value.isBlank()) _username.value = fields[2]
+        originalHostId = fields.getOrNull(6)?.takeIf { it.isNotBlank() }
+        restoredWasHost = fields[3] == "true"
         sessionStartedAt = fields[4].toLongOrNull() ?: 0L
         if (restoredUrl == FALLBACK_SERVER_URL && _serverUrl.value == DEFAULT_SERVER_URL) {
             // Sesi hidup di relay cadangan; pilihan server user tetap utama,

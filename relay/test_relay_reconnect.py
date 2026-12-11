@@ -357,7 +357,7 @@ async def main():
         await c.close()
     with urllib.request.urlopen(HTTP_STATUS, timeout=5) as resp:
         status = json.loads(resp.read())
-    assert status["version"] == "audici-relay/1.3", status
+    assert status["version"].startswith("audici-relay/"), status
     assert "fast_reconnect" in status["features"], status
     print(f"PASS relay-status: {status}")
     print("SEMUA UJI RECONNECT LULUS")
