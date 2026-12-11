@@ -84,6 +84,7 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.Playlist
 import com.metrolist.shared.db.entities.toSongItem
 import com.metrolist.shared.listentogether.ListenTogetherManager
+import com.metrolist.shared.listentogether.ListenTogetherRoomRole
 import com.metrolist.shared.playlistimport.PlaylistImportManager
 import com.metrolist.shared.playlistimport.UnifiedPlaylistImporter
 import com.metrolist.shared.listentogether.network.RoomState
@@ -125,6 +126,8 @@ fun AuDuoQueueSection(
     var marking by remember { mutableStateOf(false) }
     var markedIndexes by remember { mutableStateOf(emptySet<Int>()) }
     var confirmClearAll by remember { mutableStateOf(false) }
+    val role by manager.role.collectAsState()
+    val isHost = role == ListenTogetherRoomRole.HOST
     val queue = roomState.queue
     val waiting = submittedSuggestions.values.filter { track -> queue.none { it.id == track.id } }
     Column(
@@ -156,7 +159,9 @@ fun AuDuoQueueSection(
                 )
             }
         }
-        if (queue.isNotEmpty()) {
+        // Tandai dan hapus semua hanya host. Tamu hanya menyarankan lagu
+        // dan menaikkan urutan antrean.
+        if (queue.isNotEmpty() && isHost) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -272,27 +277,31 @@ fun AuDuoQueueSection(
                         QueueTrackRow(
                             position = index + 1,
                             track = track,
-                            marking = marking,
+                            marking = isHost && marking,
                             marked = index in markedIndexes,
-                            onToggleMark = {
-                                markedIndexes =
-                                    if (index in markedIndexes) {
-                                        markedIndexes - index
-                                    } else {
-                                        markedIndexes + index
+                            onToggleMark =
+                                if (isHost) {
+                                    {
+                                        markedIndexes =
+                                            if (index in markedIndexes) {
+                                                markedIndexes - index
+                                            } else {
+                                                markedIndexes + index
+                                            }
                                     }
-                            },
+                                } else {
+                                    null
+                                },
                             onMove = { target ->
                                 manager.moveRoomQueueItem(index, target.coerceIn(0, queue.lastIndex))
                             },
-                            onRemove = { manager.removeRoomQueueItem(index) },
-                            onPlay = { manager.playRoomQueueItem(index) },
+                            onRemove = if (isHost) ({ manager.removeRoomQueueItem(index) }) else null,
+                            onPlay = if (isHost) ({ manager.playRoomQueueItem(index) }) else null,
                         )
                     }
                 }
                 if (queue.size > QUEUE_ROWS_SHOWN && !showAllQueue) {
                     // Antrean dibatasi 10, sisanya dibuka lewat Lihat semua.
-                    // Drag urut dan geser hapus tetap jalan di semua baris.
                     Button(
                         onClick = { showAllQueue = true },
                         shapes = ButtonDefaults.shapes(),
@@ -324,7 +333,7 @@ fun AuDuoQueueSection(
             }
         }
     }
-    if (confirmClearAll) {
+    if (confirmClearAll && isHost) {
         AlertDialog(
             onDismissRequest = { confirmClearAll = false },
             title = { Text(stringResource(Res.string.listen_together_queue_clear_confirm_title)) },
