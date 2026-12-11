@@ -91,6 +91,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -108,6 +110,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -156,6 +160,7 @@ import com.metrolist.shared.generated.resources.listen_together_blocked_users
 import com.metrolist.shared.generated.resources.listen_together_blocked_users_count
 import com.metrolist.shared.generated.resources.listen_together_chat_empty
 import com.metrolist.shared.generated.resources.listen_together_chat_failed
+import com.metrolist.shared.generated.resources.listen_together_chat_new_messages
 import com.metrolist.shared.generated.resources.listen_together_chat_offline
 import com.metrolist.shared.generated.resources.listen_together_chat_placeholder
 import com.metrolist.shared.generated.resources.listen_together_chat_retry_send
@@ -1902,6 +1907,17 @@ private fun ListenTogetherRoomScreen(
             }
         },
     ) { paddingValues ->
+        var roomRootTop by remember { mutableFloatStateOf(0f) }
+        var roomRootBottom by remember { mutableFloatStateOf(0f) }
+        var chatInputTop by remember { mutableFloatStateOf(-1f) }
+        var chatInputBottom by remember { mutableFloatStateOf(-1f) }
+        var unreadChatCount by remember { mutableIntStateOf(0) }
+        val chatInputVisible =
+            chatInputTop >= 0f && roomRootBottom > roomRootTop &&
+                chatInputBottom > roomRootTop && chatInputTop < roomRootBottom
+        LaunchedEffect(chatInputVisible) {
+            if (chatInputVisible) unreadChatCount = 0
+        }
         val hingeSplit = rememberHingeSplitState()
         BoxWithConstraints(
             modifier =
@@ -1910,7 +1926,12 @@ private fun ListenTogetherRoomScreen(
                     .padding(paddingValues)
                     .imePadding()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .then(hingeSplit.modifier),
+                    .then(hingeSplit.modifier)
+                    .onGloballyPositioned { coordinates ->
+                        val bounds = coordinates.boundsInWindow()
+                        roomRootTop = bounds.top
+                        roomRootBottom = bounds.bottom
+                    },
         ) {
             val twoPane = hasRoomForTwoPanes(maxWidth, maxHeight) || hingeSplit.splitsPanes
             val listPadding =
@@ -2023,9 +2044,18 @@ private fun ListenTogetherRoomScreen(
             var seenChatCount by remember { mutableStateOf(chatMessages.size) }
             LaunchedEffect(chatMessages.size) {
                 if (chatMessages.size > seenChatCount) {
-                    // New message: glide the list so the latest bubble and the
-                    // input are in view, instead of leaving them below the fold.
-                    chatScope.launch { chatBringIntoView.bringIntoView() }
+                    val newest = chatMessages.lastOrNull()
+                    val ownMessage =
+                        newest != null && newest.fromUserId.isNotBlank() &&
+                            newest.fromUserId == currentUserId
+                    if (ownMessage || chatInputVisible) {
+                        // Lagi di area chat: geser ke pesan terbaru.
+                        chatScope.launch { chatBringIntoView.bringIntoView() }
+                    } else {
+                        // Lagi fokus di atas: posisi gulir jangan diganggu,
+                        // cukup indikator pesan baru.
+                        unreadChatCount += chatMessages.size - seenChatCount
+                    }
                 }
                 seenChatCount = chatMessages.size
             }
@@ -2112,7 +2142,14 @@ private fun ListenTogetherRoomScreen(
                                 RoomChatInput(
                                     onSend = manager::sendChatMessage,
                                     enabled = !chatOffline,
-                                    modifier = Modifier.bringIntoViewRequester(chatBringIntoView),
+                                    modifier =
+                                        Modifier
+                                            .bringIntoViewRequester(chatBringIntoView)
+                                            .onGloballyPositioned { coordinates ->
+                                                val bounds = coordinates.boundsInWindow()
+                                                chatInputTop = bounds.top
+                                                chatInputBottom = bounds.bottom
+                                            },
                                 )
                             }
                         }
@@ -2234,6 +2271,29 @@ private fun ListenTogetherRoomScreen(
                     chatItems()
                     settingsItems()
                     leaveItems()
+                }
+            }
+            if (unreadChatCount > 0 && !chatInputVisible) {
+                Button(
+                    onClick = {
+                        unreadChatCount = 0
+                        chatScope.launch { chatBringIntoView.bringIntoView() }
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 16.dp + bottomInset),
+                ) {
+                    Text(
+                        text =
+                            stringResource(
+                                Res.string.listen_together_chat_new_messages,
+                                unreadChatCount,
+                            ),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
         }

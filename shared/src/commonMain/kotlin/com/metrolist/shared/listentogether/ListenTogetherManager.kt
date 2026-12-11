@@ -457,6 +457,10 @@ class ListenTogetherManager(
     private var pendingCanonicalQueue: List<TrackInfo>? = null
     private var pendingBarrier: PendingBarrier? = null
     private var lastQueueSnapshot: List<TrackInfo>? = null
+    // Antrean dikosongkan sekali pas duo mulai (partner pertama join),
+    // biar lagu lama tidak numpuk dan antrean bisa dicustom berdua.
+    // Sambung ulang sesi yang sama tidak mengosongkan lagi.
+    private var duoQueueClearedOnJoin = false
     private var lastQueueTitle: String? = null
     private var upcomingQueueInput: List<SongItem>? = null
     private var upcomingCurrentId: String? = null
@@ -1015,18 +1019,38 @@ class ListenTogetherManager(
         return publishRoomQueue(queue)
     }
 
+    /** Hapus beberapa lagu yang ditandai sekaligus, tersinkron ke partner. */
+    fun removeRoomQueueItems(indexes: Set<Int>): Boolean {
+        if (!_isInRoom.value || indexes.isEmpty()) return false
+        val queue = _roomState.value?.queue.orEmpty()
+        val remaining = queue.filterIndexed { index, _ -> index !in indexes }
+        if (remaining.size == queue.size) return false
+        return publishRoomQueue(remaining)
+    }
+
+    /** Kosongkan seluruh antrean bareng, tersinkron ke partner. */
+    fun clearRoomQueue(): Boolean {
+        if (!_isInRoom.value) return false
+        if (_roomState.value?.queue.isNullOrEmpty()) return false
+        return publishRoomQueue(emptyList())
+    }
+
     private fun publishRoomQueue(queue: List<TrackInfo>): Boolean {
         _roomState.value = _roomState.value?.copy(queue = queue)
         scope.launch {
-            applyCanonicalQueue(queue)
-            sendPlaybackAction(
-                PlaybackActionPayload(
-                    PlaybackActions.SYNC_QUEUE,
-                    trackId = playback.currentSong.value?.id,
-                    queue = queue,
-                    queueTitle = _roomState.value?.queueTitle,
-                ),
-            )
+            // Serial dengan publikasi host biar pengosongan antrean pas
+            // join tidak ketimpa snapshot antrean lama dari observer.
+            hostPublicationMutex.withLock {
+                applyCanonicalQueue(queue)
+                sendPlaybackAction(
+                    PlaybackActionPayload(
+                        PlaybackActions.SYNC_QUEUE,
+                        trackId = playback.currentSong.value?.id,
+                        queue = queue,
+                        queueTitle = _roomState.value?.queueTitle,
+                    ),
+                )
+            }
         }
         return true
     }
@@ -2526,7 +2550,7 @@ class ListenTogetherManager(
         resetHostObservation()
         revisionFilter.reset()
         _chatMessages.value = emptyList()
-        rememberQueueAttribution(currentUpcomingTrackInfo(), fallbackUsername = _username.value)
+        duoQueueClearedOnJoin = false
         playback.currentSong.value?.let { rememberSuggestedBy(it.id, _username.value) }
         _roomState.value =
             RoomState(
@@ -2538,11 +2562,13 @@ class ListenTogetherManager(
                 position = playback.currentPositionMs(),
                 lastUpdate = wallClockMs(),
                 volume = playback.volume.value,
-                queue = currentUpcomingTrackInfo(),
-                queueTitle = playback.currentQueueTitle(),
+                queue = emptyList(),
+                queueTitle = null,
             )
         persistSession(isHost = true)
         markRoomActive()
+        // Duo mulai dari antrean kosong, lagu lama host tidak ikut numpuk.
+        publishRoomQueue(emptyList())
         emitNotice(ListenTogetherText.ROOM_CREATED)
     }
 
@@ -2601,15 +2627,29 @@ class ListenTogetherManager(
                     ?: payload.state.users.firstOrNull { it.userId == payload.state.hostId }?.username,
             )
         }
-        _roomState.value = payload.state
+        // Pas join duo antrean dikosongkan, biar bisa custom sendiri
+        // berdua tanpa lagu lama yang numpuk.
+        val duoJoin = payload.state.users.size <= 2
+        duoQueueClearedOnJoin = duoJoin
+        val joinedState = if (duoJoin) payload.state.copy(queue = emptyList()) else payload.state
+        _roomState.value = joinedState
         persistSession(isHost = false)
         markRoomActive()
         emitNotice(ListenTogetherText.JOINED_ROOM)
-        applyRoomState(payload.state, barrier = false)
+        applyRoomState(joinedState, barrier = false)
+        if (duoJoin) publishRoomQueue(emptyList())
     }
 
     private fun handleUserJoined(payload: UserJoinedPayload) {
-        if (_role.value == ListenTogetherRoomRole.HOST) rememberKnownPartner(payload.username)
+        if (_role.value == ListenTogetherRoomRole.HOST) {
+            rememberKnownPartner(payload.username)
+            // Partner pertama join: antrean dikosongkan biar custom berdua.
+            // Join lagi di sesi yang sama tidak mengosongkan antrean custom.
+            if (!duoQueueClearedOnJoin && (_roomState.value?.users?.size ?: 0) < 2) {
+                duoQueueClearedOnJoin = true
+                publishRoomQueue(emptyList())
+            }
+        }
         _roomState.value =
             _roomState.value?.let { state ->
                 state.copy(
@@ -3479,6 +3519,7 @@ class ListenTogetherManager(
         _submittedSuggestions.value = emptyMap()
         _chatMessages.value = emptyList()
         _reactions.value = emptyList()
+        duoQueueClearedOnJoin = false
         synchronized(participationLock) { queueSuggestedBy.clear() }
         synchronized(participationLock) {
             outgoingSuggestions.clear()

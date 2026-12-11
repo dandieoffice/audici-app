@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,6 +56,13 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error
 import com.metrolist.shared.generated.resources.back
+import com.metrolist.shared.generated.resources.cancel
+import com.metrolist.shared.generated.resources.listen_together_queue_clear_all
+import com.metrolist.shared.generated.resources.listen_together_queue_clear_confirm_text
+import com.metrolist.shared.generated.resources.listen_together_queue_clear_confirm_title
+import com.metrolist.shared.generated.resources.listen_together_queue_delete_selected
+import com.metrolist.shared.generated.resources.listen_together_queue_mark
+import com.metrolist.shared.generated.resources.listen_together_queue_mark_all
 import com.metrolist.shared.generated.resources.listen_together_queue_add
 import com.metrolist.shared.generated.resources.listen_together_queue_add_selected
 import com.metrolist.shared.generated.resources.listen_together_queue_added_result
@@ -113,6 +122,9 @@ fun AuDuoQueueSection(
 ) {
     var showAddSong by remember { mutableStateOf(false) }
     var showAllQueue by remember { mutableStateOf(false) }
+    var marking by remember { mutableStateOf(false) }
+    var markedIndexes by remember { mutableStateOf(emptySet<Int>()) }
+    var confirmClearAll by remember { mutableStateOf(false) }
     val queue = roomState.queue
     val waiting = submittedSuggestions.values.filter { track -> queue.none { it.id == track.id } }
     Column(
@@ -144,6 +156,99 @@ fun AuDuoQueueSection(
                 )
             }
         }
+        if (queue.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (marking) {
+                    Button(
+                        onClick = {
+                            marking = false
+                            markedIndexes = emptySet()
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                    ) {
+                        Text(stringResource(Res.string.cancel), maxLines = 1, softWrap = false)
+                    }
+                    Button(
+                        onClick = { markedIndexes = queue.indices.toSet() },
+                        shapes = ButtonDefaults.shapes(),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                    ) {
+                        Text(
+                            stringResource(Res.string.listen_together_queue_mark_all),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            manager.removeRoomQueueItems(markedIndexes)
+                            marking = false
+                            markedIndexes = emptySet()
+                        },
+                        enabled = markedIndexes.isNotEmpty(),
+                        shapes = ButtonDefaults.shapes(),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                            ),
+                    ) {
+                        Text(
+                            stringResource(
+                                Res.string.listen_together_queue_delete_selected,
+                                markedIndexes.size,
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                } else {
+                    Button(
+                        onClick = { marking = true },
+                        shapes = ButtonDefaults.shapes(),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                    ) {
+                        Text(
+                            stringResource(Res.string.listen_together_queue_mark),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    Button(
+                        onClick = { confirmClearAll = true },
+                        shapes = ButtonDefaults.shapes(),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            ),
+                    ) {
+                        Text(
+                            stringResource(Res.string.listen_together_queue_clear_all),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -167,6 +272,16 @@ fun AuDuoQueueSection(
                         QueueTrackRow(
                             position = index + 1,
                             track = track,
+                            marking = marking,
+                            marked = index in markedIndexes,
+                            onToggleMark = {
+                                markedIndexes =
+                                    if (index in markedIndexes) {
+                                        markedIndexes - index
+                                    } else {
+                                        markedIndexes + index
+                                    }
+                            },
                             onMove = { target ->
                                 manager.moveRoomQueueItem(index, target.coerceIn(0, queue.lastIndex))
                             },
@@ -208,6 +323,30 @@ fun AuDuoQueueSection(
             }
         }
     }
+    if (confirmClearAll) {
+        AlertDialog(
+            onDismissRequest = { confirmClearAll = false },
+            title = { Text(stringResource(Res.string.listen_together_queue_clear_confirm_title)) },
+            text = { Text(stringResource(Res.string.listen_together_queue_clear_confirm_text)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        manager.clearRoomQueue()
+                        confirmClearAll = false
+                        marking = false
+                        markedIndexes = emptySet()
+                    },
+                ) {
+                    Text(stringResource(Res.string.listen_together_queue_clear_all))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearAll = false }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            },
+        )
+    }
     PopupVisibility(visible = showAddSong) {
         ModalBottomSheet(onDismissRequest = { showAddSong = false }) {
             AuDuoAddSongSheet(
@@ -231,6 +370,9 @@ private fun QueueTrackRow(
     position: Int?,
     track: TrackInfo,
     waitingLabel: String? = null,
+    marking: Boolean = false,
+    marked: Boolean = false,
+    onToggleMark: (() -> Unit)? = null,
     onMove: ((Int) -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
 ) {
@@ -252,7 +394,7 @@ private fun QueueTrackRow(
                     translationX = swipeOffsetX
                     alpha = if (dragOffsetY != 0f) 0.92f else 1f
                 }.then(
-                    if (onRemove != null) {
+                    if (onRemove != null && !marking) {
                         Modifier.pointerInput(track.id, position) {
                             detectHorizontalDragGestures(
                                 onDragEnd = {
@@ -267,6 +409,12 @@ private fun QueueTrackRow(
                                 swipeOffsetX += dragAmount
                             }
                         }
+                    } else {
+                        Modifier
+                    },
+                ).then(
+                    if (marking && onToggleMark != null) {
+                        Modifier.clickable { onToggleMark() }
                     } else {
                         Modifier
                     },
@@ -321,7 +469,12 @@ private fun QueueTrackRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (onMove != null && position != null) {
+        if (marking) {
+            Checkbox(
+                checked = marked,
+                onCheckedChange = { onToggleMark?.invoke() },
+            )
+        } else if (onMove != null && position != null) {
             Box(
                 modifier =
                     Modifier

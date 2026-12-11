@@ -493,6 +493,12 @@
     <string name="listen_together_queue_playlist_empty">Belum ada playlist</string>
     <string name="listen_together_queue_select_songs">Pilih lagu buat antrean</string>
     <string name="listen_together_queue_added_result">%1$d lagu masuk antrean, %2$d tidak ketemu</string>
+    <string name="listen_together_queue_clear_all">Hapus semua</string>
+    <string name="listen_together_queue_mark">Tandai</string>
+    <string name="listen_together_queue_mark_all">Tandai semua</string>
+    <string name="listen_together_queue_delete_selected">Hapus %1$d lagu</string>
+    <string name="listen_together_queue_clear_confirm_title">Kosongkan antrean bareng?</string>
+    <string name="listen_together_queue_clear_confirm_text">Semua lagu di antrean bareng dihapus buat berdua.</string>
     <string name="listen_together_duo_playlist_name">Playlist Duo</string>
     <string name="listen_together_duo_playlist_desc">Lagu yang didengar bareng di AuDuo, tersimpan otomatis</string>
     <string name="listen_together_reactions_title">Kirim reaksi</string>
@@ -518,6 +524,7 @@
     <string name="listen_together_chat_retry_send">Ketuk untuk kirim ulang</string>
     <string name="listen_together_chat_send_failed">Pesan kamu belum terkirim. Server room belum mengonfirmasinya, coba kirim lagi ya.</string>
     <string name="listen_together_chat_offline">Kamu sedang terputus dari room, jadi pesan belum bisa dikirim.</string>
+    <string name="listen_together_chat_new_messages">%1$d pesan baru</string>
     <string name="listen_together_reconnect">Sambung ulang</string>
     <string name="listen_together_server_rejected">Server room menolak permintaan itu. Coba lagi sebentar lagi ya.</string>
     <string name="listen_together_room_not_found">Kode ruang tidak ditemukan, cek lagi kodenya ya.</string>
