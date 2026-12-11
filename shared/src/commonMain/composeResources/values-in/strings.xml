@@ -2671,6 +2671,16 @@
     <string name="wrapped_longest_session">Sesi terpanjang kamu</string>
     <string name="duo_recap_title">Recap Duo %1$s kamu sudah jadi</string>
     <string name="duo_recap_body">%1$d lagu, %2$d menit di AuDuo bareng %3$s.</string>
+    <string name="duo_session_recap_title">Recap Duo</string>
+    <string name="duo_session_recap_with">bareng %1$s</string>
+    <string name="duo_session_recap_duration">Total durasi</string>
+    <string name="duo_session_recap_songs">Total lagu</string>
+    <string name="duo_session_recap_top_artist">Artis teratas</string>
+    <string name="duo_session_recap_suggestions">Lagu usulan</string>
+    <string name="duo_session_recap_share">Bagikan recap</string>
+    <string name="duo_session_recap_view_last">Lihat Recap Duo terakhir</string>
+    <string name="duo_session_recap_minutes">%1$d menit</string>
+    <string name="duo_session_recap_hours_minutes">%1$d jam %2$d menit</string>
     <string name="updates_install_failed_notification_title">Pembaruan Audici gagal</string>
     <string name="updates_install_failed_notification_text">Tekan untuk melihat detail pembaruan dan coba lagi</string>
     <string name="updates_install_prompt_notification_title">Pembaruan siap dipasang</string>

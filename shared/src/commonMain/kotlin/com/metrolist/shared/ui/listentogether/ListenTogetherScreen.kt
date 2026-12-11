@@ -180,6 +180,7 @@ import com.metrolist.shared.generated.resources.listen_together_chat_retry_send
 import com.metrolist.shared.generated.resources.listen_together_chat_send
 import com.metrolist.shared.generated.resources.listen_together_chat_sending
 import com.metrolist.shared.generated.resources.listen_together_chat_sent
+import com.metrolist.shared.generated.resources.duo_session_recap_view_last
 import com.metrolist.shared.generated.resources.listen_together_chat_title
 import com.metrolist.shared.generated.resources.listen_together_connected
 import com.metrolist.shared.generated.resources.listen_together_connection_lost_guest
@@ -385,6 +386,7 @@ fun ListenTogetherScreen(
     // RECORD_AUDIO request. Only called when a voice engine is available.
     onRequestMicrophonePermission: ((Boolean) -> Unit) -> Unit = { onResult -> onResult(true) },
     database: MusicDatabase? = null,
+    onShareText: ((String) -> Unit)? = null,
 ) {
     if (!Settings.shared.listenTogetherEnabled) {
         LaunchedEffect(Unit) { onNavigateBack?.invoke() }
@@ -409,6 +411,9 @@ fun ListenTogetherScreen(
     val pendingJoinRequests by manager.pendingJoinRequests.collectAsState()
     val pendingSuggestions by manager.pendingSuggestions.collectAsState()
     val pendingQueueImport by manager.pendingQueueImport.collectAsState()
+    val lastDuoRecap by manager.lastDuoRecap.collectAsState()
+    val pendingDuoRecap by manager.pendingDuoRecap.collectAsState()
+    var showLastDuoRecap by remember(manager) { mutableStateOf(false) }
     var roomCode by remember(manager, initialRoomCode) { mutableStateOf(initialRoomCode.orEmpty()) }
     var invitationHandled by remember(manager, initialRoomCode) { mutableStateOf(false) }
     var usernameError by remember { mutableStateOf<String?>(null) }
@@ -505,6 +510,20 @@ fun ListenTogetherScreen(
             onNavigateToSettings = onNavigateToSettings,
             bottomInset = bottomInset,
             onDebugUpload = onDebugUpload,
+            hasLastDuoRecap = lastDuoRecap != null,
+            onViewLastDuoRecap = { showLastDuoRecap = true },
+        )
+    }
+
+    val recapToShow = pendingDuoRecap ?: lastDuoRecap.takeIf { showLastDuoRecap }
+    if (recapToShow != null) {
+        DuoSessionRecapDialog(
+            recap = recapToShow,
+            onDismiss = {
+                showLastDuoRecap = false
+                manager.dismissPendingDuoRecap()
+            },
+            onShareText = onShareText,
         )
     }
 
@@ -1067,6 +1086,8 @@ private fun ListenTogetherCreateJoinScreen(
     onNavigateToSettings: () -> Unit,
     bottomInset: Dp,
     onDebugUpload: (() -> Unit)?,
+    hasLastDuoRecap: Boolean = false,
+    onViewLastDuoRecap: () -> Unit = {},
 ) {
     // Buat/gabung ruang tidak dikunci status menghubungkan ulang sesi lama:
     // manajer membuang sesi lama begitu permintaan room baru masuk.
@@ -1122,6 +1143,21 @@ private fun ListenTogetherCreateJoinScreen(
                         onSelectHost = { joinMode = false },
                         onSelectJoin = { joinMode = true },
                     )
+                }
+                if (hasLastDuoRecap) {
+                    item {
+                        OutlinedButton(
+                            onClick = onViewLastDuoRecap,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                stringResource(Res.string.duo_session_recap_view_last),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
                 }
                 if (oldSessionRoomCode != null) {
                     item {

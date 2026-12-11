@@ -110,6 +110,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
 import kotlin.math.abs
@@ -287,6 +289,7 @@ class ListenTogetherManager(
     private val managerJob = SupervisorJob(callerScope.coroutineContext[Job])
     private val scope = CoroutineScope(callerScope.coroutineContext + managerJob)
     private val duoPlayTracker = DuoPlayTracker()
+    private val duoSessionRecorder = DuoSessionRecorder()
     private val codec = createListenTogetherMessageCodec()
     private val voiceEngine: AuDuoVoiceEngine? =
         createAuDuoVoiceEngine { type, targetUserId, data ->
@@ -337,6 +340,24 @@ class ListenTogetherManager(
     val failedRoomTrack: StateFlow<TrackInfo?> = _failedRoomTrack.asStateFlow()
     private val _submittedSuggestions = MutableStateFlow<Map<String, TrackInfo>>(emptyMap())
     val submittedSuggestions: StateFlow<Map<String, TrackInfo>> = _submittedSuggestions.asStateFlow()
+    private val _lastDuoRecap =
+        MutableStateFlow(
+            Settings.shared.listenTogetherLastDuoRecap
+                .takeIf { it.isNotBlank() }
+                ?.let { runCatching { Json.decodeFromString<DuoSessionRecap>(it) }.getOrNull() },
+        )
+
+    /** Recap sesi duo terakhir, bisa dilihat lagi di menu duo. */
+    val lastDuoRecap: StateFlow<DuoSessionRecap?> = _lastDuoRecap.asStateFlow()
+    private val _pendingDuoRecap = MutableStateFlow<DuoSessionRecap?>(null)
+
+    /** Recap yang baru selesai, ditampilkan sekali sesudah sesi berakhir. */
+    val pendingDuoRecap: StateFlow<DuoSessionRecap?> = _pendingDuoRecap.asStateFlow()
+
+    fun dismissPendingDuoRecap() {
+        _pendingDuoRecap.value = null
+    }
+
     private val _chatMessages = MutableStateFlow<List<ListenTogetherChatMessage>>(emptyList())
     val chatMessages: StateFlow<List<ListenTogetherChatMessage>> = _chatMessages.asStateFlow()
     private val _reactions = MutableStateFlow<List<AuDuoReaction>>(emptyList())
@@ -2041,8 +2062,14 @@ class ListenTogetherManager(
     private fun startDuoPlayRecorder() {
         scope.launch {
             _roomState.collect { state ->
-                duoPlayTracker.onRoomState(state, wallClockMs(), _username.value)?.let { record ->
+                val nowMs = wallClockMs()
+                duoPlayTracker.onRoomState(state, nowMs, _username.value)?.let { record ->
                     onDuoPlay?.invoke(record)
+                }
+                duoSessionRecorder.onRoomState(state, nowMs, _username.value)?.let { recap ->
+                    _lastDuoRecap.value = recap
+                    _pendingDuoRecap.value = recap
+                    Settings.shared.listenTogetherLastDuoRecap = Json.encodeToString(recap)
                 }
             }
         }

@@ -6043,6 +6043,16 @@
     <string name="wrapped_home_card_dismissed">You can find your %1$s Recap in Statistics until December 31.</string>
     <string name="duo_recap_title">Your %1$s Duo Recap is here</string>
     <string name="duo_recap_body">%1$d songs, %2$d minutes listening together with %3$s.</string>
+    <string name="duo_session_recap_title">Duo Recap</string>
+    <string name="duo_session_recap_with">with %1$s</string>
+    <string name="duo_session_recap_duration">Total duration</string>
+    <string name="duo_session_recap_songs">Songs played</string>
+    <string name="duo_session_recap_top_artist">Top artist</string>
+    <string name="duo_session_recap_suggestions">Suggestions</string>
+    <string name="duo_session_recap_share">Share recap</string>
+    <string name="duo_session_recap_view_last">View last Duo Recap</string>
+    <string name="duo_session_recap_minutes">%1$d min</string>
+    <string name="duo_session_recap_hours_minutes">%1$d h %2$d min</string>
     <string name="car_lights_title">Car lights</string>
     <string name="settings_car_lights_overview">Magic CarLight theme colors over Bluetooth</string>
     <string name="car_lights_enable">Enable car lights</string>

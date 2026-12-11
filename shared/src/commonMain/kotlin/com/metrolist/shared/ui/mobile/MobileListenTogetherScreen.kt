@@ -57,6 +57,7 @@ internal fun MobileListenTogetherScreen(
                 bottomInset = bottomInset,
                 initialRoomCode = initialRoomCode,
                 database = database,
+                onShareText = onShareText,
             )
         }
 
