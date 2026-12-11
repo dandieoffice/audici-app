@@ -157,6 +157,10 @@ data class ListenTogetherChatMessage(
     val sentAtMs: Long,
     // SENDING until the relay echoes the message back; only then is it SENT.
     val status: ListenTogetherChatStatus = ListenTogetherChatStatus.SENT,
+    val replyToId: String? = null,
+    val replyToUsername: String? = null,
+    val replyToText: String? = null,
+    val edited: Boolean = false,
 )
 
 /**

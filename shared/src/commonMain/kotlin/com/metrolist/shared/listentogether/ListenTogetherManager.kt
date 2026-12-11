@@ -197,6 +197,10 @@ class ListenTogetherManager(
         const val PLAYER_OBSERVER_INTERVAL_MS = 800L
         const val MAX_CHAT_MESSAGES_KEPT = 100
         const val CHAT_CONFIRM_TIMEOUT_MS = 12_000L
+        const val CHAT_MARKER_SEP = "\u0001"
+        const val CHAT_REPLY_MARKER = "\u0001A1R\u0001"
+        const val CHAT_EDIT_MARKER = "\u0001A1E\u0001"
+        const val CHAT_DELETE_MARKER = "\u0001A1D\u0001"
         const val MAX_REACTIONS_KEPT = 24
         const val REACTION_LIFETIME_MS = 3_200L
         const val REACTION_MIN_INTERVAL_MS = 250L
@@ -1221,13 +1225,30 @@ class ListenTogetherManager(
      * over [MAX_CHAT_TEXT_LENGTH]. The relay echoes the message back to the whole room,
      * including the sender, so the local list is only updated when the echo arrives.
      */
-    fun sendChatMessage(text: String): Boolean {
+    fun sendChatMessage(
+        text: String,
+        replyTo: ListenTogetherChatMessage? = null,
+    ): Boolean {
         val trimmed = text.trim()
         if (!_isInRoom.value || !_roomAuthenticated.value || trimmed.isBlank() ||
             trimmed.length > MAX_CHAT_TEXT_LENGTH
         ) {
             return false
         }
+        // Reply/edit/hapus dikirim sebagai penanda di teks chat yang
+        // diteruskan relay apa adanya, jadi tidak perlu restart relay
+        // yang lagi dipakai room aktif. Klien baru menerjemahkannya.
+        val wireText =
+            if (replyTo == null) {
+                trimmed
+            } else {
+                CHAT_REPLY_MARKER + replyTo.messageId + CHAT_MARKER_SEP +
+                    replyTo.fromUsername.replace(CHAT_MARKER_SEP, " ").replace("\n", " ") +
+                    CHAT_MARKER_SEP +
+                    replyTo.text.replace(CHAT_MARKER_SEP, " ").replace("\n", " ").take(120) +
+                    "\n" + trimmed
+            }
+        if (wireText.length > MAX_CHAT_TEXT_LENGTH) return false
         val messageId = "${wallClockMs()}-${Random.nextLong().toString(radix = 16)}"
         // Show the bubble right away as SENDING. It only becomes SENT when the
         // relay echoes it back, so the UI never claims delivery it cannot prove.
@@ -1241,10 +1262,13 @@ class ListenTogetherManager(
                         text = trimmed,
                         sentAtMs = wallClockMs(),
                         status = ListenTogetherChatStatus.SENDING,
+                        replyToId = replyTo?.messageId,
+                        replyToUsername = replyTo?.fromUsername,
+                        replyToText = replyTo?.text?.take(120),
                     )
             ).takeLast(MAX_CHAT_MESSAGES_KEPT)
         }
-        launchSend(MessageTypes.CHAT_MESSAGE, ChatMessagePayload(messageId = messageId, text = trimmed))
+        launchSend(MessageTypes.CHAT_MESSAGE, ChatMessagePayload(messageId = messageId, text = wireText))
         scope.launch {
             delay(CHAT_CONFIRM_TIMEOUT_MS.milliseconds)
             failPendingChatMessage(messageId, notify = true)
@@ -1258,10 +1282,66 @@ class ListenTogetherManager(
             it.messageId == messageId && it.status == ListenTogetherChatStatus.FAILED
         } ?: return false
         _chatMessages.update { current -> current.filterNot { it.messageId == messageId } }
-        if (!sendChatMessage(failed.text)) {
+        if (!sendChatMessage(failed.text, replyTo = failed.takeIf { it.replyToId != null }?.let {
+                ListenTogetherChatMessage(
+                    messageId = it.replyToId.orEmpty(),
+                    fromUserId = "",
+                    fromUsername = it.replyToUsername.orEmpty(),
+                    text = it.replyToText.orEmpty(),
+                    sentAtMs = 0L,
+                )
+            })) {
             _chatMessages.update { current -> (current + failed).takeLast(MAX_CHAT_MESSAGES_KEPT) }
             return false
         }
+        return true
+    }
+
+    /** Edit pesan sendiri, tersinkron ke partner dengan tanda diedit. */
+    fun editChatMessage(
+        messageId: String,
+        newText: String,
+    ): Boolean {
+        val trimmed = newText.trim()
+        if (!_isInRoom.value || !_roomAuthenticated.value || trimmed.isBlank() ||
+            trimmed.length > MAX_CHAT_TEXT_LENGTH
+        ) {
+            return false
+        }
+        val own =
+            _chatMessages.value.firstOrNull {
+                it.messageId == messageId && it.fromUserId == _userId.value
+            } ?: return false
+        if (own.text == trimmed) return false
+        _chatMessages.update { current ->
+            current.map {
+                if (it.messageId == messageId) it.copy(text = trimmed, edited = true) else it
+            }
+        }
+        val markerId = "${wallClockMs()}-${Random.nextLong().toString(radix = 16)}"
+        launchSend(
+            MessageTypes.CHAT_MESSAGE,
+            ChatMessagePayload(
+                messageId = markerId,
+                text = CHAT_EDIT_MARKER + messageId + "\n" + trimmed,
+            ),
+        )
+        return true
+    }
+
+    /** Hapus pesan sendiri, tersinkron ke partner. */
+    fun deleteChatMessage(messageId: String): Boolean {
+        if (!_isInRoom.value || !_roomAuthenticated.value) return false
+        val own =
+            _chatMessages.value.firstOrNull {
+                it.messageId == messageId && it.fromUserId == _userId.value
+            } ?: return false
+        _chatMessages.update { current -> current.filterNot { it.messageId == own.messageId } }
+        val markerId = "${wallClockMs()}-${Random.nextLong().toString(radix = 16)}"
+        launchSend(
+            MessageTypes.CHAT_MESSAGE,
+            ChatMessagePayload(messageId = markerId, text = CHAT_DELETE_MARKER + messageId),
+        )
         return true
     }
 
@@ -2508,13 +2588,57 @@ class ListenTogetherManager(
     private fun handleChatMessage(payload: ChatMessagePayload) {
         if (!_isInRoom.value) return
         if (payload.text.isBlank() || payload.text.length > MAX_CHAT_TEXT_LENGTH) return
+        // Penanda edit/hapus: terapkan ke pesan asal, jangan tampilkan
+        // sebagai gelembung baru. Hanya pengirim asal yang boleh.
+        if (payload.text.startsWith(CHAT_EDIT_MARKER) || payload.text.startsWith(CHAT_DELETE_MARKER)) {
+            val deleting = payload.text.startsWith(CHAT_DELETE_MARKER)
+            val rest =
+                payload.text.removePrefix(if (deleting) CHAT_DELETE_MARKER else CHAT_EDIT_MARKER)
+            val targetId = rest.substringBefore("\n")
+            val newText = rest.substringAfter("\n", "").trim()
+            _chatMessages.update { current ->
+                val target = current.firstOrNull { it.messageId == targetId }
+                when {
+                    target == null || target.fromUserId != payload.fromUserId -> current
+                    deleting -> current.filterNot { it.messageId == targetId }
+                    newText.isBlank() -> current
+                    else ->
+                        current.map {
+                            if (it.messageId == targetId) {
+                                it.copy(text = newText, edited = true)
+                            } else {
+                                it
+                            }
+                        }
+                }
+            }
+            return
+        }
+        var replyToId: String? = null
+        var replyToUsername: String? = null
+        var replyToText: String? = null
+        var bodyText = payload.text
+        if (payload.text.startsWith(CHAT_REPLY_MARKER)) {
+            val header = payload.text.substringBefore("\n")
+            val parts = header.removePrefix(CHAT_REPLY_MARKER).split(CHAT_MARKER_SEP)
+            if (parts.size >= 3) {
+                replyToId = parts[0]
+                replyToUsername = parts[1]
+                replyToText = parts[2]
+                bodyText = payload.text.substringAfter("\n", "")
+            }
+        }
+        if (bodyText.isBlank()) return
         val message =
             ListenTogetherChatMessage(
                 messageId = payload.messageId,
                 fromUserId = payload.fromUserId,
                 fromUsername = payload.fromUsername,
-                text = payload.text,
+                text = bodyText,
                 sentAtMs = payload.sentAtMs,
+                replyToId = replyToId,
+                replyToUsername = replyToUsername,
+                replyToText = replyToText,
             )
         _chatMessages.update { current ->
             val pendingIndex =
@@ -2527,7 +2651,15 @@ class ListenTogetherManager(
                 // Relay echo of our own bubble: this is the delivery confirmation.
                 pendingIndex >= 0 && current[pendingIndex].status != ListenTogetherChatStatus.SENT ->
                     current.mapIndexed { index, existing ->
-                        if (index == pendingIndex) message.copy(status = ListenTogetherChatStatus.SENT) else existing
+                        if (index == pendingIndex) {
+                            message.copy(
+                                status = ListenTogetherChatStatus.SENT,
+                                edited = existing.edited,
+                                text = if (existing.edited) existing.text else message.text,
+                            )
+                        } else {
+                            existing
+                        }
                     }
 
                 pendingIndex >= 0 -> current

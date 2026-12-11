@@ -11,6 +11,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -161,6 +162,11 @@ import com.metrolist.shared.generated.resources.listen_together_became_host
 import com.metrolist.shared.generated.resources.listen_together_blocked_by_host
 import com.metrolist.shared.generated.resources.listen_together_blocked_users
 import com.metrolist.shared.generated.resources.listen_together_blocked_users_count
+import com.metrolist.shared.generated.resources.delete
+import com.metrolist.shared.generated.resources.listen_together_chat_edited
+import com.metrolist.shared.generated.resources.listen_together_chat_editing
+import com.metrolist.shared.generated.resources.listen_together_chat_reply
+import com.metrolist.shared.generated.resources.listen_together_chat_replying_to
 import com.metrolist.shared.generated.resources.listen_together_chat_empty
 import com.metrolist.shared.generated.resources.listen_together_chat_failed
 import com.metrolist.shared.generated.resources.listen_together_chat_new_messages
@@ -1915,6 +1921,8 @@ private fun ListenTogetherRoomScreen(
         var chatInputTop by remember { mutableFloatStateOf(-1f) }
         var chatInputBottom by remember { mutableFloatStateOf(-1f) }
         var unreadChatCount by remember { mutableIntStateOf(0) }
+        var replyingTo by remember { mutableStateOf<ListenTogetherChatMessage?>(null) }
+        var editingMessage by remember { mutableStateOf<ListenTogetherChatMessage?>(null) }
         val chatInputVisible =
             chatInputTop >= 0f && roomRootBottom > roomRootTop &&
                 chatInputBottom > roomRootTop && chatInputTop < roomRootBottom
@@ -2152,6 +2160,15 @@ private fun ListenTogetherRoomScreen(
                                                 isOwn = message.fromUserId.isNotBlank() && message.fromUserId == currentUserId,
                                                 animateIn = index == chatMessages.lastIndex,
                                                 onRetry = { manager.resendChatMessage(message.messageId) },
+                                                onReply = {
+                                                    editingMessage = null
+                                                    replyingTo = message
+                                                },
+                                                onEdit = {
+                                                    replyingTo = null
+                                                    editingMessage = message
+                                                },
+                                                onDelete = { manager.deleteChatMessage(message.messageId) },
                                             )
                                         }
                                     }
@@ -2179,8 +2196,38 @@ private fun ListenTogetherRoomScreen(
                                     }
                                 }
                                 RoomChatInput(
-                                    onSend = manager::sendChatMessage,
+                                    onSend = { text ->
+                                        val editing = editingMessage
+                                        val sent =
+                                            if (editing != null) {
+                                                manager.editChatMessage(editing.messageId, text)
+                                            } else {
+                                                manager.sendChatMessage(text, replyTo = replyingTo)
+                                            }
+                                        if (sent) {
+                                            editingMessage = null
+                                            replyingTo = null
+                                        }
+                                        sent
+                                    },
                                     enabled = !chatOffline,
+                                    bannerText =
+                                        when {
+                                            editingMessage != null ->
+                                                stringResource(Res.string.listen_together_chat_editing)
+                                            replyingTo != null ->
+                                                stringResource(
+                                                    Res.string.listen_together_chat_replying_to,
+                                                    replyingTo!!.fromUsername,
+                                                ) + ": " + replyingTo!!.text
+                                            else -> null
+                                        },
+                                    onCancelBanner = {
+                                        editingMessage = null
+                                        replyingTo = null
+                                    },
+                                    initialText = editingMessage?.text.orEmpty(),
+                                    inputKey = editingMessage?.messageId ?: "chat-input",
                                     modifier =
                                         Modifier
                                             .bringIntoViewRequester(chatBringIntoView)
@@ -2414,7 +2461,11 @@ private fun RoomChatMessage(
     isOwn: Boolean,
     animateIn: Boolean = false,
     onRetry: () -> Unit = {},
+    onReply: () -> Unit = {},
+    onEdit: () -> Unit = {},
+    onDelete: () -> Unit = {},
 ) {
+    var menuExpanded by remember(message.messageId) { mutableStateOf(false) }
     var shown by remember(message.messageId) { mutableStateOf(!animateIn) }
     LaunchedEffect(message.messageId) { shown = true }
     AnimatedVisibility(
@@ -2455,7 +2506,10 @@ private fun RoomChatMessage(
                 modifier =
                     Modifier
                         .widthIn(max = 300.dp)
-                        .then(if (failed) Modifier.clickable(onClick = onRetry) else Modifier),
+                        .combinedClickable(
+                            onClick = { if (failed) onRetry() },
+                            onLongClick = { menuExpanded = true },
+                        ),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -2468,6 +2522,34 @@ private fun RoomChatMessage(
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF22C55E),
                         )
+                    }
+                    if (!message.replyToText.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.Black.copy(alpha = 0.14f),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(1.dp),
+                            ) {
+                                if (!message.replyToUsername.isNullOrBlank()) {
+                                    Text(
+                                        message.replyToUsername,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(
+                                    message.replyToText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
                     Text(message.text, style = MaterialTheme.typography.bodyMedium)
                     Row(
@@ -2489,6 +2571,12 @@ private fun RoomChatMessage(
                                 fontWeight = if (failed) FontWeight.SemiBold else FontWeight.Normal,
                             )
                         }
+                        if (message.edited) {
+                            Text(
+                                text = stringResource(Res.string.listen_together_chat_edited),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                         Text(
                             text = chatTimeLabel(message.sentAtMs),
                             style = MaterialTheme.typography.labelSmall,
@@ -2502,6 +2590,36 @@ private fun RoomChatMessage(
                             modifier = Modifier.align(Alignment.End),
                         )
                     }
+                }
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                shape = RoundedCornerShape(20.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.listen_together_chat_reply)) },
+                    onClick = {
+                        menuExpanded = false
+                        onReply()
+                    },
+                )
+                if (isOwn) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.edit)) },
+                        onClick = {
+                            menuExpanded = false
+                            onEdit()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.delete)) },
+                        onClick = {
+                            menuExpanded = false
+                            onDelete()
+                        },
+                    )
                 }
             }
         }
@@ -2519,18 +2637,41 @@ private fun RoomChatInput(
     onSend: (String) -> Boolean,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    bannerText: String? = null,
+    onCancelBanner: () -> Unit = {},
+    initialText: String = "",
+    inputKey: String = "chat-input",
 ) {
-    var draft by remember { mutableStateOf("") }
+    var draft by remember(inputKey) { mutableStateOf(initialText) }
     val sendLabel = stringResource(Res.string.listen_together_chat_send)
     val send: () -> Unit = {
         if (enabled && draft.isNotBlank() && onSend(draft)) draft = ""
     }
-    Row(
-        modifier = modifier.fillMaxWidth().imePadding(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        OutlinedTextField(
+    Column(modifier = modifier.fillMaxWidth().imePadding()) {
+        if (bannerText != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = bannerText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onCancelBanner, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.cancel), maxLines = 1, softWrap = false)
+                }
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            OutlinedTextField(
             value = draft,
             onValueChange = { draft = it },
             enabled = enabled,
@@ -2560,6 +2701,7 @@ private fun RoomChatInput(
                 contentDescription = sendLabel,
                 modifier = Modifier.size(22.dp),
             )
+            }
         }
     }
 }

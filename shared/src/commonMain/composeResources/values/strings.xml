@@ -1794,6 +1794,10 @@
     <string name="listen_together_chat_send_failed">Your message could not be sent. The room server did not confirm it, so please try again.</string>
     <string name="listen_together_chat_offline">You are disconnected from the room, so messages cannot be sent yet.</string>
     <string name="listen_together_chat_new_messages">%1$d new messages</string>
+    <string name="listen_together_chat_reply">Reply</string>
+    <string name="listen_together_chat_edited">edited</string>
+    <string name="listen_together_chat_replying_to">Replying to %1$s</string>
+    <string name="listen_together_chat_editing">Editing message</string>
     <string name="listen_together_reconnect">Reconnect</string>
     <string name="listen_together_server_rejected">The room server turned that request down. Please try again in a moment.</string>
     <string name="listen_together_room_not_found">Room not found. Check the code, or the room may have ended. You can create a new room.</string>

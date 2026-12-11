@@ -525,6 +525,10 @@
     <string name="listen_together_chat_send_failed">Pesan kamu belum terkirim. Server room belum mengonfirmasinya, coba kirim lagi ya.</string>
     <string name="listen_together_chat_offline">Kamu sedang terputus dari room, jadi pesan belum bisa dikirim.</string>
     <string name="listen_together_chat_new_messages">%1$d pesan baru</string>
+    <string name="listen_together_chat_reply">Balas</string>
+    <string name="listen_together_chat_edited">diedit</string>
+    <string name="listen_together_chat_replying_to">Membalas %1$s</string>
+    <string name="listen_together_chat_editing">Mengedit pesan</string>
     <string name="listen_together_reconnect">Sambung ulang</string>
     <string name="listen_together_server_rejected">Server room menolak permintaan itu. Coba lagi sebentar lagi ya.</string>
     <string name="listen_together_room_not_found">Kode ruang tidak ditemukan, cek lagi kodenya ya.</string>
