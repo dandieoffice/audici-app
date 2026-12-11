@@ -81,6 +81,8 @@ import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.about_play_favorite_song
 import com.metrolist.shared.generated.resources.app_name
+import com.metrolist.shared.generated.resources.audici_author_credit
+import com.metrolist.shared.generated.resources.audici_big_thanks
 import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.audici_stands_with_palestine
 import com.metrolist.shared.generated.resources.back
@@ -223,6 +225,21 @@ fun AboutScreen(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 color = colorScheme.onSurfaceVariant,
+            )
+
+            Text(
+                text = stringResource(Res.string.audici_author_credit),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                color = colorScheme.onSurface,
+            )
+
+            Text(
+                text = stringResource(Res.string.audici_big_thanks),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                color = colorScheme.primary,
             )
 
             CommunitySection(

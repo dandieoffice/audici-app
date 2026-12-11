@@ -3628,6 +3628,8 @@
     <string name="onboarding_welcome_description">Listen together, sing along, and relive your favourite songs. A few quick setup steps come first.</string>
     <!-- Translators: Official Audici tagline beneath the welcome heading in the onboarding. -->
     <string name="audici_tagline">Listen together, karaoke together</string>
+    <string name="audici_author_credit">Author: Ahmad Dandi Subhani</string>
+    <string name="audici_big_thanks">Big thanks to Ucii</string>
     <!-- Translators: Pill in the Audici header when an app update is available. -->
     <string name="audici_update_available">Update available</string>
     <!-- Translators: Heading for the AuDuo feature highlight in the onboarding. -->
