@@ -406,12 +406,10 @@ class MainActivity : ComponentActivity() {
         incomingIntentState.value = intent
         lifecycleScope.launch {
             if (!awaitStartup()) return@launch
-            (application as App).recovery.run {
-                consumeDiscordCallback(intent)
-                if (SpotifyOAuth.handleCallback(intent.data)) {
-                    incomingIntentState.value = null
-                    setIntent(Intent(this@MainActivity, MainActivity::class.java))
-                }
+            (application as App).recovery.run { consumeDiscordCallback(intent) }
+            if (SpotifyOAuth.handleCallback(intent.data)) {
+                incomingIntentState.value = null
+                setIntent(Intent(this@MainActivity, MainActivity::class.java))
             }
         }
     }
