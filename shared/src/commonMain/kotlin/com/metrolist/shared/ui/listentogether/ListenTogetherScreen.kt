@@ -259,6 +259,7 @@ import com.metrolist.shared.generated.resources.listen_together_submitting_join
 import com.metrolist.shared.generated.resources.listen_together_suggest_tracks_to_host
 import com.metrolist.shared.generated.resources.listen_together_suggestion_approved
 import com.metrolist.shared.generated.resources.listen_together_suggestion_auto_approved
+import com.metrolist.shared.generated.resources.listen_together_guest_added_song
 import com.metrolist.shared.generated.resources.listen_together_suggestion_rejected
 import com.metrolist.shared.generated.resources.listen_together_suggestion_submitted
 import com.metrolist.shared.generated.resources.listen_together_suggestion_waiting
