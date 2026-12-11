@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -68,6 +69,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -81,10 +83,10 @@ import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.about_play_favorite_song
 import com.metrolist.shared.generated.resources.app_name
-import com.metrolist.shared.generated.resources.audici_author_credit
 import com.metrolist.shared.generated.resources.audici_big_thanks
 import com.metrolist.shared.generated.resources.audici_supporter
 import com.metrolist.shared.generated.resources.audici_supporter_name
+import com.metrolist.shared.generated.resources.audici_supporter_ucii
 import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.audici_stands_with_palestine
 import com.metrolist.shared.generated.resources.back
@@ -102,6 +104,7 @@ import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.getAppArchitecture
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -229,13 +232,6 @@ fun AboutScreen(
                 color = colorScheme.onSurfaceVariant,
             )
 
-            Text(
-                text = stringResource(Res.string.audici_author_credit),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = colorScheme.onSurface,
-            )
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -259,6 +255,15 @@ fun AboutScreen(
                             }
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
+                    Image(
+                        painter = painterResource(Res.drawable.audici_supporter_ucii),
+                        contentDescription = stringResource(Res.string.audici_supporter_name),
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .size(72.dp)
+                                .clip(CircleShape),
+                    )
                     Text(
                         text = stringResource(Res.string.audici_supporter_name),
                         style = MaterialTheme.typography.bodyLarge,
