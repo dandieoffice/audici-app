@@ -201,6 +201,7 @@ class ListenTogetherManager(
         const val CHAT_REPLY_MARKER = "\u0001A1R\u0001"
         const val CHAT_EDIT_MARKER = "\u0001A1E\u0001"
         const val CHAT_DELETE_MARKER = "\u0001A1D\u0001"
+        const val CHAT_PLAY_QUEUE_MARKER = "\u0001A1P\u0001"
         const val MAX_REACTIONS_KEPT = 24
         const val REACTION_LIFETIME_MS = 3_200L
         const val REACTION_MIN_INTERVAL_MS = 250L
@@ -1030,6 +1031,57 @@ class ListenTogetherManager(
         val remaining = queue.filterIndexed { index, _ -> index !in indexes }
         if (remaining.size == queue.size) return false
         return publishRoomQueue(remaining)
+    }
+
+    /**
+     * Putar langsung lagu di antrean bareng, tersinkron ke partner.
+     * Antrean tidak diubah urutannya: lagu yang diketuk jadi lagu yang
+     * sedang diputar, daftar antrean tetap utuh seperti sebelumnya.
+     * Host memutar di perangkatnya lalu pengamat host menyiarkan ganti
+     * lagu ke room. Tamu tidak boleh mengendalikan pemutaran lewat relay,
+     * jadi tamu meminta host memutarkannya lewat penanda chat yang tidak
+     * tampil sebagai gelembung.
+     */
+    fun playRoomQueueItem(index: Int): Boolean {
+        if (!_isInRoom.value || !_roomAuthenticated.value) return false
+        val queue = _roomState.value?.queue.orEmpty()
+        val track = queue.getOrNull(index) ?: return false
+        return when (_role.value) {
+            ListenTogetherRoomRole.HOST -> {
+                scope.launch {
+                    val songs = listOf(track.toSongItem()) + queue.map { it.toSongItem() }
+                    val selected =
+                        playback.playQueueFromRemote(
+                            songs,
+                            startIndex = 0,
+                            title = _roomState.value?.queueTitle,
+                        )
+                    if (selected == null) {
+                        emitFailure(ListenTogetherText.TRACK_LOAD_FAILED)
+                        return@launch
+                    }
+                    playback.setPlayingFromRemote(true)
+                    // Paksa antrean balik ke urutan semula persis, jaga-jaga
+                    // acak lokal sempat mengacak daftar sesudah lagu ini.
+                    publishRoomQueue(queue)
+                }
+                true
+            }
+
+            ListenTogetherRoomRole.GUEST -> {
+                val markerId = "${wallClockMs()}-${Random.nextLong().toString(radix = 16)}"
+                launchSend(
+                    MessageTypes.CHAT_MESSAGE,
+                    ChatMessagePayload(
+                        messageId = markerId,
+                        text = CHAT_PLAY_QUEUE_MARKER + index + CHAT_MARKER_SEP + track.id,
+                    ),
+                )
+                true
+            }
+
+            ListenTogetherRoomRole.NONE -> false
+        }
     }
 
     /** Kosongkan seluruh antrean bareng, tersinkron ke partner. */
@@ -2588,6 +2640,24 @@ class ListenTogetherManager(
     private fun handleChatMessage(payload: ChatMessagePayload) {
         if (!_isInRoom.value) return
         if (payload.text.isBlank() || payload.text.length > MAX_CHAT_TEXT_LENGTH) return
+        // Penanda putar antrean dari tamu: host yang memutarkan lagunya,
+        // jangan tampilkan sebagai gelembung. Indeks dan id lagu harus
+        // cocok dengan antrean sekarang biar tidak salah lagu.
+        if (payload.text.startsWith(CHAT_PLAY_QUEUE_MARKER)) {
+            if (_role.value == ListenTogetherRoomRole.HOST &&
+                payload.fromUserId != _userId.value
+            ) {
+                val parts =
+                    payload.text.removePrefix(CHAT_PLAY_QUEUE_MARKER).split(CHAT_MARKER_SEP)
+                val index = parts.getOrNull(0)?.toIntOrNull()
+                val trackId = parts.getOrNull(1)
+                val queue = _roomState.value?.queue.orEmpty()
+                if (index != null && queue.getOrNull(index)?.id == trackId) {
+                    playRoomQueueItem(index)
+                }
+            }
+            return
+        }
         // Penanda edit/hapus: terapkan ke pesan asal, jangan tampilkan
         // sebagai gelembung baru. Hanya pengirim asal yang boleh.
         if (payload.text.startsWith(CHAT_EDIT_MARKER) || payload.text.startsWith(CHAT_DELETE_MARKER)) {

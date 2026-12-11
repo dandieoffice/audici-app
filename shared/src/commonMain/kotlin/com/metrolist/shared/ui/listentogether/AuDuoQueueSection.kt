@@ -286,6 +286,7 @@ fun AuDuoQueueSection(
                                 manager.moveRoomQueueItem(index, target.coerceIn(0, queue.lastIndex))
                             },
                             onRemove = { manager.removeRoomQueueItem(index) },
+                            onPlay = { manager.playRoomQueueItem(index) },
                         )
                     }
                 }
@@ -375,6 +376,7 @@ private fun QueueTrackRow(
     onToggleMark: (() -> Unit)? = null,
     onMove: ((Int) -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
+    onPlay: (() -> Unit)? = null,
 ) {
     // Baris antrean bersih: nomor kecil, thumbnail, judul dan artis terbaca
     // utuh, pegangan drag di kanan. Urut ulang cukup seret pegangannya,
@@ -413,10 +415,12 @@ private fun QueueTrackRow(
                         Modifier
                     },
                 ).then(
-                    if (marking && onToggleMark != null) {
-                        Modifier.clickable { onToggleMark() }
-                    } else {
-                        Modifier
+                    when {
+                        marking && onToggleMark != null -> Modifier.clickable { onToggleMark() }
+                        // Ketuk lagu langsung putar tersinkron partner.
+                        // Seret pegangan buat urut, geser baris buat hapus.
+                        onPlay != null -> Modifier.clickable { onPlay() }
+                        else -> Modifier
                     },
                 ).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -452,6 +456,23 @@ private fun QueueTrackRow(
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp),
                 )
+            }
+            if (onPlay != null && !marking) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(22.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
             }
         }
         Column(modifier = Modifier.weight(1f)) {
