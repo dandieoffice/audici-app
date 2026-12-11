@@ -9,7 +9,7 @@
     <!-- Bottom navigation -->
     <!-- Translators: Label for app name in the multiple app screens. -->
     <string name="app_name" translatable="false">Audici</string>
-    <string name="intro_tagline">Listen together, karaoke together</string>
+    <string name="intro_tagline">Dengerin Bareng, Karaoke Bareng</string>
     <string name="account_menu_license" translatable="false">Audici (fork Metrolist) - GPL-3.0</string>
     <!-- Translators: Apple mobile platform name displayed in application information. -->
     <!-- Translators: Navigation label for home in the multiple app screens. -->
@@ -1769,7 +1769,7 @@
     <string name="listen_together_queue_clear_confirm_title">Clear the shared queue?</string>
     <string name="listen_together_queue_clear_confirm_text">All songs in the shared queue will be removed for both of you.</string>
     <string name="listen_together_duo_playlist_name">Duo Playlist</string>
-    <string name="listen_together_duo_playlist_desc">Songs listened to together in AuDuo, saved automatically</string>
+    <string name="listen_together_duo_playlist_desc">Lagu yang didengar bareng di AuDuo, tersimpan otomatis</string>
     <string name="listen_together_reactions_title">Send a reaction</string>
     <string name="listen_together_reaction_heart">Heart reaction</string>
     <string name="listen_together_reaction_star">Star reaction</string>
@@ -3625,9 +3625,9 @@
     <!-- Temporary onboarding design lab -->
     <!-- Translators: Label for tagline in the onboarding. -->
     <!-- Translators: Supporting text beneath the welcome option in the onboarding. -->
-    <string name="onboarding_welcome_description">Listen together, sing along, and relive your favourite songs. A few quick setup steps come first.</string>
+    <string name="onboarding_welcome_description">Dengerin bareng, karaoke, dan putar ulang lagu favoritmu. Beberapa langkah penyiapan singkat dulu, ya.</string>
     <!-- Translators: Official Audici tagline beneath the welcome heading in the onboarding. -->
-    <string name="audici_tagline">Listen together, karaoke together</string>
+    <string name="audici_tagline">Dengerin Bareng, Karaoke Bareng</string>
     <string name="audici_author_credit">Author: Ahmad Dandi Subhani</string>
     <string name="audici_supporter">Supporter</string>
     <string name="audici_supporter_name">Ucii</string>
@@ -3638,7 +3638,7 @@
     <!-- Translators: Heading for the AuDuo feature highlight in the onboarding. -->
     <string name="onboarding_feature_auduo_title">AuDuo</string>
     <!-- Translators: Supporting text for the AuDuo feature highlight in the onboarding. -->
-    <string name="onboarding_feature_auduo_description">Listen together in sync in one room, wherever you both are.</string>
+    <string name="onboarding_feature_auduo_description">Dengerin bareng secara sinkron dalam satu room, di mana pun kalian berada.</string>
     <!-- Translators: Heading for the karaoke feature highlight in the onboarding. -->
     <string name="onboarding_feature_karaoke_title">Karaoke</string>
     <!-- Translators: Supporting text for the karaoke feature highlight in the onboarding. -->
@@ -3648,13 +3648,13 @@
     <!-- Translators: Supporting text for the room chat feature highlight in the onboarding. -->
     <string name="onboarding_feature_chat_description">Chat right inside the room without switching apps.</string>
     <!-- Translators: Heading for the voice together feature highlight in the onboarding. -->
-    <string name="onboarding_feature_voice_title">Voice together</string>
+    <string name="onboarding_feature_voice_title">Suara berdua</string>
     <!-- Translators: Supporting text for the voice together feature highlight in the onboarding. -->
     <string name="onboarding_feature_voice_description">Talk by voice while the song keeps playing.</string>
     <!-- Translators: Heading for the Recap feature highlight in the onboarding. -->
     <string name="onboarding_feature_recap_title">Recap</string>
     <!-- Translators: Supporting text for the Recap feature highlight in the onboarding. -->
-    <string name="onboarding_feature_recap_description">See a summary of your songs and listening moments together.</string>
+    <string name="onboarding_feature_recap_description">Lihat rangkuman lagu dan momen dengerin barengmu.</string>
     <string name="onboarding_welcome_privacy_description">Set up your privacy preferences before your first listen.</string>
     <!-- Translators: Heading for migration in the onboarding. -->
     <string name="onboarding_migration_title">Your v13 library is here</string>
@@ -4212,7 +4212,7 @@
     <!-- Translators: Karaoke turn pattern where singers alternate lines. -->
     <string name="karaoke_turn_alternating">Alternating</string>
     <!-- Translators: Karaoke turn pattern where everyone sings together. -->
-    <string name="karaoke_turn_together">Together</string>
+    <string name="karaoke_turn_together">Semua bareng</string>
     <!-- Translators: Legend label for your lines in karaoke mode. -->
     <string name="karaoke_you">You</string>
     <!-- Translators: Legend label for your partner's lines in karaoke mode. -->
@@ -4360,7 +4360,7 @@
 
     <!-- Desktop: ui/components internationalization -->
     <!-- Product name used for the compact desktop navigation destination. -->
-    <string name="desktop_navigation_together" translatable="false">Together</string>
+    <string name="desktop_navigation_together" translatable="false">AuDuo</string>
     <!-- Translators: Imperative action label for toggle sidebar; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for done editing; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for edit sidebar in the desktop app. -->
@@ -5399,7 +5399,7 @@
     <!-- Translators: Imperative action label for buy me a coffee in the About screen. -->
     <!-- Translators: Message explaining want to play their favorite song in the About screen. -->
     <!-- Translators: Message explaining project stands with Palestine in the About screen. -->
-    <string name="stands_with_palestine">Audici - Listen together, karaoke together</string>
+    <string name="stands_with_palestine">Audici - Dengerin Bareng, Karaoke Bareng</string>
     <!-- Translators: Snackbar shown after long-pressing a contributor in the About screen. -->
     <string name="about_play_favorite_song">Do you want to play their favorite song?</string>
     <!-- Translators: Label for about mini player follow artist in the mini player. -->
@@ -5484,7 +5484,7 @@
 <string name="navigation">Navigation</string>
 <string name="import_youtube_playlist">Import YouTube playlist</string>
 <string name="scrobble_login_failed">Login failed</string>
-<string name="together">Together</string>
+<string name="together">Bersama</string>
 <string name="equalizer_create_custom">Create custom EQ</string>
 <string name="equalizer_band_gain">%1$s Hz · %2$s dB</string>
 <string name="metroeq_q_value">Q: %1$s</string>
@@ -6043,7 +6043,7 @@
     <string name="wrapped_home_body">Your year in music, Audici style. Take a look and share it.</string>
     <string name="wrapped_home_card_dismissed">You can find your %1$s Recap in Statistics until December 31.</string>
     <string name="duo_recap_title">Your %1$s Duo Recap is here</string>
-    <string name="duo_recap_body">%1$d songs, %2$d minutes listening together with %3$s.</string>
+    <string name="duo_recap_body">%1$d lagu, %2$d menit di AuDuo bareng %3$s.</string>
     <string name="duo_session_recap_title">Duo Recap</string>
     <string name="duo_session_recap_with">with %1$s</string>
     <string name="duo_session_recap_duration">Total duration</string>

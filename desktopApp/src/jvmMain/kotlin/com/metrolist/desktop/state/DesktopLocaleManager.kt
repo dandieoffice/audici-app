@@ -33,7 +33,7 @@ object DesktopLocaleManager {
     fun apply(value: String?) {
         SystemLocale.current = systemLocale
         val selectedTag = selectionTag(value)
-        Locale.setDefault(if (selectedTag == SYSTEM) systemLocale else Locale.forLanguageTag(selectedTag))
+        Locale.setDefault(if (selectedTag == SYSTEM) Locale.forLanguageTag("id") else Locale.forLanguageTag(selectedTag))
     }
 
     fun languages(): List<DesktopLanguage> =
