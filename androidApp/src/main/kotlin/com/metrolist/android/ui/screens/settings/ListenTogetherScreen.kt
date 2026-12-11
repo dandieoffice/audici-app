@@ -19,6 +19,7 @@ import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.utils.CrashLogUploader
 import com.metrolist.android.utils.buildListenTogetherDebugReport
 import com.metrolist.android.utils.copyToClipboard
+import com.metrolist.android.utils.shareImage
 import com.metrolist.android.utils.startActivitySafely
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.Res
@@ -72,6 +73,15 @@ fun ListenTogetherScreen(
         },
         bottomInset = LocalMiniPlayerBottomInset.current,
         database = database,
+        onShareText = { text ->
+            val shareIntent =
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+            context.startActivitySafely(Intent.createChooser(shareIntent, null))
+        },
+        onShareRecapImage = { bitmap -> shareImage(context, bitmap, "Recap Duo") },
         onRequestMicrophonePermission = { onResult ->
             if (
                 ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==

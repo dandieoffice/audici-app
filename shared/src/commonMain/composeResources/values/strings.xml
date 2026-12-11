@@ -6054,6 +6054,14 @@
     <string name="duo_session_recap_view_last">View last Duo Recap</string>
     <string name="duo_session_recap_minutes">%1$d min</string>
     <string name="duo_session_recap_hours_minutes">%1$d h %2$d min</string>
+    <string name="duo_session_recap_partner">Partner</string>
+    <string name="duo_session_recap_date">Session date</string>
+    <string name="duo_session_recap_seconds">%1$d sec</string>
+    <string name="duo_session_recap_top_artist_count">%1$d songs in this session</string>
+    <string name="duo_session_recap_share_square">Share square card</string>
+    <string name="duo_session_recap_share_story">Share to story (9:16)</string>
+    <string name="duo_session_recap_share_text">Share as text</string>
+    <string name="duo_session_recap_more_songs">+%1$d more songs</string>
     <string name="car_lights_title">Car lights</string>
     <string name="settings_car_lights_overview">Magic CarLight theme colors over Bluetooth</string>
     <string name="car_lights_enable">Enable car lights</string>

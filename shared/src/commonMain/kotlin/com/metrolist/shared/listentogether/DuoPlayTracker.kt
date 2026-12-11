@@ -112,6 +112,7 @@ data class DuoSessionTrack(
     val artist: String,
     val suggestedBy: String? = null,
     val thumbnailUrl: String? = null,
+    val durationMs: Long = 0L,
 )
 
 @kotlinx.serialization.Serializable
@@ -125,20 +126,29 @@ data class DuoSessionRecap(
     val suggestionsByPerson: Map<String, List<String>> = emptyMap(),
 ) {
     val totalSongs: Int get() = tracks.size
-    val topArtist: String?
+
+    /** Durasi lagu beneran dari daftar lagu, jaga-jaga total sesi tercatat 0. */
+    val trackDurationMs: Long get() = tracks.sumOf { it.durationMs.coerceAtLeast(0L) }
+    val effectiveDurationMs: Long get() = maxOf(totalDurationMs, trackDurationMs)
+
+    private val artistCounts: Map<String, Int>
         get() =
             tracks
                 .flatMap { it.artist.split(",").map(String::trim).filter(String::isNotBlank) }
                 .groupingBy { it }
                 .eachCount()
-                .maxByOrNull { it.value }
-                ?.key
+    val topArtist: String? get() = artistCounts.maxByOrNull { it.value }?.key
+    val topArtistCount: Int get() = artistCounts.maxByOrNull { it.value }?.value ?: 0
+
+    /** Lima artis teratas sesi, tiap artis dengan jumlah lagunya. */
+    val topArtists: List<Pair<String, Int>>
+        get() = artistCounts.entries.sortedByDescending { it.value }.take(5).map { it.key to it.value }
 }
 
 /**
  * Records one AuDuo session locally while it happens: every song that
  * actually played with a partner present, how long the room played
- * together, and who suggested what. Finishing (leaving the room) yields
+ * together. Finishing (leaving the room) yields
  * the recap shown right away and kept for the duo menu.
  */
 class DuoSessionRecorder {
@@ -147,8 +157,6 @@ class DuoSessionRecorder {
     private var partners = linkedSetOf<String>()
     private var tracks = mutableListOf<DuoSessionTrack>()
     private var lastTrackId: String? = null
-    private var suggestions = linkedMapOf<String, LinkedHashSet<String>>()
-    private var seenSuggestions = mutableSetOf<String>()
     private var totalDurationMs: Long = 0L
     private var lastSeenMs: Long? = null
     private var wasPlayingWithPartner = false
@@ -193,12 +201,6 @@ class DuoSessionRecorder {
         val hostName =
             state.users.firstOrNull { it.isHost }?.username?.trim()?.takeIf { it.isNotBlank() }
                 ?: ownUsername
-        (listOfNotNull(state.currentTrack) + state.queue).forEach { track ->
-            val person = track.suggestedBy?.trim()?.takeIf { it.isNotBlank() } ?: hostName
-            if (seenSuggestions.add(person + "|" + track.id)) {
-                suggestions.getOrPut(person) { linkedSetOf() } += track.title
-            }
-        }
         val current = state.currentTrack
         if (current != null && partnerNames.isNotEmpty() && current.id != lastTrackId) {
             lastTrackId = current.id
@@ -208,6 +210,7 @@ class DuoSessionRecorder {
                     artist = current.artist,
                     suggestedBy = current.suggestedBy?.trim()?.takeIf { it.isNotBlank() } ?: hostName,
                     thumbnailUrl = current.thumbnail,
+                    durationMs = current.duration.coerceAtLeast(0L),
                 )
         }
     }
@@ -221,9 +224,10 @@ class DuoSessionRecorder {
                     partners = partners.toList(),
                     startedAtMs = startedAtMs,
                     endedAtMs = nowMs,
-                    totalDurationMs = totalDurationMs,
+                    // Total durasi dari durasi lagu beneran bila catatan
+                    // waktu main bersama kosong (update room jarang).
+                    totalDurationMs = maxOf(totalDurationMs, tracks.sumOf { it.durationMs }),
                     tracks = tracks.toList(),
-                    suggestionsByPerson = suggestions.mapValues { it.value.toList() },
                 )
             } else {
                 null
@@ -233,8 +237,6 @@ class DuoSessionRecorder {
         partners = linkedSetOf()
         tracks = mutableListOf()
         lastTrackId = null
-        suggestions = linkedMapOf()
-        seenSuggestions = mutableSetOf()
         totalDurationMs = 0L
         lastSeenMs = null
         wasPlayingWithPartner = false

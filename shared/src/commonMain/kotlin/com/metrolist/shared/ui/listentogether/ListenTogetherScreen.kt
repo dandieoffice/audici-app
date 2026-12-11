@@ -387,6 +387,7 @@ fun ListenTogetherScreen(
     onRequestMicrophonePermission: ((Boolean) -> Unit) -> Unit = { onResult -> onResult(true) },
     database: MusicDatabase? = null,
     onShareText: ((String) -> Unit)? = null,
+    onShareRecapImage: (suspend (androidx.compose.ui.graphics.ImageBitmap) -> Boolean)? = null,
 ) {
     if (!Settings.shared.listenTogetherEnabled) {
         LaunchedEffect(Unit) { onNavigateBack?.invoke() }
@@ -524,6 +525,7 @@ fun ListenTogetherScreen(
                 manager.dismissPendingDuoRecap()
             },
             onShareText = onShareText,
+            onShareImage = onShareRecapImage,
         )
     }
 

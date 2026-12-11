@@ -2681,6 +2681,14 @@
     <string name="duo_session_recap_view_last">Lihat Recap Duo terakhir</string>
     <string name="duo_session_recap_minutes">%1$d menit</string>
     <string name="duo_session_recap_hours_minutes">%1$d jam %2$d menit</string>
+    <string name="duo_session_recap_partner">Partner</string>
+    <string name="duo_session_recap_date">Tanggal sesi</string>
+    <string name="duo_session_recap_seconds">%1$d detik</string>
+    <string name="duo_session_recap_top_artist_count">%1$d lagu di sesi ini</string>
+    <string name="duo_session_recap_share_square">Bagikan kartu persegi</string>
+    <string name="duo_session_recap_share_story">Bagikan ke story (9:16)</string>
+    <string name="duo_session_recap_share_text">Bagikan sebagai teks</string>
+    <string name="duo_session_recap_more_songs">+%1$d lagu lainnya</string>
     <string name="updates_install_failed_notification_title">Pembaruan Audici gagal</string>
     <string name="updates_install_failed_notification_text">Tekan untuk melihat detail pembaruan dan coba lagi</string>
     <string name="updates_install_prompt_notification_title">Pembaruan siap dipasang</string>
