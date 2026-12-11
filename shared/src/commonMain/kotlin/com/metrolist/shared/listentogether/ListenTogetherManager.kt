@@ -1078,8 +1078,8 @@ class ListenTogetherManager(
 
     /**
      * Putar langsung lagu di antrean bareng, tersinkron ke partner.
-     * Antrean tidak diubah urutannya: lagu yang diketuk jadi lagu yang
-     * sedang diputar, daftar antrean tetap utuh seperti sebelumnya.
+     * Dipilih dari tengah, putaran lanjut ke lagu sesudah yang dipilih
+     * sampai habis, tidak balik lagi ke antrean yang di atas.
      * Hanya host yang boleh memutar dari antrean. Tamu hanya bisa
      * menyarankan lagu dan menaikkan urutan antrean.
      */
@@ -1092,7 +1092,8 @@ class ListenTogetherManager(
         return when (_role.value) {
             ListenTogetherRoomRole.HOST -> {
                 scope.launch {
-                    val songs = listOf(track.toSongItem()) + queue.map { it.toSongItem() }
+                    val remaining = queue.drop(index + 1)
+                    val songs = listOf(track.toSongItem()) + remaining.map { it.toSongItem() }
                     val selected =
                         playback.playQueueFromRemote(
                             songs,
@@ -1104,9 +1105,10 @@ class ListenTogetherManager(
                         return@launch
                     }
                     playback.setPlayingFromRemote(true)
-                    // Paksa antrean balik ke urutan semula persis, jaga-jaga
-                    // acak lokal sempat mengacak daftar sesudah lagu ini.
-                    publishRoomQueue(queue, preserveProtectedTracks = true)
+                    // Antrean room sesudah ini cuma sisa di bawah lagu
+                    // yang dipilih, jadi habis lagu ini lanjut ke bawah
+                    // sampai habis dan tidak balik ke atas.
+                    publishRoomQueue(remaining, preserveProtectedTracks = true)
                 }
                 true
             }

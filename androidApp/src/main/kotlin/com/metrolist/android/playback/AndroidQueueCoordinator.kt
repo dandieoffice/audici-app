@@ -818,7 +818,9 @@ internal class AndroidQueueCoordinator(
         )
 
     private fun canBootstrapRecommendations(): Boolean =
-        recommendationLockedSessionId != queueSessionId &&
+        // Di mode duo antrean custom saja, radio/autoplay tidak nambah lagu sendiri.
+        !AndroidListenTogetherManager.isInRoom &&
+            recommendationLockedSessionId != queueSessionId &&
             radioSeedLockedSessionId != queueSessionId &&
             shouldBootstrapQueueRecommendations(isFiniteQueue, Settings.shared.autoLoadMore, playlistPage?.hasMore == true)
 
@@ -1011,6 +1013,7 @@ internal class AndroidQueueCoordinator(
     }
 
     fun scheduleAutoLoadMore(trigger: AutoLoadMoreTrigger) {
+        if (AndroidListenTogetherManager.isInRoom) return
         if (!PlaybackNetworkStateStore.current.connected) return
         if (!trigger.shouldLoadMore) return
         val currentSongId = trigger.currentSongId ?: return
@@ -1036,6 +1039,7 @@ internal class AndroidQueueCoordinator(
         sessionId: Long,
         seedSongId: String?,
     ): Boolean {
+        if (AndroidListenTogetherManager.isInRoom) return false
         if (!PlaybackNetworkStateStore.current.connected) return false
         recommendationBootstrapJob?.join()
         if (!PlaybackNetworkStateStore.current.connected || sessionId != queueSessionId) return false
@@ -1283,7 +1287,7 @@ internal class AndroidQueueCoordinator(
             return
         }
 
-        if (isFiniteQueue && !Settings.shared.autoLoadMore) {
+        if (AndroidListenTogetherManager.isInRoom || (isFiniteQueue && !Settings.shared.autoLoadMore)) {
             player.skipToNext()
             return
         }

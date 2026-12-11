@@ -65,6 +65,10 @@ object AndroidListenTogetherManager {
     val isGuestPlaybackLocked: Boolean
         get() = _isGuestPlaybackLocked.value
 
+    private val _isInRoom = MutableStateFlow(false)
+    val isInRoom: Boolean
+        get() = _isInRoom.value
+
     val currentManager: ListenTogetherManager? get() = sharedManager
 
     private val _playbackRequired = MutableStateFlow(false)
@@ -104,6 +108,7 @@ object AndroidListenTogetherManager {
                             connection,
                         )
                 }.collect { (locked, required) ->
+                    _isInRoom.value = manager.isInRoom.value
                     _isGuestPlaybackLocked.value = locked
                     _playbackRequired.value = required
                     _foregroundRequired.value = required || manager.hasActiveOrPendingRoom
