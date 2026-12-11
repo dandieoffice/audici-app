@@ -50,7 +50,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -147,19 +146,18 @@ internal fun <T> AudiciNavigationDock(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors =
-                            listOf(
-                                surface.copy(alpha = 0f),
-                                surface.copy(alpha = 0.72f),
-                                surface.copy(alpha = 0.96f),
-                                surface,
-                            ),
-                    ),
-                ).windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
+                // Latar padat transparan dikit dengan batas jelas, konten
+                // di belakang navbar tidak tembus dan tidak nyaru.
+                .background(surface.copy(alpha = 0.96f)).windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
                 .padding(top = 10.dp),
     ) {
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        )
         BoxWithConstraints(Modifier.fillMaxWidth().height(DockHeight)) {
                 val slotWidth = if (items.isEmpty()) 0.dp else maxWidth / items.size
                 val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
