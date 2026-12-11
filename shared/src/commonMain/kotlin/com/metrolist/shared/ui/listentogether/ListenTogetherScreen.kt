@@ -3,6 +3,7 @@
 package com.metrolist.shared.ui.listentogether
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
@@ -12,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +34,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -133,6 +136,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
@@ -352,6 +356,7 @@ import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.ShareUrls
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -2471,6 +2476,9 @@ private fun RoomChatMessage(
 ) {
     var menuExpanded by remember(message.messageId) { mutableStateOf(false) }
     var shown by remember(message.messageId) { mutableStateOf(!animateIn) }
+    val swipeOffset = remember(message.messageId) { Animatable(0f) }
+    val swipeScope = rememberCoroutineScope()
+    val swipeThreshold = with(LocalDensity.current) { 72.dp.toPx() }
     LaunchedEffect(message.messageId) { shown = true }
     AnimatedVisibility(
         visible = shown,
@@ -2510,6 +2518,25 @@ private fun RoomChatMessage(
                 modifier =
                     Modifier
                         .widthIn(max = 300.dp)
+                        .offset { IntOffset(swipeOffset.value.roundToInt(), 0) }
+                        .pointerInput(message.messageId) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    if (swipeOffset.value >= swipeThreshold) onReply()
+                                    swipeScope.launch { swipeOffset.animateTo(0f) }
+                                },
+                                onDragCancel = {
+                                    swipeScope.launch { swipeOffset.animateTo(0f) }
+                                },
+                            ) { change, dragAmount ->
+                                change.consume()
+                                swipeScope.launch {
+                                    swipeOffset.snapTo(
+                                        (swipeOffset.value + dragAmount).coerceIn(0f, swipeThreshold * 1.4f),
+                                    )
+                                }
+                            }
+                        }
                         .combinedClickable(
                             onClick = { if (failed) onRetry() },
                             onLongClick = { menuExpanded = true },

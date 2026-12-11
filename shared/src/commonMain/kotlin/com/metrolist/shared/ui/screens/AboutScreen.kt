@@ -83,11 +83,9 @@ import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.about_play_favorite_song
 import com.metrolist.shared.generated.resources.app_name
-import com.metrolist.shared.generated.resources.audici_big_thanks
 import com.metrolist.shared.generated.resources.audici_supporter
 import com.metrolist.shared.generated.resources.audici_supporter_name
 import com.metrolist.shared.generated.resources.audici_supporter_ucii
-import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.audici_stands_with_palestine
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.build_type_debug
@@ -224,14 +222,6 @@ fun AboutScreen(
                 onLogoClick = ::handleLogoClick,
             )
 
-            Text(
-                text = stringResource(Res.string.audici_tagline),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = colorScheme.onSurfaceVariant,
-            )
-
             CollaboratorsList(
                 contributors = listOf(AboutContributors.lead),
                 text = text,
@@ -278,12 +268,6 @@ fun AboutScreen(
                         text = stringResource(Res.string.audici_supporter_name),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                        color = colorScheme.primary,
-                    )
-                    Text(
-                        text = stringResource(Res.string.audici_big_thanks),
-                        style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                         color = colorScheme.primary,
                     )
