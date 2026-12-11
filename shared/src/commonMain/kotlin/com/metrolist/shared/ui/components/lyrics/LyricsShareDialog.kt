@@ -34,9 +34,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -68,26 +70,37 @@ import com.metrolist.shared.generated.resources.audici_edit_lyrics
 import com.metrolist.shared.generated.resources.audici_song_by
 import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.background_color
+import com.metrolist.shared.generated.resources.blurred_artwork
 import com.metrolist.shared.generated.resources.cancel
+import com.metrolist.shared.generated.resources.gradient
 import com.metrolist.shared.generated.resources.logo_transparent
-import com.metrolist.shared.generated.resources.lyrics_share_artwork_failed
-import com.metrolist.shared.generated.resources.lyrics_share_color
-import com.metrolist.shared.generated.resources.lyrics_share_failed
 import com.metrolist.shared.generated.resources.lyrics
+import com.metrolist.shared.generated.resources.lyrics_share_artwork_failed
+import com.metrolist.shared.generated.resources.lyrics_share_auto_fit
+import com.metrolist.shared.generated.resources.lyrics_share_color
+import com.metrolist.shared.generated.resources.lyrics_share_content_scale
+import com.metrolist.shared.generated.resources.lyrics_share_failed
 import com.metrolist.shared.generated.resources.lyrics_share_text
-import com.metrolist.shared.generated.resources.song
-import com.metrolist.shared.generated.resources.preview
+import com.metrolist.shared.generated.resources.lyrics_share_text_size
 import com.metrolist.shared.generated.resources.now_playing
+import com.metrolist.shared.generated.resources.player_background_style
+import com.metrolist.shared.generated.resources.preview
+import com.metrolist.shared.generated.resources.secondary_text_color
+import com.metrolist.shared.generated.resources.settings_solid
 import com.metrolist.shared.generated.resources.share_as_text
+import com.metrolist.shared.generated.resources.song
+import com.metrolist.shared.generated.resources.text_color
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.Dialog
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.LazyListScrollbar
+import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.toImageBitmap
 import com.metrolist.shared.utils.ShareUrls
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -97,7 +110,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 @Composable
 fun LyricsShareDialog(
@@ -125,10 +137,6 @@ fun LyricsShareDialog(
             decodeLyricsImageStyle(
                 Settings.shared.lyricsShareImageStyle,
                 alignment = TextAlign.Left,
-            ).copy(
-                background = LyricsImageBackground.SOLID,
-                textScale = 1f,
-                contentScale = 1f,
             ),
         )
     }
@@ -175,13 +183,10 @@ fun LyricsShareDialog(
     val appName = stringResource(Res.string.app_name)
     val tagline = stringResource(Res.string.audici_tagline)
     val direction = LocalLayoutDirection.current
-    val backgroundLuminance =
-        0.299f * style.backgroundColor.red + 0.587f * style.backgroundColor.green + 0.114f * style.backgroundColor.blue
-    val cardStyle =
-        style.copy(
-            textColor = if (backgroundLuminance > 0.6f) Color.Black else Color.White,
-            secondaryColor = if (backgroundLuminance > 0.6f) Color.Black.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.7f),
-        )
+    // Gaya edit kartu dipakai apa adanya: warna latar, gaya latar, warna
+    // teks, warna teks sekunder, ukuran teks, dan skala konten pilihan
+    // user. Jangan ditimpa otomatis dan jangan dihilangkan lagi.
+    val cardStyle = style
     val nowPlayingLabel = stringResource(Res.string.now_playing)
     var bitmap by remember(text, cardStyle, artwork, songCard) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(
@@ -295,6 +300,70 @@ fun LyricsShareDialog(
                         }
                         if (artworkFailed) item { Text(stringResource(Res.string.lyrics_share_artwork_failed)) }
                         item {
+                            Text(
+                                stringResource(Res.string.lyrics_share_text_size, (style.textScale * 100).roundToInt()),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                            val textScaleState = rememberSliderState(value = style.textScale, trackRange = 0.5f..2f)
+                            textScaleState.value = style.textScale
+                            Slider(
+                                modifier = Modifier.retainPlaybackKeyFocus().height(28.dp),
+                                state = textScaleState,
+                                onValueChange = { style = style.copy(textScale = it) },
+                                enabled = !busy,
+                            )
+                            Text(
+                                stringResource(Res.string.lyrics_share_content_scale, (style.contentScale * 100).roundToInt()),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                            val contentScaleState = rememberSliderState(value = style.contentScale, trackRange = 0.6f..1.35f)
+                            contentScaleState.value = style.contentScale
+                            Slider(
+                                modifier = Modifier.retainPlaybackKeyFocus().height(28.dp),
+                                state = contentScaleState,
+                                onValueChange = { style = style.copy(contentScale = it) },
+                                enabled = !busy,
+                            )
+                            TextButton(
+                                enabled = !busy,
+                                onClick = { style = style.copy(textScale = 1f, contentScale = 1f) },
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(Res.string.lyrics_share_auto_fit), maxLines = 1, softWrap = false)
+                            }
+                        }
+                        item {
+                            Text(stringResource(Res.string.player_background_style), maxLines = 1, softWrap = false)
+                            val backgroundScrollState = rememberScrollState()
+                            Row(
+                                Modifier.fillMaxWidth().carouselScroll(backgroundScrollState).horizontalScroll(backgroundScrollState),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                LyricsImageBackground.entries.forEach { background ->
+                                    ExpressiveFilterChip(
+                                        selected = style.background == background,
+                                        enabled = !busy && (background == LyricsImageBackground.SOLID || artwork != null),
+                                        onClick = { style = style.copy(background = background) },
+                                        label = {
+                                            Text(
+                                                stringResource(
+                                                    when (background) {
+                                                        LyricsImageBackground.SOLID -> Res.string.settings_solid
+                                                        LyricsImageBackground.BLUR -> Res.string.blurred_artwork
+                                                        LyricsImageBackground.GRADIENT -> Res.string.gradient
+                                                    },
+                                                ),
+                                                maxLines = 1,
+                                                softWrap = false,
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        item {
                             LyricsColorSwatches(
                                     stringResource(Res.string.background_color),
                                     (
@@ -310,6 +379,25 @@ fun LyricsShareDialog(
                                     style.backgroundColor,
                                     !busy,
                             ) { style = style.copy(backgroundColor = it) }
+                        }
+                        item {
+                            LyricsColorSwatches(
+                                stringResource(Res.string.text_color),
+                                (palette + listOf(Color.White, Color.Black, Color(0xFF1DB954))).distinct(),
+                                style.textColor,
+                                !busy,
+                            ) { style = style.copy(textColor = it) }
+                        }
+                        item {
+                            LyricsColorSwatches(
+                                stringResource(Res.string.secondary_text_color),
+                                (
+                                    palette.map { it.copy(alpha = 0.7f) } +
+                                        listOf(Color.White.copy(alpha = 0.7f), Color.Black.copy(alpha = 0.7f), Color(0xFF1DB954))
+                                ).distinct(),
+                                style.secondaryColor,
+                                !busy,
+                            ) { style = style.copy(secondaryColor = it) }
                         }
                     }
                     LazyListScrollbar(scrollState, Modifier.align(Alignment.CenterEnd))

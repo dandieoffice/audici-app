@@ -182,6 +182,7 @@ internal fun renderLyricsImage(
                 maxLines: Int = 1,
                 fontWeight: FontWeight = FontWeight.Medium,
                 letterSpacing: Float = 0f,
+                centerAlign: Boolean = false,
             ) {
                 fun measure(fontSize: Float) =
                     textMeasurer.measure(
@@ -212,16 +213,28 @@ internal fun renderLyricsImage(
                     resolvedFontSize = (resolvedFontSize - 0.25f).coerceAtLeast(4f)
                     textLayout = measure(resolvedFontSize)
                 }
-                drawText(textLayout, topLeft = Offset(x * scale, y * scale))
+                val drawX =
+                    if (centerAlign) {
+                        x + (maxWidth - textLayout.size.width / scale) / 2f
+                    } else {
+                        x
+                    }
+                drawText(textLayout, topLeft = Offset(drawX * scale, y * scale))
             }
 
             if (songCard) {
-                // Kartu Sedang Diputar: sampul besar rounded rata kiri,
-                // garis hijau kecil, label, judul, artis. Logo statis di
-                // pojok kiri bawah, digambar di bagian footer di bawah.
-                val left = 28f
-                val top = 18f
-                val side = 184f
+                // Kartu Sedang Diputar seimbang: sampul besar di tengah,
+                // garis hijau, label, judul, dan artis di tengah bawahnya,
+                // tidak dempet kiri dan kanan tidak kosong lebar. Logo
+                // statis pojok kiri bawah digambar di footer di bawah.
+                // Skala konten dan ukuran teks edit kartu berlaku juga di
+                // kartu lagu, dibatasi biar tidak nabrak logo statis bawah.
+                val top = 14f
+                val side = (196f * contentScale).coerceIn(150f, 196f)
+                val left = (340f - side) / 2f
+                val textX = 32f
+                val textWidth = 340f - 2f * textX
+                val songTextScale = style.textScale.coerceIn(0.7f, 1.25f)
                 artwork?.let {
                     val clip =
                         Path().apply {
@@ -239,33 +252,43 @@ internal fun renderLyricsImage(
                 }
                 drawRoundRect(
                     Color(0xFF1DB954),
-                    topLeft = Offset(left * scale, (top + side + 12f) * scale),
+                    topLeft = Offset((340f - 28f) / 2f * scale, (top + side + 9f) * scale),
                     size = Size(28f * scale, 3f * scale),
                     cornerRadius = CornerRadius(2f * scale),
                 )
                 if (nowPlayingLabel.isNotBlank()) {
                     label(
                         nowPlayingLabel.uppercase(),
-                        left,
-                        top + side + 20f,
-                        10f,
+                        textX,
+                        top + side + 16f,
+                        10f * songTextScale,
                         style.secondaryColor,
-                        layout.lyricsWidth,
+                        textWidth,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.12f,
+                        centerAlign = true,
                     )
                 }
                 label(
                     title,
-                    left,
-                    top + side + 36f,
-                    21f,
+                    textX,
+                    top + side + 30f,
+                    21f * songTextScale,
                     style.textColor,
-                    layout.lyricsWidth,
+                    textWidth,
                     shrinkToFit = true,
                     fontWeight = FontWeight.Bold,
+                    centerAlign = true,
                 )
-                label(artist, left, top + side + 62f, 15f, style.secondaryColor, layout.lyricsWidth)
+                label(
+                    artist,
+                    textX,
+                    top + side + 54f,
+                    15f * songTextScale,
+                    style.secondaryColor,
+                    textWidth,
+                    centerAlign = true,
+                )
             } else {
                 artwork?.let {
                     val topLeft = Offset(layout.artworkX * scale, layout.artworkTop * scale)
