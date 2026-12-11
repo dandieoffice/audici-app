@@ -457,6 +457,7 @@ class Room:
         self.last_update = now_ms()
         self.volume = 1.0
         self.queue = []
+        self.queue_added_at = []  # sejajar queue: kapan lagu masuk antrean kanonis
         self.queue_title = None
         self.revision = 0
         self.buffer_ready = {}      # user_id -> (track_id, track_revision)
@@ -646,9 +647,10 @@ async def approve_suggestion(room: Room, suggestion_id, origin_user_id):
     if entry is None:
         return False
     _from_user_id, track = entry
-    room.queue = room.queue + [track]
     room.revision += 1
     room.last_update = now_ms()
+    room.queue = room.queue + [track]
+    room.queue_added_at = room.queue_added_at + [room.last_update]
     await broadcast(room, "suggestion_approved",
                     {"suggestion_id": suggestion_id, "track_info": track})
     await broadcast(room, "sync_playback",
@@ -763,6 +765,43 @@ def _with_attribution(room: Room, queue):
     return out
 
 
+def _set_room_queue(room: Room, queue):
+    """Ganti antrean kanonis sambil mempertahankan waktu masuk lagu lama."""
+    old_by_id = {}
+    for track, added_at in zip(room.queue, room.queue_added_at):
+        old_by_id.setdefault(track["id"], []).append(added_at)
+    now = now_ms()
+    room.queue = list(queue or [])
+    room.queue_added_at = [
+        old_by_id[track["id"]].pop(0) if old_by_id.get(track["id"]) else now
+        for track in room.queue
+    ]
+
+
+def _preserve_queue_additions_after_snapshot(room: Room, incoming, captured_at, current_track_id):
+    """Jangan biarkan snapshot host lama menghapus usulan member yang baru masuk.
+
+    Host bisa mengambil snapshot antrean sebelum usulan member disetujui,
+    lalu mengirim change_track sesudah relay memasukkan usulan itu. Lagu
+    yang masuk sesudah captured_at snapshot bukan lagu yang sengaja
+    dihapus host, jadi dipertahankan di belakang antrean snapshot.
+    """
+    if not captured_at:
+        return list(incoming or [])
+    present = {}
+    for track in incoming or []:
+        present[track["id"]] = present.get(track["id"], 0) + 1
+    preserved = []
+    for track, added_at in zip(room.queue, room.queue_added_at):
+        if added_at <= captured_at or track["id"] == current_track_id:
+            continue
+        if present.get(track["id"], 0) > 0:
+            present[track["id"]] -= 1
+        else:
+            preserved.append(track)
+    return list(incoming or []) + preserved
+
+
 def apply_playback(room: Room, p, origin_user_id):
     """Cermin ListenTogetherProtocolReducer klien + revision/server_time dari server."""
     action = p["action"]
@@ -783,24 +822,29 @@ def apply_playback(room: Room, p, origin_user_id):
         room.current_track = p.get("track_info")
         room.position = p["position"] or 0
         room.is_playing = False
-        room.queue = list(p.get("queue") or [])
+        _set_room_queue(room, _preserve_queue_additions_after_snapshot(
+            room, p.get("queue") or [], p.get("captured_at_server_time"),
+            (p.get("track_info") or {}).get("id") or p.get("track_id")))
         room.queue_title = p.get("queue_title")
         room.buffer_ready.clear()
     elif action == "sync_queue":
-        room.queue = list(p.get("queue") or [])
+        _set_room_queue(room, _preserve_queue_additions_after_snapshot(
+            room, p.get("queue") or [], p.get("captured_at_server_time"),
+            (room.current_track or {}).get("id")))
         room.queue_title = p.get("queue_title")
     elif action == "queue_add":
         if p.get("queue"):
-            room.queue = list(p["queue"])
+            _set_room_queue(room, p["queue"])
         elif p.get("track_info"):
-            room.queue = ([p["track_info"]] + room.queue) if p.get("insert_next") else room.queue + [p["track_info"]]
+            _set_room_queue(room, ([p["track_info"]] + room.queue)
+                            if p.get("insert_next") else room.queue + [p["track_info"]])
     elif action == "queue_remove":
         if p.get("queue"):
-            room.queue = list(p["queue"])
+            _set_room_queue(room, p["queue"])
         else:
-            room.queue = [t for t in room.queue if t["id"] != p.get("track_id")]
+            _set_room_queue(room, [t for t in room.queue if t["id"] != p.get("track_id")])
     elif action == "queue_clear":
-        room.queue = []
+        _set_room_queue(room, [])
     elif action == "set_volume":
         room.volume = min(1.0, max(0.0, p.get("volume", room.volume)))
     # skip_next/skip_prev: state menyusul lewat change_track host

@@ -141,6 +141,20 @@ async def main():
     assert queue[1]["suggested_by"] == "Host", queue
     print("PASS usulan host langsung masuk antrean bareng")
 
+    # snapshot change_track host diambil sebelum lagu2 masuk antrean:
+    # antrean kosong di snapshot lama tidak boleh menghapus lagu2
+    buf = bytearray()
+    base.w_str(buf, 1, "change_track")
+    base.w_str(buf, 2, "lagu1")
+    base.w_long(buf, 3, 0)
+    w_bytes(buf, 4, track_bytes("lagu1", "Lagu Partner"))
+    base.w_long(buf, 11, 1)
+    await host.send(base.envelope("playback_action", bytes(buf)))
+    raw, _ = await base.recv_type(guest, "sync_playback")
+    queue = [decode_track(t) for t in base.fields(raw).get(6, [])]
+    assert [t["id"] for t in queue] == ["lagu2"], queue
+    print("PASS snapshot change_track lama tidak menghapus usulan member")
+
     # reaksi partner: sampai ke host + echo pengirim, identitas distempel
     await guest.send(base.envelope("room_reaction", base.encode_payload("", [
         (1, "s", "r1"), (2, "s", "palsu"), (4, "s", "heart")])))

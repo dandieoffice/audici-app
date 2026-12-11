@@ -466,6 +466,15 @@ class ListenTogetherManager(
     // biar lagu lama tidak numpuk dan antrean bisa dicustom berdua.
     // Sambung ulang sesi yang sama tidak mengosongkan lagi.
     private var duoQueueClearedOnJoin = false
+    // Lagu usulan member yang sudah disetujui relay. Snapshot antrean host
+    // bisa diambil sebelum usulan ini sampai ke antrean lokal host, terutama
+    // pas ganti ke lagu berikutnya; tanpa perlindungan ini snapshot lama
+    // itu menimpa antrean kanonis dan lagu member hilang. Lagu di daftar
+    // ini selalu digabung balik ke antrean sampai lagu itu diputar atau
+    // dihapus/dikosongkan secara eksplisit.
+    private val protectedQueueTracks = mutableListOf<TrackInfo>()
+    private val explicitlyRemovedQueueTrackRevisions = mutableMapOf<String, Long>()
+    private val rememberedQueueAddKeys = mutableSetOf<String>()
     private var lastQueueTitle: String? = null
     private var upcomingQueueInput: List<SongItem>? = null
     private var upcomingCurrentId: String? = null
@@ -1021,7 +1030,7 @@ class ListenTogetherManager(
         val queue = _roomState.value?.queue.orEmpty().toMutableList()
         if (index !in queue.indices) return false
         queue.removeAt(index)
-        return publishRoomQueue(queue)
+        return publishRoomQueue(queue, action = PlaybackActions.QUEUE_REMOVE)
     }
 
     /** Hapus beberapa lagu yang ditandai sekaligus, tersinkron ke partner. */
@@ -1030,7 +1039,7 @@ class ListenTogetherManager(
         val queue = _roomState.value?.queue.orEmpty()
         val remaining = queue.filterIndexed { index, _ -> index !in indexes }
         if (remaining.size == queue.size) return false
-        return publishRoomQueue(remaining)
+        return publishRoomQueue(remaining, action = PlaybackActions.QUEUE_REMOVE)
     }
 
     /**
@@ -1063,7 +1072,7 @@ class ListenTogetherManager(
                     playback.setPlayingFromRemote(true)
                     // Paksa antrean balik ke urutan semula persis, jaga-jaga
                     // acak lokal sempat mengacak daftar sesudah lagu ini.
-                    publishRoomQueue(queue)
+                    publishRoomQueue(queue, preserveProtectedTracks = true)
                 }
                 true
             }
@@ -1088,27 +1097,119 @@ class ListenTogetherManager(
     fun clearRoomQueue(): Boolean {
         if (!_isInRoom.value) return false
         if (_roomState.value?.queue.isNullOrEmpty()) return false
-        return publishRoomQueue(emptyList())
+        return publishRoomQueue(emptyList(), action = PlaybackActions.QUEUE_CLEAR)
     }
 
-    private fun publishRoomQueue(queue: List<TrackInfo>): Boolean {
-        _roomState.value = _roomState.value?.copy(queue = queue)
+    private fun publishRoomQueue(
+        queue: List<TrackInfo>,
+        preserveProtectedTracks: Boolean = false,
+        action: String = PlaybackActions.SYNC_QUEUE,
+    ): Boolean {
+        val effectiveQueue = if (preserveProtectedTracks) mergeProtectedQueueTracks(queue) else queue
+        retainProtectedQueueTracks(effectiveQueue)
+        _roomState.value = _roomState.value?.copy(queue = effectiveQueue)
         scope.launch {
             // Serial dengan publikasi host biar pengosongan antrean pas
             // join tidak ketimpa snapshot antrean lama dari observer.
             hostPublicationMutex.withLock {
-                applyCanonicalQueue(queue)
+                applyCanonicalQueue(effectiveQueue)
                 sendPlaybackAction(
                     PlaybackActionPayload(
-                        PlaybackActions.SYNC_QUEUE,
+                        action,
                         trackId = playback.currentSong.value?.id,
-                        queue = queue,
+                        queue = effectiveQueue,
                         queueTitle = _roomState.value?.queueTitle,
                     ),
                 )
             }
         }
         return true
+    }
+
+    private fun rememberProtectedQueueTrack(
+        track: TrackInfo,
+        revision: Long,
+    ): Boolean =
+        synchronized(participationLock) {
+            val addKey = "$revision:${track.id}"
+            if (revision > 0L && !rememberedQueueAddKeys.add(addKey)) return@synchronized false
+            val removedAtRevision = explicitlyRemovedQueueTrackRevisions[track.id]
+            if (revision > 0L && removedAtRevision != null && revision <= removedAtRevision) {
+                false
+            } else {
+                if (revision > 0L) explicitlyRemovedQueueTrackRevisions.remove(track.id)
+                protectedQueueTracks += track
+                true
+            }
+        }
+
+    private fun mergeProtectedQueueTracks(queue: List<TrackInfo>): List<TrackInfo> {
+        val protected = synchronized(participationLock) { protectedQueueTracks.toList() }
+        if (protected.isEmpty()) return queue
+        val present = queue.groupingBy { it.id }.eachCount().toMutableMap()
+        val missing =
+            protected.filter { track ->
+                val count = present[track.id] ?: 0
+                if (count > 0) {
+                    present[track.id] = count - 1
+                    false
+                } else {
+                    true
+                }
+            }
+        return if (missing.isEmpty()) queue else queue + missing
+    }
+
+    private fun retainProtectedQueueTracks(queue: List<TrackInfo>) {
+        synchronized(participationLock) {
+            if (protectedQueueTracks.isEmpty()) return
+            val protectedCounts = protectedQueueTracks.groupingBy { it.id }.eachCount().toMutableMap()
+            val retained =
+                queue.filter { track ->
+                    val count = protectedCounts[track.id] ?: 0
+                    if (count > 0) {
+                        protectedCounts[track.id] = count - 1
+                        true
+                    } else {
+                        false
+                    }
+                }
+            protectedCounts.forEach { (trackId, missingCount) ->
+                if (missingCount > 0) {
+                    explicitlyRemovedQueueTrackRevisions[trackId] = revisionFilter.revision
+                }
+            }
+            protectedQueueTracks.clear()
+            protectedQueueTracks += retained
+        }
+    }
+
+    private fun seedProtectedQueueTracks(queue: List<TrackInfo>) {
+        synchronized(participationLock) {
+            protectedQueueTracks.clear()
+            protectedQueueTracks += queue
+            explicitlyRemovedQueueTrackRevisions.clear()
+            rememberedQueueAddKeys.clear()
+        }
+    }
+
+    private fun clearProtectedQueueTracks() {
+        synchronized(participationLock) {
+            protectedQueueTracks.clear()
+            explicitlyRemovedQueueTrackRevisions.clear()
+            rememberedQueueAddKeys.clear()
+        }
+    }
+
+    private fun pruneProtectedQueueTrackNowPlaying(
+        trackId: String?,
+        previousTrackId: String?,
+    ) {
+        if (trackId == null || trackId == previousTrackId) return
+        synchronized(participationLock) {
+            val index = protectedQueueTracks.indexOfFirst { it.id == trackId }
+            if (index >= 0) protectedQueueTracks.removeAt(index)
+        }
     }
 
     /**
@@ -1926,8 +2027,12 @@ class ListenTogetherManager(
             val capturedAt = serverClock.serverTimeNow()
             val observedSequence = nextHostSequence()
             val positionBucket = position / 3_000L
-            val upcoming = publishedUpcomingTrackInfo()
             val previousTrackId = lastTrackId ?: _roomState.value?.currentTrack?.id
+            pruneProtectedQueueTrackNowPlaying(trackId, previousTrackId)
+            // Snapshot lokal host bisa belum memuat usulan member yang baru
+            // disetujui relay. Gabung balik sebelum diterbitkan, terutama
+            // pada change_track, biar antrean host tidak menimpa usulan itu.
+            val upcoming = mergeProtectedQueueTracks(publishedUpcomingTrackInfo())
             _roomState.value =
                 _roomState.value?.copy(
                     currentTrack = song?.toTrackInfo(),
@@ -2753,6 +2858,7 @@ class ListenTogetherManager(
         revisionFilter.reset()
         _chatMessages.value = emptyList()
         duoQueueClearedOnJoin = false
+        clearProtectedQueueTracks()
         playback.currentSong.value?.let { rememberSuggestedBy(it.id, _username.value) }
         _roomState.value =
             RoomState(
@@ -2833,6 +2939,7 @@ class ListenTogetherManager(
         // berdua tanpa lagu lama yang numpuk.
         val duoJoin = payload.state.users.size <= 2
         duoQueueClearedOnJoin = duoJoin
+        if (duoJoin) clearProtectedQueueTracks() else seedProtectedQueueTracks(payload.state.queue)
         val joinedState = if (duoJoin) payload.state.copy(queue = emptyList()) else payload.state
         _roomState.value = joinedState
         persistSession(isHost = false)
@@ -2849,7 +2956,9 @@ class ListenTogetherManager(
             // Join lagi di sesi yang sama tidak mengosongkan antrean custom.
             if (!duoQueueClearedOnJoin && (_roomState.value?.users?.size ?: 0) < 2) {
                 duoQueueClearedOnJoin = true
-                publishRoomQueue(emptyList())
+                // Usulan yang sudah masuk sesudah partner join tidak ikut
+                // terhapus oleh pengosongan awal ini.
+                publishRoomQueue(emptyList(), preserveProtectedTracks = true)
             }
         }
         _roomState.value =
@@ -2894,8 +3003,42 @@ class ListenTogetherManager(
     private suspend fun handlePlaybackAction(payload: PlaybackActionPayload) {
         rememberQueueAttribution(payload.queue.orEmpty())
         payload.trackInfo?.let { rememberSuggestedBy(it.id, it.suggestedBy) }
+        val protectedSuggestion =
+            payload.action == PlaybackActions.QUEUE_ADD &&
+                payload.trackInfo?.let { rememberProtectedQueueTrack(it, payload.revision) } == true
         if (hasOlderRevisionTimestamp(payload.revision, payload.serverTime)) return
         if (!revisionFilter.accept(payload.revision)) {
+            // Echo change_track/sync_queue host bisa sampai lebih dulu dan
+            // menaikkan revisi, padahal snapshotnya diambil sebelum usulan
+            // member disetujui. Queue_add yang terlambat ini bukan sampah:
+            // gabung lagunya balik dan, di host, terbitkan ulang antrean
+            // yang benar ke relay biar tidak hilang di kedua sisi.
+            if (protectedSuggestion) {
+                hostPublicationMutex.withLock {
+                    val currentQueue = _roomState.value?.queue.orEmpty()
+                    val mergedQueue = mergeProtectedQueueTracks(currentQueue)
+                    if (mergedQueue != currentQueue) {
+                        _roomState.value = _roomState.value?.copy(queue = mergedQueue)
+                        applyCanonicalQueue(mergedQueue)
+                        if (_role.value == ListenTogetherRoomRole.HOST) {
+                            _roomState.value =
+                                _roomState.value?.copy(queue = mergeProtectedQueueTracks(currentUpcomingTrackInfo()))
+                            if (
+                                sendPlaybackAction(
+                                    PlaybackActionPayload(
+                                        PlaybackActions.SYNC_QUEUE,
+                                        trackId = playback.currentSong.value?.id,
+                                        queue = mergedQueue,
+                                        queueTitle = _roomState.value?.queueTitle,
+                                    ),
+                                )
+                            ) {
+                                lastQueueSnapshot = mergedQueue
+                            }
+                        }
+                    }
+                }
+            }
             log(ListenTogetherLogLevel.DEBUG, "Stale playback revision ignored")
             return
         }
@@ -2908,6 +3051,12 @@ class ListenTogetherManager(
             hostPublicationMutex.withLock {
                 val previous = _roomState.value
                 _roomState.value = _roomState.value?.let { ListenTogetherProtocolReducer.reduce(it, payload) }
+                if (payload.action == PlaybackActions.QUEUE_REMOVE || payload.action == PlaybackActions.QUEUE_CLEAR) {
+                    retainProtectedQueueTracks(_roomState.value?.queue.orEmpty())
+                } else {
+                    _roomState.value =
+                        _roomState.value?.copy(queue = mergeProtectedQueueTracks(_roomState.value?.queue.orEmpty()))
+                }
                 // Reapplying host acknowledgements could undo newer local queue edits.
                 val legacyEchoIndex =
                     if (_role.value == ListenTogetherRoomRole.HOST && payload.originUserId == null &&
@@ -2924,7 +3073,10 @@ class ListenTogetherManager(
                 val ownEcho =
                     _role.value == ListenTogetherRoomRole.HOST &&
                         (payload.originUserId == _userId.value || legacyEchoIndex >= 0)
-                if (ownEcho) _roomState.value = _roomState.value?.copy(queue = currentUpcomingTrackInfo())
+                if (ownEcho) {
+                    _roomState.value =
+                        _roomState.value?.copy(queue = mergeProtectedQueueTracks(currentUpcomingTrackInfo()))
+                }
                 if (_isInRoom.value && _role.value != ListenTogetherRoomRole.NONE && !ownEcho) {
                     val published = lastQueueSnapshot
                     val canonical =
@@ -2937,13 +3089,20 @@ class ListenTogetherManager(
                         }
                     applyCanonicalQueue(canonical)
                     if (_role.value == ListenTogetherRoomRole.HOST) {
-                        _roomState.value = _roomState.value?.copy(queue = currentUpcomingTrackInfo())
+                        _roomState.value =
+                            _roomState.value?.copy(queue = mergeProtectedQueueTracks(currentUpcomingTrackInfo()))
                     }
                 }
             }
             return
         }
+        val previousCurrentTrackId = _roomState.value?.currentTrack?.id
         _roomState.value = _roomState.value?.let { ListenTogetherProtocolReducer.reduce(it, payload) }
+        if (payload.action == PlaybackActions.CHANGE_TRACK) {
+            pruneProtectedQueueTrackNowPlaying(payload.trackInfo?.id ?: payload.trackId, previousCurrentTrackId)
+            _roomState.value =
+                _roomState.value?.copy(queue = mergeProtectedQueueTracks(_roomState.value?.queue.orEmpty()))
+        }
         if (_role.value != ListenTogetherRoomRole.GUEST) return
         // Setiap aksi host menaikkan revisi server. Ack buffer_ready tamu
         // membawa revisi change_track; tanpa kirim ulang dengan revisi
@@ -2995,7 +3154,9 @@ class ListenTogetherManager(
                     }
                     startRemotePlayback(
                         track = track,
-                        queue = payload.queue.orEmpty().takeIf { payload.replaceQueue || payload.revision > 0L },
+                        queue =
+                            _roomState.value?.queue.orEmpty()
+                                .takeIf { payload.replaceQueue || payload.revision > 0L },
                         position = payload.position ?: 0L,
                         playing = false,
                         effectiveAtServerTime = payload.serverTime,
@@ -3027,13 +3188,16 @@ class ListenTogetherManager(
         payload.currentTrack?.let { rememberSuggestedBy(it.id, it.suggestedBy) }
         if (hasOlderRevisionTimestamp(payload.revision, payload.lastUpdate)) return
         if (!revisionFilter.accept(payload.revision)) return
+        pruneProtectedQueueTrackNowPlaying(payload.currentTrack?.id, _roomState.value?.currentTrack?.id)
+        val mergedQueue =
+            mergeProtectedQueueTracks(payload.queue ?: _roomState.value?.queue.orEmpty())
         _roomState.value =
             _roomState.value?.copy(
                 currentTrack = payload.currentTrack,
                 isPlaying = payload.isPlaying,
                 position = payload.position,
                 lastUpdate = payload.lastUpdate,
-                queue = payload.queue ?: _roomState.value?.queue.orEmpty(),
+                queue = mergedQueue,
                 volume = payload.volume ?: _roomState.value?.volume ?: 1f,
                 revision = maxOf(_roomState.value?.revision ?: 0L, payload.revision),
                 queueTitle = payload.queueTitle,
@@ -3044,18 +3208,25 @@ class ListenTogetherManager(
             _failedRoomTrack.value = null
             cancelRemotePlayback()
             playback.setPlayingFromRemote(false)
-            payload.queue?.let { applyCanonicalQueue(it) }
+            if (payload.queue != null) applyCanonicalQueue(mergedQueue)
             applyHostVolume(payload.volume)
             return
         }
         if (hasLoadedRoomTrack || loadingTrackId == track.id) {
-            payload.queue?.let { applyCanonicalQueue(it) }
+            if (payload.queue != null) applyCanonicalQueue(mergedQueue)
             if (!updatePendingBarrier(track.id, payload.position, payload.lastUpdate, payload.isPlaying) && loadingTrackId == null) {
                 syncPosition(payload.position, payload.lastUpdate, payload.isPlaying)
                 playback.setPlayingFromRemote(payload.isPlaying)
             }
         } else {
-            startRemotePlayback(track, payload.queue, payload.position, payload.isPlaying, payload.lastUpdate, barrier = false)
+            startRemotePlayback(
+                track,
+                payload.queue?.let { mergedQueue },
+                payload.position,
+                payload.isPlaying,
+                payload.lastUpdate,
+                barrier = false,
+            )
         }
         applyHostVolume(payload.volume)
     }
@@ -3131,6 +3302,7 @@ class ListenTogetherManager(
                 fallbackUsername = payload.state.users.firstOrNull { it.userId == payload.state.hostId }?.username,
             )
             payload.state.currentTrack?.let { track -> rememberSuggestedBy(track.id, track.suggestedBy) }
+            seedProtectedQueueTracks(payload.state.queue)
             _roomState.value = payload.state
             persistSession(payload.isHost)
             markRoomActive()
@@ -3164,7 +3336,7 @@ class ListenTogetherManager(
                 val position = playback.currentPositionMs()
                 val capturedAt = serverClock.serverTimeNow()
                 val positionBucket = position / 3_000L
-                val upcoming = publishedUpcomingTrackInfo()
+                val upcoming = mergeProtectedQueueTracks(publishedUpcomingTrackInfo())
                 val volume = playback.volume.value
                 lastTrackId = trackId
                 lastTrackInstanceId = playback.playbackInstanceId()
@@ -3478,7 +3650,7 @@ class ListenTogetherManager(
     }
 
     private suspend fun applyCanonicalQueue(queue: List<TrackInfo>) {
-        val canonical = canonicalUpcomingQueue(queue)
+        val canonical = mergeProtectedQueueTracks(canonicalUpcomingQueue(queue))
         // An idle room has no loaded track, so the guest loading guard would defer the clear forever
         // and leave a queue from an earlier session saved on disk. Handle that confirmed clear first.
         if (clearIdleGuestQueue(canonical)) return
@@ -3495,11 +3667,13 @@ class ListenTogetherManager(
         val localUpcoming = if (currentId == null) currentQueue else currentQueue.drop(currentIndex + 1)
         val published = lastQueueSnapshot
         val target =
-            if (_role.value == ListenTogetherRoomRole.HOST && published != null && currentUpcomingTrackInfo() != published) {
-                reconcileHostQueue(published, currentUpcomingTrackInfo(), canonical)
-            } else {
-                canonical
-            }
+            mergeProtectedQueueTracks(
+                if (_role.value == ListenTogetherRoomRole.HOST && published != null && currentUpcomingTrackInfo() != published) {
+                    reconcileHostQueue(published, currentUpcomingTrackInfo(), canonical)
+                } else {
+                    canonical
+                },
+            )
         val localById = localUpcoming.groupBy { it.id }.mapValues { (_, songs) -> ArrayDeque(songs) }
         val merged = target.map { track -> track.mergeInto(localById[track.id]?.removeFirstOrNull()) }
         // An idle room with no playable tracks is an explicit clear even when the live queue is already empty;
@@ -3722,6 +3896,7 @@ class ListenTogetherManager(
         _chatMessages.value = emptyList()
         _reactions.value = emptyList()
         duoQueueClearedOnJoin = false
+        clearProtectedQueueTracks()
         synchronized(participationLock) { queueSuggestedBy.clear() }
         synchronized(participationLock) {
             outgoingSuggestions.clear()
