@@ -44,6 +44,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -93,9 +94,7 @@ import com.metrolist.shared.generated.resources.build_type_release
 import com.metrolist.shared.generated.resources.devmode_already_active
 import com.metrolist.shared.generated.resources.devtools_enabled
 import com.metrolist.shared.generated.resources.play
-import com.metrolist.shared.generated.resources.stands_with_palestine
 import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.toPolygonShape
@@ -122,7 +121,7 @@ fun AboutScreen(
     onDevtoolsUnlocked: () -> Unit = {},
     onPlayFavoriteSong: ((videoId: String) -> Unit)? = null,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var logoClickCount by rememberSaveable { mutableIntStateOf(0) }
     var devtoolsUnlocked by remember { mutableStateOf(Settings.shared.devtoolsUnlocked) }
     val coroutineScope = rememberCoroutineScope()
@@ -175,8 +174,8 @@ fun AboutScreen(
         contentWindowInsets = WindowInsets(0),
         topBar = {
             if (onNavigateBack != null) {
-                CollapsingTopAppBar(
-                    title = text.title,
+                TopAppBar(
+                    title = { Text(text.title) },
                     navigationIcon = {
                         IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
                             Icon(
@@ -232,45 +231,58 @@ fun AboutScreen(
                 onContributorLongClick = onContributorLongClick,
             )
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            Column(Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(Res.string.audici_supporter),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                    color = colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                    color = colorScheme.primary,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 12.dp).semantics { heading() },
                 )
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier =
-                        Modifier
-                            .clip(MaterialTheme.shapes.medium)
-                            .clickable(role = Role.Button) {
-                                val _ = runCatching { uriHandler.openUri("https://www.instagram.com/hlyjyoo/") }
-                            }
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = colorScheme.surfaceContainer,
                 ) {
-                    Image(
-                        painter = painterResource(Res.drawable.audici_supporter_ucii),
-                        contentDescription = stringResource(Res.string.audici_supporter_name),
-                        contentScale = ContentScale.Crop,
+                    Row(
                         modifier =
                             Modifier
-                                .size(72.dp)
-                                .clip(CircleShape),
-                    )
-                    Text(
-                        text = stringResource(Res.string.audici_supporter_name),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                        color = colorScheme.primary,
-                    )
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) {
+                                    val _ = runCatching { uriHandler.openUri("https://www.instagram.com/hlyjyoo/") }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(Res.drawable.audici_supporter_ucii),
+                            contentDescription = stringResource(Res.string.audici_supporter_name),
+                            contentScale = ContentScale.Crop,
+                            modifier =
+                                Modifier
+                                    .size(64.dp)
+                                    .clip(CircleShape),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(Res.string.audici_supporter_name),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(Res.string.audici_supporter),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.ChevronRight,
+                            contentDescription = null,
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
 
@@ -292,14 +304,6 @@ fun AboutScreen(
                         .clip(MaterialTheme.shapes.medium)
                         .clickable(role = Role.Button, onClickLabel = text.license) { openCommunityLink(aboutLicenseLink) }
                         .padding(16.dp),
-            )
-
-            Text(
-                text = stringResource(Res.string.stands_with_palestine),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -353,12 +357,13 @@ private fun AppHeaderCard(
                 onClick = onLogoClick,
                 shape = RoundedCornerShape(28.dp),
                 color = colorScheme.primaryContainer,
-                modifier = Modifier.size(112.dp),
+                modifier = Modifier.size(96.dp),
             ) {
                 Image(
                     painter = logo,
                     contentDescription = stringResource(Res.string.app_name),
-                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize().padding(12.dp),
                 )
             }
 
