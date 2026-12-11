@@ -420,14 +420,6 @@
         <item quantity="other">%1$d lagu</item>
     </plurals>
     <string name="spotify_login_page_failed">Tidak dapat memuat proses masuk Spotify: %1$s</string>
-    <string name="spotify_oauth_title">Hubungkan akun Spotify</string>
-    <string name="spotify_oauth_guide">Playlist pribadi dan Lagu Disukai perlu aplikasi Spotify milikmu sendiri. Buka developer.spotify.com/dashboard, buat aplikasi, tambahkan redirect URI di bawah ini, lalu tempel Client ID-nya di sini. Playlist publik bisa diimpor dari link tanpa masuk akun.</string>
-    <string name="spotify_oauth_client_id">Client ID Spotify</string>
-    <string name="spotify_oauth_redirect_uri">Redirect URI: %1$s</string>
-    <string name="spotify_oauth_open_dashboard">Buka Dashboard Spotify</string>
-    <string name="spotify_oauth_connected">Akun Spotify terhubung. Pilih playlist buat diimpor atau disinkron ulang.</string>
-    <string name="spotify_oauth_disconnect">Putuskan Spotify</string>
-    <string name="spotify_oauth_resync">Sinkron ulang playlist</string>
     <string name="import_playlist">Impor playlist</string>
     <string name="playlist_url">URL playlist atau ID</string>
     <string name="playlist_name">Nama playlist</string>

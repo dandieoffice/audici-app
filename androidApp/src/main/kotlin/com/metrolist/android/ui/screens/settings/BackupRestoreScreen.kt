@@ -76,8 +76,6 @@ import com.metrolist.android.playlistimport.preparePlaylistBatch
 import com.metrolist.android.playlistimport.preparePlaylistPreview
 import com.metrolist.android.playlistimport.readPlaylistFile
 import com.metrolist.android.spotifyimport.SpotifyLoginScreen
-import com.metrolist.android.spotifyimport.SpotifyOAuth
-import com.metrolist.android.spotifyimport.SpotifyOAuthSetupDialog
 import com.metrolist.android.spotifyimport.SpotifyPlaylistPickerSheet
 import com.metrolist.android.spotifyimport.SpotifyPlaylistPreviewSheet
 import com.metrolist.android.spotifyimport.androidSpotifyImportManager
@@ -348,7 +346,6 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
     var showSpotifyProviderDialog by remember { mutableStateOf(false) }
     val spotifyInputUrl = remember { TextFieldState() }
     var showSpotifyLogin by remember { mutableStateOf(false) }
-    var showSpotifyOAuthSetup by remember { mutableStateOf(false) }
     var isSpotifyAuthenticating by remember { mutableStateOf(false) }
     var spotifyAuthenticationError by remember { mutableStateOf<String?>(null) }
     var showSpotifyPlaylistPicker by remember { mutableStateOf(false) }
@@ -633,19 +630,8 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                 playlistTitle = spotifySource,
                 source = spotifySource,
                 type = PlaylistImportPreparationType.SPOTIFY_PLAYLISTS,
-            ) {
-                if (SpotifyOAuth.isConnected) {
-                    SpotifyOAuth.loadPlaylists(getString(Res.string.liked_songs))
-                } else {
-                    spotifyImportManager.loadPlaylists()
-                }
-            },
+            ) { spotifyImportManager.loadPlaylists() },
         )
-    }
-
-    val spotifyAuthCompletedAt by SpotifyOAuth.authCompletedAt.collectAsState()
-    LaunchedEffect(spotifyAuthCompletedAt) {
-        if (spotifyAuthCompletedAt > 0L) loadSpotifyLibrary()
     }
 
     fun loadAppleMusicLibrary(token: String) {
@@ -666,7 +652,7 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
         if (trimmed.isBlank()) return
 
         if (trimmed.contains("collection/tracks")) {
-            if (SpotifyOAuth.isConnected || spotifyImportManager.isAuthenticated) {
+            if (spotifyImportManager.isAuthenticated) {
                 loadSpotifyLibrary()
             } else {
                 showSpotifyLogin = true
@@ -755,10 +741,7 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                 PlaylistImportPreparationType.SPOTIFY_PLAYLISTS -> {
                     @Suppress("UNCHECKED_CAST")
                     val playlists = outcome.result.getOrThrow() as List<PlaylistMeta>
-                    if (spotifyPlaylistMetas !== playlists) {
-                        val lastImported = Settings.shared.spotifyLastImportedPlaylists.split("\n").toSet()
-                        selectedSpotifyPlaylistUris = playlists.map { it.uri }.filter { it in lastImported }.toSet()
-                    }
+                    if (spotifyPlaylistMetas !== playlists) selectedSpotifyPlaylistUris = emptySet()
                     spotifyPlaylistMetas = playlists
                     showSpotifyLogin = false
                     showSpotifyPlaylistPicker = true
@@ -1057,13 +1040,13 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
         ProviderChoiceDialog(
             titleRes = Res.string.import_provider_spotify,
             accountActionRes =
-                if (SpotifyOAuth.isConnected || spotifyImportManager.isAuthenticated) {
+                if (spotifyImportManager.isAuthenticated) {
                     Res.string.import_spotify_account_playlists
                 } else {
                     Res.string.import_connect_spotify_account
                 },
             descriptionRes =
-                if (SpotifyOAuth.isConnected || spotifyImportManager.isAuthenticated) {
+                if (spotifyImportManager.isAuthenticated) {
                     Res.string.import_spotify_account_playlists
                 } else {
                     Res.string.import_provider_spotify_desc
@@ -1072,7 +1055,7 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
             linkHintRes = Res.string.import_paste_spotify_hint,
             input = spotifyInputUrl,
             onConnect = {
-                if (SpotifyOAuth.isConnected) loadSpotifyLibrary() else showSpotifyOAuthSetup = true
+                if (spotifyImportManager.isAuthenticated) loadSpotifyLibrary() else showSpotifyLogin = true
             },
             onImportLink = { input ->
                 returnToImportInput = { showSpotifyProviderDialog = true }
@@ -1400,13 +1383,6 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
         )
     }
 
-    PopupVisibility(visible = showSpotifyOAuthSetup) {
-        SpotifyOAuthSetupDialog(
-            onConnected = { loadSpotifyLibrary() },
-            onDismiss = { showSpotifyOAuthSetup = false },
-        )
-    }
-
     if (showSpotifyLogin) {
         SpotifyLoginScreen(
             isAuthenticating = isSpotifyAuthenticating,
@@ -1450,7 +1426,6 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                 onReview = {
                     showSpotifyPlaylistPicker = false
                     val selectedMetas = metas.filter { it.uri in selectedSpotifyPlaylistUris }
-                    Settings.shared.spotifyLastImportedPlaylists = selectedMetas.joinToString("\n") { it.uri }
                     reportPreparationStartFailure(
                         AndroidPlaylistImportTransfer.prepareForeground(
                             context = context,
@@ -1459,18 +1434,12 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                             type = PlaylistImportPreparationType.SPOTIFY_TRACKS,
                             replaceRetainedResult = true,
                         ) { update ->
-                            if (SpotifyOAuth.isConnected) {
-                                SpotifyOAuth.loadPlaylistsForImport(selectedMetas) { _, _, loaded, total ->
+                            spotifyImportManager.loadPlaylistsForImport(
+                                playlists = selectedMetas,
+                                onTrackProgress = { _, _, loaded, total ->
                                     update(ImportProgressState.LoadingTracks(spotifySource, loaded, total))
-                                }
-                            } else {
-                                spotifyImportManager.loadPlaylistsForImport(
-                                    playlists = selectedMetas,
-                                    onTrackProgress = { _, _, loaded, total ->
-                                        update(ImportProgressState.LoadingTracks(spotifySource, loaded, total))
-                                    },
-                                )
-                            }
+                                },
+                            )
                         },
                     )
                 },

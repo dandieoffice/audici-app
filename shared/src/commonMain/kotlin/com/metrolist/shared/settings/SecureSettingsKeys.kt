@@ -39,6 +39,4 @@ internal val secureSettingsKeys =
         "deviceConnectPairedDevices",
         "listenTogetherPairedRoomCode",
         "spotifySession",
-        "spotifyOAuthToken",
-        "spotifyOAuthPending",
     )

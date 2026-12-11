@@ -371,10 +371,6 @@ class Settings(
     var accountChannelHandle by preference("")
     var accountThumbnail by preference("")
     var spotifySession by preference("")
-    var spotifyClientId by preference("")
-    var spotifyOAuthToken by preference("")
-    var spotifyOAuthPending by preference("")
-    var spotifyLastImportedPlaylists by preference("")
 
     private var storedAppLanguage by preference(AppLanguageKey, "SYSTEM")
     var appLanguage: String
@@ -1520,8 +1516,6 @@ class Settings(
                     "listenTogetherPairedRoomCode",
                     "deviceConnectPairedDevices",
                     "spotifySession",
-                    "spotifyOAuthToken",
-                    "spotifyOAuthPending",
                     LyricsOpenRouterOAuthSessionKey,
                     DiscordPendingAuthSessionKey,
                 )

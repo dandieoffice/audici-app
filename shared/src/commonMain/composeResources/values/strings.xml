@@ -1452,14 +1452,6 @@
     <!-- Translators: Error message about login; retained for translation compatibility but not currently referenced by app code. %1$s is the error details. -->
     <!-- Translators: Error message about login page in the Spotify playlist import. %1$s is the error details. -->
     <string name="spotify_login_page_failed">Couldn\u0027t load Spotify sign-in: %1$s</string>
-    <string name="spotify_oauth_title">Connect Spotify account</string>
-    <string name="spotify_oauth_guide">Private playlists and Liked Songs need your own Spotify app. Open developer.spotify.com/dashboard, create an app, add the redirect URI below, then paste its Client ID here. Public playlists can be imported from a link without signing in.</string>
-    <string name="spotify_oauth_client_id">Spotify Client ID</string>
-    <string name="spotify_oauth_redirect_uri">Redirect URI: %1$s</string>
-    <string name="spotify_oauth_open_dashboard">Open Spotify Dashboard</string>
-    <string name="spotify_oauth_connected">Spotify account connected. Choose playlists to import or resync.</string>
-    <string name="spotify_oauth_disconnect">Disconnect Spotify</string>
-    <string name="spotify_oauth_resync">Resync playlists</string>
     <!-- Translators: Error message about library load; retained for translation compatibility but not currently referenced by app code. %1$s is the error details. -->
     <!-- Translators: Error message about playlist load; retained for translation compatibility but not currently referenced by app code. %1$s is the error details. -->
     <!-- Translators: Imperative action label for playlist in the playlist import. -->
