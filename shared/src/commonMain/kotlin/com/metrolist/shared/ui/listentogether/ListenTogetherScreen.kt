@@ -426,6 +426,7 @@ fun ListenTogetherScreen(
             onCopyText = onCopyText,
             bottomInset = bottomInset,
             onRequestMicrophonePermission = onRequestMicrophonePermission,
+            database = database,
         )
     } else {
         ListenTogetherCreateJoinScreen(
@@ -1793,6 +1794,7 @@ private fun ListenTogetherRoomScreen(
     onCopyText: (label: String, text: String) -> Unit,
     bottomInset: Dp,
     onRequestMicrophonePermission: ((Boolean) -> Unit) -> Unit,
+    database: MusicDatabase? = null,
 ) {
     val isHost = listenTogetherControls(Settings.shared.listenTogetherEnabled, role, inRoom = true).canModerate
     val authenticated by manager.roomAuthenticated.collectAsState()
