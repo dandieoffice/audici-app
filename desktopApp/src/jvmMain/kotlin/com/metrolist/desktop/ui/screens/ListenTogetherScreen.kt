@@ -10,8 +10,11 @@ import androidx.compose.runtime.setValue
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.app.DesktopNavigation
 import com.metrolist.desktop.ui.screens.settings.ListenTogetherSettingsContent
+import com.metrolist.desktop.utils.saveRecapImage
+import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.settings.Settings
+import org.koin.core.context.GlobalContext
 import com.metrolist.shared.ui.navigation.Screen
 import kotlinx.coroutines.launch
 import com.metrolist.shared.ui.listentogether.ListenTogetherScreen as SharedListenTogetherScreen
@@ -40,6 +43,9 @@ fun ListenTogetherScreen(manager: ListenTogetherManager) {
             onNavigateBack = null,
             onNavigateToSettings = { showSettings = true },
             onCopyText = { _, text -> AppState.copyToClipboard(text) },
+            database = runCatching { GlobalContext.get().get<MusicDatabase>() }.getOrNull(),
+            onShareText = { text -> AppState.copyToClipboard(text) },
+            onShareRecapImage = { image -> saveRecapImage(image) },
             onEventMessage = { message, _ -> AppState.scope.launch { AppState.snackbarHostState.showSnackbar(message) } },
         )
     }
