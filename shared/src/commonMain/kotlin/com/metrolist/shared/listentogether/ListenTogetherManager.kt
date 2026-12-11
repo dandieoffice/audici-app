@@ -379,8 +379,9 @@ class ListenTogetherManager(
         voiceEngine?.setSpeakerEnabled(enabled)
     }
 
-    /** Akhiri suara: mic mati, partner tetap di room. */
+    /** Akhiri suara beneran: jalur suara putus, partner tetap di room. */
     fun endVoiceCall() {
+        voiceEngine?.endCall()
         setVoiceMicEnabled(false)
     }
     private val _logs = MutableStateFlow<List<ListenTogetherLogEntry>>(emptyList())

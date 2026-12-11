@@ -76,6 +76,13 @@ interface AuDuoVoiceEngine {
      */
     suspend fun setMicrophoneEnabled(enabled: Boolean): Boolean
 
+    /**
+     * Akhiri suara beneran: jalur suara diputus, suara partner berhenti,
+     * mode audio dipulihkan biar musik balik normal. Offer partner
+     * diabaikan sampai user menyalakan mic lagi sendiri.
+     */
+    fun endCall() {}
+
     /** Handles one incoming signaling message from a room peer. */
     fun onVoiceSignal(
         type: String,

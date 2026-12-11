@@ -104,6 +104,24 @@ private class AndroidAuDuoVoiceEngine(
     private val _speakerEnabled = MutableStateFlow(true)
     override val speakerEnabled: StateFlow<Boolean> = _speakerEnabled.asStateFlow()
 
+    override fun endCall() {
+        post {
+            // Akhiri suara beneran memutus jalur suara: peer connection
+            // ditutup, suara partner berhenti, mode audio dipulihkan
+            // biar musik balik normal, status jelas mati. Offer partner
+            // diabaikan sampai user menyalakan mic lagi sendiri.
+            voiceEndedByUser = true
+            micWanted = false
+            localTrack?.setEnabled(false)
+            _micEnabled.value = false
+            _partnerSpeaking.value = false
+            teardownPeerConnection()
+            _callState.value = AuDuoVoiceCallState.IDLE
+            restoreAudioMode()
+            diag("suara: diakhiri, jalur suara putus")
+        }
+    }
+
     override fun setSpeakerEnabled(enabled: Boolean) {
         _speakerEnabled.value = enabled
         post { applyCallAudioMode() }
@@ -118,6 +136,7 @@ private class AndroidAuDuoVoiceEngine(
     private var selfUserId: String? = null
     private var partnerUserId: String? = null
     private var micWanted = false
+    private var voiceEndedByUser = false
     private var factory: PeerConnectionFactory? = null
     private var audioDeviceModule: AudioDeviceModule? = null
     private var audioSource: AudioSource? = null
@@ -218,6 +237,7 @@ private class AndroidAuDuoVoiceEngine(
             return false
         }
         micWanted = true
+        voiceEndedByUser = false
         ignoreOffer = false
         _micError.value = null
         applyCallAudioMode()
@@ -242,6 +262,7 @@ private class AndroidAuDuoVoiceEngine(
             partnerUserId = partner
         }
         if (roomLeft) {
+            voiceEndedByUser = false
             micWanted = false
             _micEnabled.value = false
             teardownAudio()
@@ -257,6 +278,7 @@ private class AndroidAuDuoVoiceEngine(
         fromUserId: String,
         data: String,
     ) {
+        if (voiceEndedByUser) return
         if (fromUserId.isBlank() || fromUserId == selfUserId) return
         if (partnerUserId == null) {
             // A signal can beat the room-state update that names the
