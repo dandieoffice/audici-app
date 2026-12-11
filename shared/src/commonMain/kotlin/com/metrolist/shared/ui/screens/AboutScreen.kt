@@ -232,6 +232,16 @@ fun AboutScreen(
                 color = colorScheme.onSurfaceVariant,
             )
 
+            CollaboratorsList(
+                contributors = listOf(AboutContributors.lead),
+                text = text,
+                title = text.creatorSection,
+                avatarSize = 64.dp,
+                colorScheme = colorScheme,
+                onContributorClick = { selectedContributor = it },
+                onContributorLongClick = onContributorLongClick,
+            )
+
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -283,16 +293,6 @@ fun AboutScreen(
             CommunitySection(
                 text = text,
                 onOpenLink = openCommunityLink,
-            )
-
-            CollaboratorsList(
-                contributors = listOf(AboutContributors.lead),
-                text = text,
-                title = text.creatorSection,
-                avatarSize = 64.dp,
-                colorScheme = colorScheme,
-                onContributorClick = { selectedContributor = it },
-                onContributorLongClick = onContributorLongClick,
             )
 
             PalestineSupportBanner(colorScheme = colorScheme)
