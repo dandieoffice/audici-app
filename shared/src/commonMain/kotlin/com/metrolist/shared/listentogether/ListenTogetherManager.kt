@@ -490,6 +490,7 @@ class ListenTogetherManager(
     private val queueSuggestedBy = mutableMapOf<String, String>()
     private var lastReactionSentAtMs = 0L
     private val suggestionSendMutex = Mutex()
+    private val voiceMicMutex = Mutex()
     private var hostSequence = 0L
 
     @Volatile
@@ -1460,7 +1461,10 @@ class ListenTogetherManager(
             return
         }
         scope.launch {
-            if (!_isInRoom.value) return@launch
+            // Toggle mic diserialisasi: nyala mati cepat tidak balapan
+            // sampai keadaan akhir beda dari yang user tekan.
+            voiceMicMutex.withLock {
+            if (!_isInRoom.value) return@withLock
             val engine = voiceEngine
             if (enabled) {
                 if (engine?.setMicrophoneEnabled(true) != true) {
@@ -1482,7 +1486,7 @@ class ListenTogetherManager(
                             ),
                         )
                     }
-                    return@launch
+                    return@withLock
                 }
                 _voiceMicEnabled.value = true
                 broadcastVoiceState(true)
@@ -1492,6 +1496,7 @@ class ListenTogetherManager(
                     _voiceMicEnabled.value = false
                     broadcastVoiceState(false)
                 }
+            }
             }
         }
     }

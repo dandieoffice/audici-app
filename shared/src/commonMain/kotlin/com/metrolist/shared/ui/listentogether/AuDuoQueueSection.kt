@@ -57,6 +57,7 @@ import com.metrolist.shared.generated.resources.listen_together_queue_search_hin
 import com.metrolist.shared.generated.resources.listen_together_queue_title
 import com.metrolist.shared.generated.resources.listen_together_suggestion_waiting
 import com.metrolist.shared.generated.resources.search
+import com.metrolist.shared.generated.resources.see_all
 import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.TrackInfo
@@ -76,7 +77,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
-private const val QUEUE_ROWS_SHOWN = 50
+private const val QUEUE_ROWS_SHOWN = 10
 
 /**
  * Antrean bareng AuDuo: kelihatan di kedua sisi room, tiap lagu jelas siapa
@@ -92,6 +93,7 @@ fun AuDuoQueueSection(
     modifier: Modifier = Modifier,
 ) {
     var showAddSong by remember { mutableStateOf(false) }
+    var showAllQueue by remember { mutableStateOf(false) }
     val queue = roomState.queue
     val waiting = submittedSuggestions.values.filter { track -> queue.none { it.id == track.id } }
     Column(
@@ -141,7 +143,7 @@ fun AuDuoQueueSection(
                         modifier = Modifier.padding(vertical = 10.dp),
                     )
                 }
-                queue.take(QUEUE_ROWS_SHOWN).forEachIndexed { index, track ->
+                queue.take(if (showAllQueue) queue.size else QUEUE_ROWS_SHOWN).forEachIndexed { index, track ->
                     key("queue-${track.id}-$index") {
                         QueueTrackRow(
                             position = index + 1,
@@ -153,13 +155,27 @@ fun AuDuoQueueSection(
                         )
                     }
                 }
-                if (queue.size > QUEUE_ROWS_SHOWN) {
-                    Text(
-                        text = stringResource(Res.string.listen_together_queue_more, queue.size - QUEUE_ROWS_SHOWN),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 6.dp),
-                    )
+                if (queue.size > QUEUE_ROWS_SHOWN && !showAllQueue) {
+                    // Antrean dibatasi 10, sisanya dibuka lewat Lihat semua.
+                    // Drag urut dan geser hapus tetap jalan di semua baris.
+                    Button(
+                        onClick = { showAllQueue = true },
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text =
+                                stringResource(Res.string.see_all) +
+                                    " (" +
+                                    stringResource(
+                                        Res.string.listen_together_queue_more,
+                                        queue.size - QUEUE_ROWS_SHOWN,
+                                    ) +
+                                    ")",
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                 }
                 waiting.forEach { track ->
                     key("waiting-${track.id}") {

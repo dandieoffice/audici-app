@@ -218,6 +218,7 @@ private class AndroidAuDuoVoiceEngine(
             return false
         }
         micWanted = true
+        ignoreOffer = false
         _micError.value = null
         applyCallAudioMode()
         diag("suara: izin mic ada, track audio lokal dibuat, mic dinyalakan")
@@ -362,6 +363,20 @@ private class AndroidAuDuoVoiceEngine(
         val pc = ensurePeerConnection() ?: return
         var needsOffer = !existed
         if (!localTrackAttached && attachLocalTrack(pc)) needsOffer = true
+        // PC sudah ada dan track sudah nempel tapi negosiasi belum beres
+        // (belum ada remote description, atau ICE mati) juga wajib offer
+        // baru. Tanpa ini mic kelihatan nyala tapi suara tidak kedengaran.
+        if (!needsOffer &&
+            pc.signalingState() == PeerConnection.SignalingState.STABLE &&
+            (
+                pc.remoteDescription == null ||
+                    pc.iceConnectionState() == PeerConnection.IceConnectionState.FAILED ||
+                    pc.iceConnectionState() == PeerConnection.IceConnectionState.DISCONNECTED ||
+                    pc.iceConnectionState() == PeerConnection.IceConnectionState.NEW
+                )
+        ) {
+            needsOffer = true
+        }
         if (needsOffer) makeOffer(pc)
     }
 

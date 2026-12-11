@@ -174,11 +174,9 @@ internal fun PlayerBottomControls(
                 Spacer(modifier = Modifier.height(if (compactHandleSpace) 8.dp else 16.dp))
             }
         }
-        // Mic suara berdua di pemutar pas di room AuDuo, satu keadaan
-        // dengan halaman Ruangan. Di luar room tidak tampil apa-apa.
-        LocalPlayerPlatform.current.AuDuoVoiceMicControl(
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
+        // Tombol mic ngobrol tidak ada di pemutar atas keputusan user:
+        // ngebug dan kadang bikin suara tidak kedengaran. Mic ngobrol
+        // cukup di halaman Ruangan saja.
         Row(
             modifier =
                 Modifier

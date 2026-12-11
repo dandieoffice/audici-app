@@ -1313,7 +1313,8 @@ fun PlayerScreen(
             // duo. Menu duo wajib lengkap sama persis solo. Reaksi sudah
             // dihapus, mic ngobrol utama tetap di Ruangan.
             val inAuDuoRoom = platform.isInAuDuoRoom()
-            val auDuoMicPillHeight = if (inAuDuoRoom && !useLandscapeLayout) 56.dp else 0.dp
+            // Pil mic pemutar sudah dihapus, mic ngobrol cuma di Ruangan.
+            val auDuoMicPillHeight = 0.dp
             val queuePeekHeight =
                 when {
                     useLandscapeLayout -> 0.dp
