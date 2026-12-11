@@ -209,6 +209,9 @@ fun PlayerConnectedButtonGroup(
     if (actions.isEmpty()) return
 
     if (audiciLayout) {
+        // Ikon polos seragam, warnanya auto adjust terang gelap latar
+        // dinamis biar selalu kontras di dalam kapsul menu.
+        val capsuleContentColor = if (adaptiveBackdropIsDark()) Color.White else Color.Black
         val lyricsDesc = stringResource(Res.string.lyrics)
         val karaokeDesc = stringResource(Res.string.karaoke)
         val queueDesc = stringResource(Res.string.queue)
@@ -263,7 +266,7 @@ fun PlayerConnectedButtonGroup(
                                     if (isActive) {
                                         MaterialTheme.colorScheme.primary
                                     } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        capsuleContentColor
                                     },
                                 maxLines = 1,
                             )
@@ -273,9 +276,9 @@ fun PlayerConnectedButtonGroup(
                                 contentDescription = null,
                                 tint =
                                     when {
-                                        !action.enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                                        !action.enabled -> capsuleContentColor.copy(alpha = 0.38f)
                                         isActive -> MaterialTheme.colorScheme.primary
-                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        else -> capsuleContentColor
                                     },
                                 modifier = Modifier.size(iconSize),
                             )

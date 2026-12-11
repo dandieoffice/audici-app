@@ -3092,9 +3092,9 @@ fun PlayerScreen(
                                                 // artis dan Kredit bisa digulir utuh
                                                 // di atas menu bawah, tidak ketimpa.
                                                 if (usesCompactQueuePeek) {
-                                                    QueuePeekHeight + 88.dp + auDuoMicPillHeight + navigationBarBottomPadding
+                                                    QueuePeekHeight + 104.dp + auDuoMicPillHeight + navigationBarBottomPadding
                                                 } else {
-                                                    QueuePeekHeight + 120.dp + auDuoMicPillHeight + navigationBarBottomPadding
+                                                    QueuePeekHeight + 136.dp + auDuoMicPillHeight + navigationBarBottomPadding
                                                 },
                                             ),
                                     )

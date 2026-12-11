@@ -8,6 +8,7 @@
 package com.metrolist.shared.ui.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +64,7 @@ import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.playback.SleepTimerState
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.PlayerConnectedButtonGroup
+import com.metrolist.shared.ui.components.adaptiveBackdropIsDark
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.formatSleepTimerRemaining
 import com.metrolist.shared.ui.components.playerControlBlend
@@ -131,19 +133,20 @@ internal fun PlayerBottomControls(
         if (volume > 0.01f) lastAudibleVolume = volume
     }
 
+    // Kapsul menu auto adjust: latar dinamis gelap pakai kapsul hitam
+    // transparan ikon putih, latar terang kebalikannya, biar tombol dan
+    // font selalu kelihatan kontras.
+    val backdropDark = adaptiveBackdropIsDark()
+    val capsuleColor =
+        if (backdropDark) Color.Black.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.72f)
+    val capsuleContentColor = if (backdropDark) Color.White else Color.Black
+    val capsuleBorderColor =
+        if (backdropDark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.14f)
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                // Menu bawah transparan dikit biar kartu di belakangnya
-                // tidak tertutup pekat, ikon tetap terbaca jelas.
-                .background(
-                    if (audiciLayout) {
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
-                    } else {
-                        Color.Transparent
-                    },
-                ).focusProperties { canFocus = false }
+                .focusProperties { canFocus = false }
                 .clickable(
                     enabled = showQueueHandle,
                     interactionSource = remember { MutableInteractionSource() },
@@ -180,8 +183,22 @@ internal fun PlayerBottomControls(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    // Kapsul melayang membungkus tombol-tombol, margin kiri
+                    // kanan dan bawah, tidak mentok tepi layar, transparan
+                    // dikit dengan batas jelas.
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 12.dp)
+                    .then(
+                        if (audiciLayout) {
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(capsuleColor)
+                                .border(1.dp, capsuleBorderColor, RoundedCornerShape(50))
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                        } else {
+                            Modifier
+                        },
+                    ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (onCollapse != null) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween,
         ) {
@@ -202,11 +219,7 @@ internal fun PlayerBottomControls(
                             containerColor =
                                 if (audiciLayout) Color.Transparent else playerInactiveControlContainerColor(),
                             contentColor =
-                                if (audiciLayout) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                } else {
-                                    playerControlContentColor()
-                                },
+                                if (audiciLayout) capsuleContentColor else playerControlContentColor(),
                         ),
                 ) {
                     Icon(
@@ -329,7 +342,7 @@ internal fun PlayerBottomControls(
                                 },
                             contentDescription = stringResource(if (volume > 0.01f) Res.string.mute else Res.string.unmute),
                             modifier = Modifier.size(24.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (audiciLayout) capsuleContentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -346,22 +359,14 @@ internal fun PlayerBottomControls(
                             .focusedPlayerBorder(CircleShape)
                             .navigationPopupSource()
                             .playerControlBlend(),
-                    // Menu pemutar wajib kelihatan jelas: lingkaran berlatar
-                    // pekat, bukan transparan menyatu dengan latar hitam.
+                    // Semua ikon menu bawah polos seragam di dalam kapsul,
+                    // titik tiga tidak berlatar lingkaran sendiri.
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor =
-                                if (audiciLayout) {
-                                    MaterialTheme.colorScheme.surfaceContainerHigh
-                                } else {
-                                    playerInactiveControlContainerColor()
-                                },
+                                if (audiciLayout) Color.Transparent else playerInactiveControlContainerColor(),
                             contentColor =
-                                if (audiciLayout) {
-                                    MaterialTheme.colorScheme.onSurface
-                                } else {
-                                    playerControlContentColor()
-                                },
+                                if (audiciLayout) capsuleContentColor else playerControlContentColor(),
                         ),
                 ) {
                     Icon(
