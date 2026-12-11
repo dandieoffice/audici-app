@@ -145,7 +145,7 @@ object AboutContributors {
             name = "Ahmad Dandi Subhani",
             role = AboutContributorRole.CREATOR,
             githubHandle = "dandieoffice",
-            websiteUrl = "https://www.instagram.com/dandisubhani_/",
+            websiteUrl = "https://wrapped.unindra.web.id/dengerin",
             customAvatarUrl = "https://raw.githubusercontent.com/dandieoffice/audici-app/main/docs/assets/creator.jpg",
             avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
         )

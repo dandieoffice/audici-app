@@ -89,8 +89,6 @@ import com.metrolist.shared.generated.resources.audici_supporter_name
 import com.metrolist.shared.generated.resources.audici_supporter_ucii
 import com.metrolist.shared.generated.resources.audici_stands_with_palestine
 import com.metrolist.shared.generated.resources.back
-import com.metrolist.shared.generated.resources.brand_github
-import com.metrolist.shared.generated.resources.brand_instagram
 import com.metrolist.shared.generated.resources.build_type_debug
 import com.metrolist.shared.generated.resources.build_type_release
 import com.metrolist.shared.generated.resources.devmode_already_active
@@ -99,7 +97,6 @@ import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.icons.MetrolistIconsBrand
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.getAppArchitecture
@@ -230,11 +227,8 @@ fun AboutScreen(
                 title = text.creatorSection,
                 avatarSize = 64.dp,
                 colorScheme = colorScheme,
-                onContributorClick = {
-                    val _ = runCatching { uriHandler.openUri("https://www.instagram.com/dandisubhani_/") }
-                },
+                onContributorClick = { selectedContributor = it },
                 onContributorLongClick = onContributorLongClick,
-                onOpenUrl = { url -> val _ = runCatching { uriHandler.openUri(url) } },
             )
 
             Column(Modifier.fillMaxWidth()) {
@@ -275,6 +269,9 @@ fun AboutScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = stringResource(Res.string.audici_supporter),
@@ -282,18 +279,12 @@ fun AboutScreen(
                                 color = colorScheme.onSurfaceVariant,
                             )
                         }
-                        IconButton(
-                            onClick = {
-                                val _ = runCatching { uriHandler.openUri("https://www.instagram.com/hlyjyoo/") }
-                            },
-                        ) {
-                            Icon(
-                                imageVector = MetrolistIconsBrand.Instagram,
-                                contentDescription = stringResource(Res.string.brand_instagram),
-                                tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.ChevronRight,
+                            contentDescription = null,
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
                 }
             }
@@ -483,7 +474,6 @@ private fun CollaboratorsList(
     colorScheme: ColorScheme,
     onContributorClick: (AboutContributor) -> Unit,
     onContributorLongClick: ((AboutContributor) -> Unit)?,
-    onOpenUrl: ((String) -> Unit)? = null,
     title: String? = text.collaborators,
     avatarSize: Dp = 48.dp,
 ) {
@@ -535,6 +525,9 @@ private fun CollaboratorsList(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = text.roleLabel(contributor.role),
@@ -542,35 +535,12 @@ private fun CollaboratorsList(
                                 color = colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (onOpenUrl != null) {
-                            IconButton(
-                                onClick = { onOpenUrl("https://www.instagram.com/dandisubhani_/") },
-                            ) {
-                                Icon(
-                                    imageVector = MetrolistIconsBrand.Instagram,
-                                    contentDescription = stringResource(Res.string.brand_instagram),
-                                    tint = colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                            IconButton(
-                                onClick = { onOpenUrl("https://github.com/dandieoffice/audici-app") },
-                            ) {
-                                Icon(
-                                    imageVector = MetrolistIconsBrand.Github,
-                                    contentDescription = stringResource(Res.string.brand_github),
-                                    tint = colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                        } else {
-                            Icon(
-                                imageVector = MetrolistIcons.Outlined.ChevronRight,
-                                contentDescription = null,
-                                tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.ChevronRight,
+                            contentDescription = null,
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
                 }
             }
