@@ -50,7 +50,7 @@ internal data class DuoRecapCardStyle(
     val background: DuoRecapBackground = DuoRecapBackground.GRADIENT,
     val backgroundColor: Color = Color(0xFF14532D),
     val textColor: Color = Color.White,
-    val secondaryColor: Color = style.secondaryColor,
+    val secondaryColor: Color = Color.White.copy(alpha = 0.8f),
     val textScale: Float = 1f,
     val contentScale: Float = 1f,
 )
