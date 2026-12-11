@@ -3,6 +3,8 @@
 package com.metrolist.shared.ui.listentogether
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,6 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error
 import com.metrolist.shared.generated.resources.listen_together_queue_add
-import com.metrolist.shared.generated.resources.listen_together_queue_added_by
 import com.metrolist.shared.generated.resources.listen_together_queue_empty
 import com.metrolist.shared.generated.resources.listen_together_queue_more
 import com.metrolist.shared.generated.resources.listen_together_queue_search_hint
@@ -69,6 +73,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 private const val QUEUE_ROWS_SHOWN = 50
@@ -141,9 +146,9 @@ fun AuDuoQueueSection(
                         QueueTrackRow(
                             position = index + 1,
                             track = track,
-                            addedBy = track.suggestedBy,
-                            onMoveUp = if (index > 0) ({ manager.moveRoomQueueItem(index, index - 1) }) else null,
-                            onMoveDown = if (index < queue.lastIndex) ({ manager.moveRoomQueueItem(index, index + 1) }) else null,
+                            onMove = { target ->
+                                manager.moveRoomQueueItem(index, target.coerceIn(0, queue.lastIndex))
+                            },
                             onRemove = { manager.removeRoomQueueItem(index) },
                         )
                     }
@@ -161,7 +166,6 @@ fun AuDuoQueueSection(
                         QueueTrackRow(
                             position = null,
                             track = track,
-                            addedBy = null,
                             waitingLabel = stringResource(Res.string.listen_together_suggestion_waiting),
                         )
                     }
@@ -186,14 +190,47 @@ fun AuDuoQueueSection(
 private fun QueueTrackRow(
     position: Int?,
     track: TrackInfo,
-    addedBy: String?,
     waitingLabel: String? = null,
-    onMoveUp: (() -> Unit)? = null,
-    onMoveDown: (() -> Unit)? = null,
+    onMove: ((Int) -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
 ) {
+    // Baris antrean bersih: nomor kecil, thumbnail, judul dan artis terbaca
+    // utuh, pegangan drag di kanan. Urut ulang cukup seret pegangannya,
+    // hapus cukup geser barisnya ke samping. Tanpa chip dan tanpa tombol
+    // panah atau hapus yang makan tempat judul.
+    var dragOffsetY by remember(track.id, position) { mutableFloatStateOf(0f) }
+    var swipeOffsetX by remember(track.id, position) { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val rowHeightPx = with(density) { 62.dp.toPx() }
+    val swipeThresholdPx = with(density) { 96.dp.toPx() }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    translationY = dragOffsetY
+                    translationX = swipeOffsetX
+                    alpha = if (dragOffsetY != 0f) 0.92f else 1f
+                }.then(
+                    if (onRemove != null) {
+                        Modifier.pointerInput(track.id, position) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    if (swipeOffsetX < -swipeThresholdPx || swipeOffsetX > swipeThresholdPx) {
+                                        onRemove()
+                                    }
+                                    swipeOffsetX = 0f
+                                },
+                                onDragCancel = { swipeOffsetX = 0f },
+                            ) { change, dragAmount ->
+                                change.consume()
+                                swipeOffsetX += dragAmount
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                ).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -237,51 +274,40 @@ private fun QueueTrackRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = track.artist,
+                text = if (waitingLabel != null) track.artist + " - " + waitingLabel else track.artist,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (onMoveUp != null) {
-            IconButton(onClick = onMoveUp, modifier = Modifier.size(36.dp)) {
-                Icon(MetrolistIcons.Outlined.KeyboardArrowUp, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-        }
-        if (onMoveDown != null) {
-            IconButton(onClick = onMoveDown, modifier = Modifier.size(36.dp)) {
-                Icon(MetrolistIcons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-        }
-        if (onRemove != null) {
-            IconButton(onClick = onRemove, modifier = Modifier.size(36.dp)) {
-                Icon(MetrolistIcons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-        }
-        when {
-            waitingLabel != null ->
-                Text(
-                    text = waitingLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(0.6f),
+        if (onMove != null && position != null) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(40.dp)
+                        .pointerInput(track.id, position) {
+                            detectVerticalDragGestures(
+                                onDragEnd = {
+                                    val steps = (dragOffsetY / rowHeightPx).roundToInt()
+                                    if (steps != 0) onMove(position - 1 + steps)
+                                    dragOffsetY = 0f
+                                },
+                                onDragCancel = { dragOffsetY = 0f },
+                            ) { change, dragAmount ->
+                                change.consume()
+                                dragOffsetY += dragAmount
+                            }
+                        },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = MetrolistIcons.Outlined.DragHandle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
                 )
-
-            !addedBy.isNullOrBlank() ->
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.listen_together_queue_added_by, addedBy),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
+            }
         }
     }
 }
