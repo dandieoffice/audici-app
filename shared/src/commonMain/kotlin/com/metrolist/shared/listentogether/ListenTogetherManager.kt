@@ -1105,9 +1105,11 @@ class ListenTogetherManager(
                         return@launch
                     }
                     playback.setPlayingFromRemote(true)
-                    // Antrean room sesudah ini cuma sisa di bawah lagu
-                    // yang dipilih, jadi habis lagu ini lanjut ke bawah
-                    // sampai habis dan tidak balik ke atas.
+                    // Lagu yang diplay manual keluar dari daftar antrean
+                    // biar tidak double, sama lagu di atasnya. Antrean
+                    // room sesudah ini cuma sisa di bawah lagu yang
+                    // dipilih, lanjut ke bawah sampai habis.
+                    dropProtectedQueueTracks(queue.take(index + 1))
                     publishRoomQueue(remaining, preserveProtectedTracks = true)
                 }
                 true
@@ -1233,6 +1235,16 @@ class ListenTogetherManager(
             }
             protectedQueueTracks.clear()
             protectedQueueTracks += retained
+        }
+    }
+
+    private fun dropProtectedQueueTracks(tracks: List<TrackInfo>) {
+        synchronized(participationLock) {
+            tracks.forEach { track ->
+                val index = protectedQueueTracks.indexOfFirst { it.id == track.id }
+                if (index >= 0) protectedQueueTracks.removeAt(index)
+                explicitlyRemovedQueueTrackRevisions[track.id] = revisionFilter.revision
+            }
         }
     }
 
