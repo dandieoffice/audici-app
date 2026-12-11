@@ -2080,9 +2080,12 @@ private fun ListenTogetherRoomScreen(
                             (chatInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) >=
                             chatInfo.totalItemsCount - 2
                     if (ownMessage || (chatInputVisible && chatNearBottom)) {
-                        // Lagi di area chat dan di bawah: geser ke pesan terbaru.
-                        // Lagi baca riwayat di atas: posisi tidak ditarik.
+                        // Habis submit chat sendiri langsung ke bawah ke
+                        // pesan terbaru sendiri, walau lagi fokus di atas.
+                        // Pesan partner pas fokus di atas tetap indikator.
+                        unreadChatCount = 0
                         chatScope.launch {
+                            chatBringIntoView.bringIntoView()
                             if (chatMessages.isNotEmpty()) {
                                 chatListState.animateScrollToItem(chatMessages.lastIndex)
                             }
