@@ -2,8 +2,6 @@ package com.metrolist.shared.ui.listentogether
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -61,57 +59,47 @@ fun AuDuoMicChip(
                 else -> Res.string.listen_together_voice_unmute
             },
         )
-    // Chip mic, tombol reaksi, dan reaksi melayang satu paket: tampil sama
-    // di pemutar, kartu karaoke, dan halaman Ruangan.
+    // Chip mic kecil rapi saja. Reaksi dihapus atas keputusan user,
+    // tidak makan tempat dan tidak menutup menu pemutar mode duo.
     Box(modifier = modifier) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilterChip(
-                modifier = Modifier.heightIn(min = 40.dp),
-                selected = micEnabled,
-                onClick = onToggleMic,
-                shape = CircleShape,
-                colors =
-                    FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-                label = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        when {
-                                            partnerSpeaking -> Color(0xFF2ECC71)
-                                            callState == AuDuoVoiceCallState.CONNECTED -> Color(0xFF2ECC71)
-                                            callState == AuDuoVoiceCallState.CONNECTING -> Color(0xFFF5C542)
-                                            callState == AuDuoVoiceCallState.FAILED -> MaterialTheme.colorScheme.error
-                                            else -> MaterialTheme.colorScheme.outline
-                                        },
-                                    ),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(label, modifier = Modifier.padding(vertical = 2.dp))
-                    }
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = MetrolistIcons.Rounded.Mic,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
+        FilterChip(
+            modifier = Modifier.heightIn(min = 40.dp),
+            selected = micEnabled,
+            onClick = onToggleMic,
+            shape = CircleShape,
+            colors =
+                FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+            label = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        partnerSpeaking -> Color(0xFF2ECC71)
+                                        callState == AuDuoVoiceCallState.CONNECTED -> Color(0xFF2ECC71)
+                                        callState == AuDuoVoiceCallState.CONNECTING -> Color(0xFFF5C542)
+                                        callState == AuDuoVoiceCallState.FAILED -> MaterialTheme.colorScheme.error
+                                        else -> MaterialTheme.colorScheme.outline
+                                    },
+                                ),
                     )
-                },
-            )
-            AuDuoReactionBar(manager = manager)
-        }
-        AuDuoFloatingReactions(
-            manager = manager,
-            modifier = Modifier.matchParentSize(),
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(label, modifier = Modifier.padding(vertical = 2.dp), maxLines = 1, softWrap = false)
+                }
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = MetrolistIcons.Rounded.Mic,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
         )
     }
 }

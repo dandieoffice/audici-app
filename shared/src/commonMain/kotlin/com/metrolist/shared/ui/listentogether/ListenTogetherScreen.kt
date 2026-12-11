@@ -2147,9 +2147,6 @@ private fun ListenTogetherRoomScreen(
                         submittedSuggestions = submittedSuggestions,
                     )
                 }
-                item {
-                    AuDuoReactionBar(manager = manager)
-                }
             }
             val voiceItems: LazyListScope.() -> Unit = {
                 item {
@@ -2231,10 +2228,6 @@ private fun ListenTogetherRoomScreen(
                     leaveItems()
                 }
             }
-            AuDuoFloatingReactions(
-                manager = manager,
-                modifier = Modifier.fillMaxSize(),
-            )
         }
     }
 }
