@@ -86,6 +86,7 @@ import com.metrolist.shared.generated.resources.about_play_favorite_song
 import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.audici_supporter
 import com.metrolist.shared.generated.resources.audici_supporter_name
+import com.metrolist.shared.generated.resources.audici_supporter_subtitle
 import com.metrolist.shared.generated.resources.audici_supporter_ucii
 import com.metrolist.shared.generated.resources.audici_stands_with_palestine
 import com.metrolist.shared.generated.resources.back
@@ -274,7 +275,7 @@ fun AboutScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = stringResource(Res.string.audici_supporter),
+                                text = stringResource(Res.string.audici_supporter_subtitle),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colorScheme.onSurfaceVariant,
                             )

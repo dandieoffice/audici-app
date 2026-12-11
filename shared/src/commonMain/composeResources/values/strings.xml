@@ -3631,6 +3631,7 @@
     <string name="audici_author_credit">Author: Ahmad Dandi Subhani</string>
     <string name="audici_supporter">Supporter</string>
     <string name="audici_supporter_name">Ucii</string>
+    <string name="audici_supporter_subtitle">Support System</string>
     <string name="audici_big_thanks">Big thanks to Ucii</string>
     <!-- Translators: Pill in the Audici header when an app update is available. -->
     <string name="audici_update_available">Update available</string>
