@@ -814,6 +814,7 @@ class Settings(
     var listenTogetherAutoApproveSongSuggestions by preference(false)
     var listenTogetherSyncHostVolume by preference(true)
     var listenTogetherBlockedUsers by preference("")
+    var listenTogetherKnownPartners by preference("")
     var listenTogetherFavoritePartnerName by preference(ListenTogetherFavoritePartnerNameKey, "")
     var listenTogetherFavoritePartnerRoomCode by preference(ListenTogetherFavoritePartnerRoomCodeKey, "")
     var listenTogetherLastPartnerName by preference(ListenTogetherLastPartnerNameKey, "")

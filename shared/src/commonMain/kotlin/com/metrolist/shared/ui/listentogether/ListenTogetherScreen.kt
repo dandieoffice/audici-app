@@ -408,6 +408,9 @@ fun ListenTogetherScreen(
 
     ListenTogetherEvents(manager, onEventMessage)
 
+    // Buka halaman AuDuo langsung sambung ulang sesi terakhir.
+    LaunchedEffect(manager) { manager.reconnectPersistedSession() }
+
     if (isInRoom && roomState != null) {
         ListenTogetherRoomScreen(
             manager = manager,

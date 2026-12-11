@@ -845,6 +845,21 @@ class ListenTogetherManager(
         }
     }
 
+    /**
+     * Buka lagi aplikasi langsung sambung ulang sesi AuDuo terakhir tanpa
+     * acc ulang, host dan tamu sama. Dipanggil pas halaman AuDuo dibuka,
+     * juga memulihkan sambung ulang yang sempat timeout di proses ini.
+     */
+    fun reconnectPersistedSession() {
+        if (_isInRoom.value || hasPendingRoomRequest || !hasPersistedSession) return
+        if (socket != null || connectJob?.isActive == true) return
+        sessionReconnectSuppressed = false
+        sessionReconnectRejected = false
+        reconnectAttempts = 0
+        startSessionReconnectDeadline()
+        connect()
+    }
+
     fun retryConnection() {
         if (_connectionState.value != ListenTogetherConnectionState.ERROR || !_isInRoom.value) return
         reconnectAttempts = 0
@@ -896,6 +911,9 @@ class ListenTogetherManager(
     }
 
     fun approveJoin(userId: String) {
+        _pendingJoinRequests.value.firstOrNull { it.userId == userId }?.let {
+            rememberKnownPartner(it.username)
+        }
         launchSend(MessageTypes.APPROVE_JOIN, ApproveJoinPayload(userId)) {
             _pendingJoinRequests.value = _pendingJoinRequests.value.filterNot { it.userId == userId }
         }
@@ -2528,11 +2546,29 @@ class ListenTogetherManager(
         emitNotice(ListenTogetherText.ROOM_CREATED)
     }
 
+    // Partner yang pernah diterima masuk langsung tanpa acc ulang.
+    // Persetujuan hanya buat yang baru pertama kali join.
+    private fun isKnownPartner(username: String): Boolean {
+        val name = username.trim()
+        if (name.isBlank()) return false
+        if (_favoritePartner.value?.username.equals(name, ignoreCase = true)) return true
+        if (_lastPartner.value?.username.equals(name, ignoreCase = true)) return true
+        return parseSet(Settings.shared.listenTogetherKnownPartners)
+            .any { it.equals(name, ignoreCase = true) }
+    }
+
+    private fun rememberKnownPartner(username: String) {
+        val name = username.trim()
+        if (name.isBlank() || isKnownPartner(name)) return
+        val known = parseSet(Settings.shared.listenTogetherKnownPartners) + name
+        Settings.shared.listenTogetherKnownPartners = persistSet(known)
+    }
+
     private fun handleJoinRequest(payload: JoinRequestPayload) {
         if (_role.value != ListenTogetherRoomRole.HOST) return
         if (ListenTogetherModeration.isBlocked(payload.username, _blockedUsernames.value)) {
             rejectJoin(payload.userId, RejectionReasons.USER_IS_BLOCKED)
-        } else if (_autoApproveJoinRequests.value) {
+        } else if (_autoApproveJoinRequests.value || isKnownPartner(payload.username)) {
             approveJoin(payload.userId)
         } else {
             _pendingJoinRequests.value = _pendingJoinRequests.value.filterNot { it.userId == payload.userId } +
@@ -2573,6 +2609,7 @@ class ListenTogetherManager(
     }
 
     private fun handleUserJoined(payload: UserJoinedPayload) {
+        if (_role.value == ListenTogetherRoomRole.HOST) rememberKnownPartner(payload.username)
         _roomState.value =
             _roomState.value?.let { state ->
                 state.copy(
