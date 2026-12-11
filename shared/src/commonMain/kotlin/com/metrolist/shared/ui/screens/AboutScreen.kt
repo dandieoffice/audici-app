@@ -83,6 +83,8 @@ import com.metrolist.shared.generated.resources.about_play_favorite_song
 import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.audici_author_credit
 import com.metrolist.shared.generated.resources.audici_big_thanks
+import com.metrolist.shared.generated.resources.audici_supporter
+import com.metrolist.shared.generated.resources.audici_supporter_name
 import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.audici_stands_with_palestine
 import com.metrolist.shared.generated.resources.back
@@ -234,20 +236,44 @@ fun AboutScreen(
                 color = colorScheme.onSurface,
             )
 
-            Text(
-                text = stringResource(Res.string.audici_big_thanks),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = colorScheme.primary,
-                modifier =
-                    Modifier
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable(role = Role.Button) {
-                            val _ = runCatching { uriHandler.openUri("https://www.instagram.com/hlyjyoo/") }
-                        }
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(Res.string.audici_supporter),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    color = colorScheme.onSurface,
+                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier =
+                        Modifier
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable(role = Role.Button) {
+                                val _ = runCatching { uriHandler.openUri("https://www.instagram.com/hlyjyoo/") }
+                            }
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.audici_supporter_name),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        color = colorScheme.primary,
+                    )
+                    Text(
+                        text = stringResource(Res.string.audici_big_thanks),
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        color = colorScheme.primary,
+                    )
+                }
+            }
 
             CommunitySection(
                 text = text,
