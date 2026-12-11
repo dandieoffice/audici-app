@@ -246,10 +246,18 @@ fun KaraokeBar(
             ) {
             // Isi terbuka dikelompokkan dengan pemisah, bukan ditumpuk rapat:
             // mic/sinkron/terjemahan, nada/tempo, gaya/animasi, lalu giliran.
+            // Isi terbuka bisa digulir sendiri sampai Animasi lirik dan
+            // monitor suara utuh. Tanpa ini kartu yang lebih tinggi dari
+            // ruang lirik kepotong di bawah dan tidak terjangkau, karena
+            // kolom induknya tingginya tetap. Batas tinggi di luar
+            // verticalScroll supaya rentang gulirnya benar.
             Column(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier =
-Modifier.padding(top = 6.dp),
+                    Modifier
+                        .padding(top = 6.dp)
+                        .heightIn(max = 400.dp)
+                        .verticalScroll(rememberScrollState()),
             ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Mic suara berdua wajib ada di layar karaoke, satu keadaan
