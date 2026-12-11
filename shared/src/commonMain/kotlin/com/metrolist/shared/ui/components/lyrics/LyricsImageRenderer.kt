@@ -242,6 +242,7 @@ internal fun renderLyricsImage(
                 color: Color,
                 maxWidth: Float,
                 shrinkToFit: Boolean = false,
+                maxLines: Int = 1,
             ) {
                 fun measure(fontSize: Float) =
                     textMeasurer.measure(
@@ -253,7 +254,7 @@ internal fun renderLyricsImage(
                                 fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Start,
                             ),
-                        maxLines = 1,
+                        maxLines = maxLines,
                         overflow = TextOverflow.Ellipsis,
                         constraints =
                             Constraints(
@@ -326,7 +327,7 @@ internal fun renderLyricsImage(
                     clipPath(clip) { drawCover(it, Offset(left, top), side) }
                     drawRoundRect(Color(0xFF1DB954), topLeft = Offset(left, top + side + 12f * scale), size = Size(28f * scale, 3f * scale), cornerRadius = CornerRadius(2f * scale))
                     label("SEDANG DIPUTAR", layout.padding + if (story) 18f * contentScale else 0f, (top + side) / scale + 20f, 10f * contentScale, secondaryColor, layout.lyricsWidth)
-                    label(title, layout.padding + if (story) 18f * contentScale else 0f, (top + side) / scale + 36f, 20f * contentScale, textColor, layout.lyricsWidth - if (story) 36f * contentScale else 0f)
+                    label(title, layout.padding + if (story) 18f * contentScale else 0f, (top + side) / scale + 36f, 20f * contentScale, textColor, layout.lyricsWidth - if (story) 36f * contentScale else 0f, shrinkToFit = true, maxLines = 2)
                     label(artist, layout.padding + if (story) 18f * contentScale else 0f, (top + side) / scale + 62f, 15f * contentScale, secondaryColor, layout.lyricsWidth - if (story) 36f * contentScale else 0f)
                 }
             } else {
