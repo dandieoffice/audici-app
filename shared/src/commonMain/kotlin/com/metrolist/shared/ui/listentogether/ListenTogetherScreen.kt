@@ -38,7 +38,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -1915,8 +1918,22 @@ private fun ListenTogetherRoomScreen(
         val chatInputVisible =
             chatInputTop >= 0f && roomRootBottom > roomRootTop &&
                 chatInputBottom > roomRootTop && chatInputTop < roomRootBottom
+        val chatListState = rememberLazyListState()
         LaunchedEffect(chatInputVisible) {
-            if (chatInputVisible) unreadChatCount = 0
+            if (chatInputVisible) {
+                unreadChatCount = 0
+                if (chatMessages.isNotEmpty()) {
+                    chatListState.scrollToItem(chatMessages.lastIndex)
+                }
+            }
+        }
+        LaunchedEffect(chatListState) {
+            snapshotFlow { chatListState.layoutInfo }.collect { info ->
+                val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+                if (info.totalItemsCount > 0 && lastVisible >= info.totalItemsCount - 1) {
+                    unreadChatCount = 0
+                }
+            }
         }
         val hingeSplit = rememberHingeSplitState()
         BoxWithConstraints(
@@ -2048,9 +2065,19 @@ private fun ListenTogetherRoomScreen(
                     val ownMessage =
                         newest != null && newest.fromUserId.isNotBlank() &&
                             newest.fromUserId == currentUserId
-                    if (ownMessage || chatInputVisible) {
-                        // Lagi di area chat: geser ke pesan terbaru.
-                        chatScope.launch { chatBringIntoView.bringIntoView() }
+                    val chatInfo = chatListState.layoutInfo
+                    val chatNearBottom =
+                        chatInfo.totalItemsCount == 0 ||
+                            (chatInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) >=
+                            chatInfo.totalItemsCount - 2
+                    if (ownMessage || (chatInputVisible && chatNearBottom)) {
+                        // Lagi di area chat dan di bawah: geser ke pesan terbaru.
+                        // Lagi baca riwayat di atas: posisi tidak ditarik.
+                        chatScope.launch {
+                            if (chatMessages.isNotEmpty()) {
+                                chatListState.animateScrollToItem(chatMessages.lastIndex)
+                            }
+                        }
                     } else {
                         // Lagi fokus di atas: posisi gulir jangan diganggu,
                         // cukup indikator pesan baru.
@@ -2105,13 +2132,25 @@ private fun ListenTogetherRoomScreen(
                                         )
                                     }
                                 } else {
-                                    val visibleMessages = chatMessages.takeLast(50)
-                                    visibleMessages.forEachIndexed { index, message ->
-                                        key(message.messageId.ifBlank { message.text + message.sentAtMs.toString() }) {
+                                    // Area chat bisa discroll sendiri: riwayat
+                                    // digulir ke atas, pesan lama tidak hilang.
+                                    LazyColumn(
+                                        state = chatListState,
+                                        modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        itemsIndexed(
+                                            chatMessages,
+                                            key = { _, message ->
+                                                message.messageId.ifBlank {
+                                                    message.text + message.sentAtMs.toString()
+                                                }
+                                            },
+                                        ) { index, message ->
                                             RoomChatMessage(
                                                 message = message,
                                                 isOwn = message.fromUserId.isNotBlank() && message.fromUserId == currentUserId,
-                                                animateIn = index == visibleMessages.lastIndex,
+                                                animateIn = index == chatMessages.lastIndex,
                                                 onRetry = { manager.resendChatMessage(message.messageId) },
                                             )
                                         }
@@ -2277,7 +2316,12 @@ private fun ListenTogetherRoomScreen(
                 Button(
                     onClick = {
                         unreadChatCount = 0
-                        chatScope.launch { chatBringIntoView.bringIntoView() }
+                        chatScope.launch {
+                            chatBringIntoView.bringIntoView()
+                            if (chatMessages.isNotEmpty()) {
+                                chatListState.animateScrollToItem(chatMessages.lastIndex)
+                            }
+                        }
                     },
                     shapes = ButtonDefaults.shapes(),
                     modifier =
