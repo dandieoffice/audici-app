@@ -494,7 +494,7 @@
     <string name="listen_together_favorite_partner">Partner favorit</string>
     <string name="listen_together_last_partner">Partner terakhir</string>
     <string name="listen_together_quick_join">Gabung cepat</string>
-    <string name="listen_together_create_and_invite">Buat room dan undang</string>
+    <string name="listen_together_create_and_invite">Buat &amp; undang</string>
     <string name="listen_together_make_favorite">Jadikan %1$s partner favorit</string>
     <string name="listen_together_is_favorite">Partner favorit</string>
     <string name="listen_together_remove_favorite">Hapus partner favorit</string>

@@ -58,7 +58,11 @@ internal suspend fun observePlaybackServiceLifetime(
     stop: suspend () -> Unit,
 ) {
     combine(taskRemoved, playbackRequired, stopOnTaskClear) { removed, required, stopOnClear ->
-        (removed && (stopOnClear || !required)) to stopOnClear
+        // Keluar aplikasi jangan langsung putuskan AuDuo: selama room
+        // masih aktif (host maupun tamu sama), sesi tetap nyambung di
+        // latar walau stopMusicOnTaskClear nyala. Balik lagi langsung
+        // lanjut tanpa sambung ulang.
+        (removed && !required) to stopOnClear
     }.distinctUntilChanged().collectLatest { (shouldStop, stopOnClear) ->
         if (shouldStop) {
             // Allow focus recovery or a notification command to resume before releasing the player.

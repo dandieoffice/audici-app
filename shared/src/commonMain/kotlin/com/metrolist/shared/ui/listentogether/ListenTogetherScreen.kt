@@ -489,7 +489,7 @@ fun ListenTogetherScreen(
     ) {
         AlertDialog(
             onDismissRequest = { invitationHandled = true },
-            title = { Text(stringResource(Res.string.join_room)) },
+            title = { Text(stringResource(Res.string.join_room), maxLines = 1, softWrap = false) },
             text = {
                 Text(stringResource(Res.string.listen_together_invitation_leave_message, currentRoomCode, initialRoomCode))
             },
@@ -1145,7 +1145,7 @@ private fun ListenTogetherCreateJoinScreen(
                             enabled = enabled && roomCode.length == ROOM_CODE_LENGTH,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(stringResource(Res.string.join_room))
+                            Text(stringResource(Res.string.join_room), maxLines = 1, softWrap = false)
                         }
                     }
                 } else {
@@ -1168,7 +1168,7 @@ private fun ListenTogetherCreateJoinScreen(
                             enabled = enabled,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(stringResource(Res.string.listen_together_create_room_title))
+                            Text(stringResource(Res.string.listen_together_create_room_title), maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -1292,7 +1292,7 @@ private fun OldSessionCard(
                         contentColor = colorScheme.onPrimaryContainer,
                     ),
             ) {
-                Text(stringResource(Res.string.listen_together_disconnect_session))
+                Text(stringResource(Res.string.listen_together_disconnect_session), maxLines = 1, softWrap = false)
             }
             OutlinedButton(
                 onClick = onDeleteSession,
@@ -1301,7 +1301,7 @@ private fun OldSessionCard(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colorScheme.error),
                 border = BorderStroke(1.5.dp, colorScheme.error.copy(alpha = 0.7f)),
             ) {
-                Text(stringResource(Res.string.listen_together_delete_session))
+                Text(stringResource(Res.string.listen_together_delete_session), maxLines = 1, softWrap = false)
             }
         }
     }
@@ -2593,7 +2593,7 @@ private fun VoiceCallCard(
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     shapes = ButtonDefaults.shapes(),
                 ) {
-                    Text(stringResource(Res.string.listen_together_voice_end))
+                    Text(stringResource(Res.string.listen_together_voice_end), maxLines = 1, softWrap = false)
                 }
             }
             if (diagnostics.isNotBlank() && callState != AuDuoVoiceCallState.IDLE) {
@@ -2763,7 +2763,7 @@ private fun RoomCodeCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(stringResource(Res.string.listen_together_copy_code))
+                    Text(stringResource(Res.string.listen_together_copy_code), maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(
                     onClick = onCopyLink,
@@ -2776,7 +2776,7 @@ private fun RoomCodeCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(stringResource(Res.string.share))
+                    Text(stringResource(Res.string.share), maxLines = 1, softWrap = false)
                 }
             }
         }

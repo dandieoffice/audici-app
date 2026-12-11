@@ -1763,7 +1763,7 @@
     <string name="listen_together_favorite_partner">Favorite partner</string>
     <string name="listen_together_last_partner">Last partner</string>
     <string name="listen_together_quick_join">Quick join</string>
-    <string name="listen_together_create_and_invite">Create room and invite</string>
+    <string name="listen_together_create_and_invite">Create &amp; invite</string>
     <string name="listen_together_make_favorite">Make %1$s your favorite partner</string>
     <string name="listen_together_is_favorite">Favorite partner</string>
     <string name="listen_together_remove_favorite">Remove favorite partner</string>

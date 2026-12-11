@@ -706,22 +706,38 @@ class ExoPlaybackPlayer(
                     AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
                     AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
                     -> {
-                        val inCall =
-                            audioManager?.mode == AudioManager.MODE_IN_CALL ||
-                                audioManager?.mode == AudioManager.MODE_IN_COMMUNICATION
-                        if (inCall) {
+                        // MODE_IN_COMMUNICATION juga dipakai mic AuDuo
+                        // sendiri: musik wajib tetap keluar bareng suara
+                        // partner, cukup mengecil dikit, jangan pause.
+                        // Pause hanya panggilan telepon beneran.
+                        if (audioManager?.mode == AudioManager.MODE_IN_CALL) {
                             if (exo.playWhenReady) {
                                 pausedByAudioFocus = true
                                 exo.pause()
                             }
                         } else {
-                            duckGain = 0.2f
+                            duckGain =
+                                if (audioManager?.mode == AudioManager.MODE_IN_COMMUNICATION) {
+                                    0.5f
+                                } else {
+                                    0.2f
+                                }
                             applyPlaybackGains()
                         }
                     }
                     AudioManager.AUDIOFOCUS_LOSS -> {
-                        duckGain = 1f
-                        if (exo.playWhenReady) exo.pause()
+                        if (audioManager?.mode == AudioManager.MODE_IN_COMMUNICATION) {
+                            // Fokus diambil jalur suara AuDuo sendiri:
+                            // musik mengecil dikit, tidak hilang.
+                            duckGain = 0.5f
+                            applyPlaybackGains()
+                        } else {
+                            duckGain = 1f
+                            if (exo.playWhenReady) {
+                                pausedByAudioFocus = true
+                                exo.pause()
+                            }
+                        }
                     }
                 }
             }

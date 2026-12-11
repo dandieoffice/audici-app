@@ -133,7 +133,7 @@ fun AuDuoFavoritePartnerCard(
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(stringResource(Res.string.listen_together_quick_join))
+                    Text(stringResource(Res.string.listen_together_quick_join), maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(
                     onClick = onCreateAndInvite,
@@ -141,7 +141,7 @@ fun AuDuoFavoritePartnerCard(
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(stringResource(Res.string.listen_together_create_and_invite))
+                    Text(stringResource(Res.string.listen_together_create_and_invite), maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -204,7 +204,7 @@ fun AuDuoFavoritePartnerToggle(
                     onClick = { manager.setFavoritePartner(partnerUsername, roomCode) },
                     shapes = ButtonDefaults.shapes(),
                 ) {
-                    Text(stringResource(Res.string.listen_together_favorite_partner))
+                    Text(stringResource(Res.string.listen_together_favorite_partner), maxLines = 1, softWrap = false)
                 }
             }
         }
