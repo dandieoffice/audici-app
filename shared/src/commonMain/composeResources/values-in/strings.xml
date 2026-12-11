@@ -484,6 +484,15 @@
     <string name="listen_together_queue_added_by">Ditambah oleh %1$s</string>
     <string name="listen_together_queue_more">+%1$d lagu lagi</string>
     <string name="listen_together_queue_search_hint">Cari lagu untuk antrean</string>
+    <string name="listen_together_queue_source_search">Cari lagu</string>
+    <string name="listen_together_queue_source_playlist">Playlist saya</string>
+    <string name="listen_together_queue_source_spotify">Link Spotify</string>
+    <string name="listen_together_queue_spotify_hint">Tempel link playlist Spotify</string>
+    <string name="listen_together_queue_import">Impor</string>
+    <string name="listen_together_queue_add_selected">Tambah %1$d lagu</string>
+    <string name="listen_together_queue_playlist_empty">Belum ada playlist</string>
+    <string name="listen_together_queue_select_songs">Pilih lagu buat antrean</string>
+    <string name="listen_together_queue_added_result">%1$d lagu masuk antrean, %2$d tidak ketemu</string>
     <string name="listen_together_duo_playlist_name">Playlist Duo</string>
     <string name="listen_together_duo_playlist_desc">Lagu yang didengar bareng di AuDuo, tersimpan otomatis</string>
     <string name="listen_together_reactions_title">Kirim reaksi</string>

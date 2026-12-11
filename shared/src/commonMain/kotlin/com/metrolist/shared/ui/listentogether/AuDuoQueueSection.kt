@@ -3,6 +3,7 @@
 package com.metrolist.shared.ui.listentogether
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.background
@@ -21,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -31,6 +33,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,7 +53,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error
+import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.listen_together_queue_add
+import com.metrolist.shared.generated.resources.listen_together_queue_add_selected
+import com.metrolist.shared.generated.resources.listen_together_queue_added_result
+import com.metrolist.shared.generated.resources.listen_together_queue_import
+import com.metrolist.shared.generated.resources.listen_together_queue_playlist_empty
+import com.metrolist.shared.generated.resources.listen_together_queue_select_songs
+import com.metrolist.shared.generated.resources.listen_together_queue_source_playlist
+import com.metrolist.shared.generated.resources.listen_together_queue_source_search
+import com.metrolist.shared.generated.resources.listen_together_queue_source_spotify
+import com.metrolist.shared.generated.resources.listen_together_queue_spotify_hint
 import com.metrolist.shared.generated.resources.listen_together_queue_empty
 import com.metrolist.shared.generated.resources.listen_together_queue_more
 import com.metrolist.shared.generated.resources.listen_together_queue_search_hint
@@ -58,7 +71,12 @@ import com.metrolist.shared.generated.resources.listen_together_queue_title
 import com.metrolist.shared.generated.resources.listen_together_suggestion_waiting
 import com.metrolist.shared.generated.resources.search
 import com.metrolist.shared.generated.resources.see_all
+import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.db.entities.Playlist
+import com.metrolist.shared.db.entities.toSongItem
 import com.metrolist.shared.listentogether.ListenTogetherManager
+import com.metrolist.shared.playlistimport.PlaylistImportManager
+import com.metrolist.shared.playlistimport.UnifiedPlaylistImporter
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.TrackInfo
 import com.metrolist.shared.model.SearchFilter
@@ -91,6 +109,7 @@ fun AuDuoQueueSection(
     roomState: RoomState,
     submittedSuggestions: Map<String, TrackInfo>,
     modifier: Modifier = Modifier,
+    database: MusicDatabase? = null,
 ) {
     var showAddSong by remember { mutableStateOf(false) }
     var showAllQueue by remember { mutableStateOf(false) }
@@ -192,9 +211,14 @@ fun AuDuoQueueSection(
     PopupVisibility(visible = showAddSong) {
         ModalBottomSheet(onDismissRequest = { showAddSong = false }) {
             AuDuoAddSongSheet(
+                database = database,
                 onDismiss = { showAddSong = false },
                 onAddSong = { song ->
                     manager.addTrackToRoomQueue(song)
+                    showAddSong = false
+                },
+                onAddSongs = { songs ->
+                    songs.forEach { manager.addTrackToRoomQueue(it) }
                     showAddSong = false
                 },
             )
@@ -328,11 +352,86 @@ private fun QueueTrackRow(
     }
 }
 
+private enum class AuDuoQueueSource { SEARCH, PLAYLIST, SPOTIFY }
+
+/**
+ * Tambah lagu ke antrean bareng dari tiga sumber: cari lagu sendiri,
+ * pilih lagu dari playlist yang sudah ada, atau impor link Spotify lalu
+ * pilih lagunya. Antrean defaultnya kosong, tidak ada yang masuk otomatis
+ * tanpa dipilih user.
+ */
 @Composable
 private fun AuDuoAddSongSheet(
+    database: MusicDatabase?,
     onDismiss: () -> Unit,
     onAddSong: (SongItem) -> Unit,
+    onAddSongs: (List<SongItem>) -> Unit,
 ) {
+    var source by remember { mutableStateOf(AuDuoQueueSource.SEARCH) }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.listen_together_queue_add),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QueueSourceButton(
+                label = stringResource(Res.string.listen_together_queue_source_search),
+                selected = source == AuDuoQueueSource.SEARCH,
+                modifier = Modifier.weight(1f),
+            ) { source = AuDuoQueueSource.SEARCH }
+            QueueSourceButton(
+                label = stringResource(Res.string.listen_together_queue_source_playlist),
+                selected = source == AuDuoQueueSource.PLAYLIST,
+                modifier = Modifier.weight(1f),
+            ) { source = AuDuoQueueSource.PLAYLIST }
+            QueueSourceButton(
+                label = stringResource(Res.string.listen_together_queue_source_spotify),
+                selected = source == AuDuoQueueSource.SPOTIFY,
+                modifier = Modifier.weight(1f),
+            ) { source = AuDuoQueueSource.SPOTIFY }
+        }
+        when (source) {
+            AuDuoQueueSource.SEARCH -> AuDuoQueueSearch(onAddSong)
+            AuDuoQueueSource.PLAYLIST -> AuDuoQueueFromPlaylist(database, onAddSongs)
+            AuDuoQueueSource.SPOTIFY -> AuDuoQueueFromSpotifyLink(onAddSongs)
+        }
+    }
+}
+
+@Composable
+private fun QueueSourceButton(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        modifier = modifier,
+        colors =
+            if (selected) {
+                ButtonDefaults.buttonColors()
+            } else {
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                )
+            },
+    ) {
+        Text(text = label, maxLines = 1, softWrap = false)
+    }
+}
+
+@Composable
+private fun AuDuoQueueSearch(onAddSong: (SongItem) -> Unit) {
     var query by remember { mutableStateOf("") }
     var isSearching by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -367,61 +466,369 @@ private fun AuDuoAddSongSheet(
             }
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            placeholder = { Text(stringResource(Res.string.listen_together_queue_search_hint)) },
+            leadingIcon = {
+                Icon(imageVector = MetrolistIcons.Default.Search, contentDescription = null)
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { search() }),
+            shape = RoundedCornerShape(16.dp),
+        )
+        Button(onClick = { search() }, shapes = ButtonDefaults.shapes()) {
+            Text(stringResource(Res.string.search), maxLines = 1, softWrap = false)
+        }
+    }
+    if (failed) {
+        Text(
+            text = stringResource(Res.string.error),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    if (isSearching) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            LoadingIndicator()
+        }
+    } else if (results.isNotEmpty()) {
+        LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+            itemsIndexed(results, key = { index, song -> "auduo-add-${song.id}-$index" }) { _, song ->
+                SongListItem(
+                    song = song,
+                    onClick = { onAddSong(song) },
+                    onShowMenu = { onAddSong(song) },
+                    showThumbnail = true,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuDuoQueueFromPlaylist(
+    database: MusicDatabase?,
+    onAddSongs: (List<SongItem>) -> Unit,
+) {
+    if (database == null) {
+        Text(
+            text = stringResource(Res.string.listen_together_queue_playlist_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    val playlists by database.dao().playlistsByNameAsc().collectAsState(initial = emptyList())
+    var opened by remember { mutableStateOf<Playlist?>(null) }
+    val current = opened
+    if (current == null) {
+        if (playlists.isEmpty()) {
+            Text(
+                text = stringResource(Res.string.listen_together_queue_playlist_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return
+        }
+        LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+            itemsIndexed(playlists, key = { _, playlist -> "auduo-playlist-${playlist.id}" }) { _, playlist ->
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { opened = playlist }
+                            .padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (!playlist.thumbnailUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                url = playlist.thumbnailUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = MetrolistIcons.Filled.MusicNote,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = playlist.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = playlist.songCount.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+    val playlistSongs by database.dao().playlistSongs(current.id).collectAsState(initial = emptyList())
+    val songs = remember(playlistSongs) { playlistSongs.map { it.toSongItem() } }
+    var selectedIds by remember(current.id) { mutableStateOf(emptySet<String>()) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(Res.string.listen_together_queue_add),
-            style = MaterialTheme.typography.titleLarge,
+            text = current.title,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                placeholder = { Text(stringResource(Res.string.listen_together_queue_search_hint)) },
-                leadingIcon = {
-                    Icon(imageVector = MetrolistIcons.Default.Search, contentDescription = null)
+        Button(onClick = { opened = null }, shapes = ButtonDefaults.shapes()) {
+            Text(stringResource(Res.string.back), maxLines = 1, softWrap = false)
+        }
+    }
+    Text(
+        text = stringResource(Res.string.listen_together_queue_select_songs),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
+        itemsIndexed(songs, key = { index, song -> "auduo-playlist-song-${song.id}-$index" }) { _, song ->
+            val checked = song.id in selectedIds
+            SongListItem(
+                song = song,
+                onClick = {
+                    selectedIds = if (checked) selectedIds - song.id else selectedIds + song.id
                 },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { search() }),
-                shape = RoundedCornerShape(16.dp),
+                onShowMenu = {
+                    selectedIds = if (checked) selectedIds - song.id else selectedIds + song.id
+                },
+                showThumbnail = true,
+                trailingContent = {
+                    Checkbox(
+                        checked = checked,
+                        onCheckedChange = { value ->
+                            selectedIds = if (value) selectedIds + song.id else selectedIds - song.id
+                        },
+                    )
+                },
             )
-            Button(onClick = { search() }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.search))
+        }
+    }
+    Button(
+        onClick = { onAddSongs(songs.filter { it.id in selectedIds }) },
+        enabled = selectedIds.isNotEmpty(),
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = stringResource(Res.string.listen_together_queue_add_selected, selectedIds.size),
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+@Composable
+private fun AuDuoQueueFromSpotifyLink(onAddSongs: (List<SongItem>) -> Unit) {
+    var link by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var tracks by remember { mutableStateOf<List<PlaylistImportManager.CsvTrack>>(emptyList()) }
+    var selectedIndexes by remember { mutableStateOf(emptySet<Int>()) }
+    var resultText by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val addedResultFormat = stringResource(Res.string.listen_together_queue_added_result, 0, 0)
+
+    fun importLink() {
+        val submitted = link.trim()
+        if (submitted.isBlank() || isLoading) return
+        scope.launch {
+            isLoading = true
+            failed = false
+            resultText = null
+            try {
+                val parsed = UnifiedPlaylistImporter.parseFromInput(submitted).getOrThrow()
+                tracks = parsed.tracks
+                selectedIndexes = emptySet()
+                if (tracks.isEmpty()) failed = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                failed = true
+            } finally {
+                isLoading = false
             }
         }
-        if (failed) {
-            Text(
-                text = stringResource(Res.string.error),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        if (isSearching) {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                LoadingIndicator()
+    }
+
+    fun addSelected() {
+        val chosen = tracks.filterIndexed { index, _ -> index in selectedIndexes }
+        if (chosen.isEmpty() || isLoading) return
+        scope.launch {
+            isLoading = true
+            failed = false
+            var added = 0
+            var notFound = 0
+            val matched = mutableListOf<SongItem>()
+            for (track in chosen) {
+                try {
+                    val song =
+                        GlobalYouTubeRepository.instance
+                            .searchFiltered(
+                                (track.title + " " + track.artist).trim(),
+                                SearchFilter.SONG,
+                                recordSearchHistory = false,
+                            ).items
+                            .filterIsInstance<SongItem>()
+                            .firstOrNull()
+                    if (song == null) {
+                        notFound++
+                    } else {
+                        matched += song
+                        added++
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    notFound++
+                }
             }
-        } else if (results.isNotEmpty()) {
-            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                itemsIndexed(results, key = { index, song -> "auduo-add-${song.id}-$index" }) { _, song ->
-                    SongListItem(
-                        song = song,
-                        onClick = { onAddSong(song) },
-                        onShowMenu = { onAddSong(song) },
-                        showThumbnail = true,
+            isLoading = false
+            if (matched.isEmpty()) {
+                failed = true
+            } else {
+                resultText =
+                    addedResultFormat
+                        .replaceFirst("0", added.toString())
+                        .replaceFirst("0", notFound.toString())
+                onAddSongs(matched)
+            }
+        }
+    }
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = link,
+            onValueChange = { link = it },
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            placeholder = { Text(stringResource(Res.string.listen_together_queue_spotify_hint)) },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { importLink() }),
+            shape = RoundedCornerShape(16.dp),
+        )
+        Button(onClick = { importLink() }, enabled = !isLoading, shapes = ButtonDefaults.shapes()) {
+            Text(stringResource(Res.string.listen_together_queue_import), maxLines = 1, softWrap = false)
+        }
+    }
+    if (failed) {
+        Text(
+            text = stringResource(Res.string.error),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    resultText?.let { text ->
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (isLoading) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            LoadingIndicator()
+        }
+    } else if (tracks.isNotEmpty()) {
+        Text(
+            text = stringResource(Res.string.listen_together_queue_select_songs),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
+            itemsIndexed(tracks, key = { index, track -> "auduo-spotify-$index-${track.title}" }) { index, track ->
+                val checked = index in selectedIndexes
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedIndexes =
+                                    if (checked) selectedIndexes - index else selectedIndexes + index
+                            }.padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = track.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = track.artist,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Checkbox(
+                        checked = checked,
+                        onCheckedChange = { value ->
+                            selectedIndexes =
+                                if (value) selectedIndexes + index else selectedIndexes - index
+                        },
                     )
                 }
             }
+        }
+        Button(
+            onClick = { addSelected() },
+            enabled = selectedIndexes.isNotEmpty() && !isLoading,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(Res.string.listen_together_queue_add_selected, selectedIndexes.size),
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
 }

@@ -1381,6 +1381,7 @@ fun MobileApp(
                                     onShareText = playerServices::shareText,
                                     onMessage = onSwipeFeedback,
                                     bottomInset = padding.calculateBottomPadding(),
+                                    database = database,
                                 )
                             }
 

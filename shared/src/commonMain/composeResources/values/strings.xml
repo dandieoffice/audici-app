@@ -1753,6 +1753,15 @@
     <string name="listen_together_queue_added_by">Added by %1$s</string>
     <string name="listen_together_queue_more">+%1$d more songs</string>
     <string name="listen_together_queue_search_hint">Search songs for the queue</string>
+    <string name="listen_together_queue_source_search">Search songs</string>
+    <string name="listen_together_queue_source_playlist">My playlists</string>
+    <string name="listen_together_queue_source_spotify">Spotify link</string>
+    <string name="listen_together_queue_spotify_hint">Paste a Spotify playlist link</string>
+    <string name="listen_together_queue_import">Import</string>
+    <string name="listen_together_queue_add_selected">Add %1$d songs</string>
+    <string name="listen_together_queue_playlist_empty">No playlists yet</string>
+    <string name="listen_together_queue_select_songs">Pick songs for the queue</string>
+    <string name="listen_together_queue_added_result">%1$d songs added to the queue, %2$d not found</string>
     <string name="listen_together_duo_playlist_name">Duo Playlist</string>
     <string name="listen_together_duo_playlist_desc">Songs listened to together in AuDuo, saved automatically</string>
     <string name="listen_together_reactions_title">Send a reaction</string>

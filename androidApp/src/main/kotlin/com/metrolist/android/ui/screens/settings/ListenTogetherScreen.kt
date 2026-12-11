@@ -20,6 +20,7 @@ import com.metrolist.android.utils.CrashLogUploader
 import com.metrolist.android.utils.buildListenTogetherDebugReport
 import com.metrolist.android.utils.copyToClipboard
 import com.metrolist.android.utils.startActivitySafely
+import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.copied
 import com.metrolist.shared.generated.resources.listen_together_debug_clip_label
@@ -30,6 +31,7 @@ import com.metrolist.shared.generated.resources.listen_together_share_logs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import timber.log.Timber
 import com.metrolist.shared.ui.listentogether.ListenTogetherBlockedUsersScreen as SharedListenTogetherBlockedUsersScreen
 import com.metrolist.shared.ui.listentogether.ListenTogetherLogsScreen as SharedListenTogetherLogsScreen
@@ -45,6 +47,7 @@ fun ListenTogetherScreen(
 ) {
     val context = LocalContext.current
     val manager = LocalListenTogetherManager.current
+    val database = koinInject<MusicDatabase>()
     val scope = rememberCoroutineScope()
     var uploading by remember { mutableStateOf(false) }
     var micPermissionResult by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
@@ -68,6 +71,7 @@ fun ListenTogetherScreen(
             Toast.makeText(context, message, if (isFailure) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
         },
         bottomInset = LocalMiniPlayerBottomInset.current,
+        database = database,
         onRequestMicrophonePermission = { onResult ->
             if (
                 ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==

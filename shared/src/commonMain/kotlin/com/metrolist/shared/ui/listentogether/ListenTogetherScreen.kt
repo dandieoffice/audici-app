@@ -128,6 +128,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.account
 import com.metrolist.shared.generated.resources.add
 import com.metrolist.shared.generated.resources.advanced
@@ -363,6 +364,7 @@ fun ListenTogetherScreen(
     // prompt, so the default reports granted; Android supplies the system
     // RECORD_AUDIO request. Only called when a voice engine is available.
     onRequestMicrophonePermission: ((Boolean) -> Unit) -> Unit = { onResult -> onResult(true) },
+    database: MusicDatabase? = null,
 ) {
     if (!Settings.shared.listenTogetherEnabled) {
         LaunchedEffect(Unit) { onNavigateBack?.invoke() }
@@ -2148,6 +2150,7 @@ private fun ListenTogetherRoomScreen(
                         manager = manager,
                         roomState = roomState,
                         submittedSuggestions = submittedSuggestions,
+                        database = database,
                     )
                 }
             }

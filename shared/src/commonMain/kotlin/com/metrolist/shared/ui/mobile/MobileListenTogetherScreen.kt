@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Dp
+import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.ui.listentogether.ListenTogetherBlockedUsersScreen
 import com.metrolist.shared.ui.listentogether.ListenTogetherLogsScreen
@@ -27,6 +28,7 @@ internal fun MobileListenTogetherScreen(
     initialRoomCode: String? = null,
     initialSettings: Boolean = false,
     initialBlockedUsers: Boolean = false,
+    database: MusicDatabase? = null,
 ) {
     val rootPage =
         when {
@@ -54,6 +56,7 @@ internal fun MobileListenTogetherScreen(
                 onEventMessage = { message, _ -> onMessage(message) },
                 bottomInset = bottomInset,
                 initialRoomCode = initialRoomCode,
+                database = database,
             )
         }
 
