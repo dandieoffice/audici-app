@@ -117,6 +117,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -2370,8 +2376,8 @@ private fun ListenTogetherRoomScreen(
                         ) {
                             codeItems()
                             peopleItems()
-                            songItems()
                             voiceItems()
+                            songItems()
                         }
                     },
                     secondPane = {
@@ -2399,8 +2405,8 @@ private fun ListenTogetherRoomScreen(
                     // obrolan, pengaturan, akhiri sesi. Kartu ramping.
                     codeItems()
                     peopleItems()
-                    songItems()
                     voiceItems()
+                    songItems()
                     chatItems()
                     settingsItems()
                     leaveItems()
@@ -2744,7 +2750,19 @@ private fun RoomChatInput(
             value = draft,
             onValueChange = { draft = it },
             enabled = enabled,
-            modifier = Modifier.weight(1f),
+            // Windows: Enter kirim, Shift+Enter baris baru.
+            modifier =
+                Modifier.weight(1f).onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown &&
+                        (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                        !event.isShiftPressed
+                    ) {
+                        send()
+                        true
+                    } else {
+                        false
+                    }
+                },
             placeholder = { Text(stringResource(Res.string.listen_together_chat_placeholder)) },
             maxLines = 4,
             keyboardOptions =

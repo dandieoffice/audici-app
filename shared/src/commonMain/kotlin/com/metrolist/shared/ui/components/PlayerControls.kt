@@ -348,6 +348,7 @@ fun PlayerPrimaryControls(
     centerButtonContainerColor: Color = LocalSongAccent.current.accent,
     centerButtonContentColor: Color = LocalSongAccent.current.onAccent,
     useRoundedRect: Boolean = false,
+    circularPlayButton: Boolean = false,
     playPauseFocusRequester: FocusRequester? = null,
     previousText: String = stringResource(Res.string.previous),
     nextText: String = stringResource(Res.string.next),
@@ -456,6 +457,7 @@ fun PlayerPrimaryControls(
             targetValue =
                 when {
                     isPlayPausePressed -> 8.dp
+                    circularPlayButton -> buttonHeight / 2
                     useRoundedRect -> 16.dp
                     isCompact -> if (isPlaying) 14.dp else 28.dp
                     else -> if (isPlaying) 20.dp else 48.dp
@@ -464,6 +466,7 @@ fun PlayerPrimaryControls(
             label = "playPauseCorner",
         )
     val playShape = remember(playCorner) { AnimatedCornerShape(playCorner) }
+    val effectiveShowLabels = showLabels && !circularPlayButton
     val iconSize = if (isCompact) 20.dp else 24.dp
     val loadingText = stringResource(Res.string.loading)
 
@@ -551,7 +554,7 @@ fun PlayerPrimaryControls(
                     ) {
                         Icon(
                             if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
-                            if (showLabels) {
+                            if (effectiveShowLabels) {
                                 null
                             } else if (isPlaying) {
                                 pauseText
@@ -562,14 +565,14 @@ fun PlayerPrimaryControls(
                                 Modifier.size(
                                     if (isCompact) {
                                         20.dp
-                                    } else if (showLabels) {
+                                    } else if (effectiveShowLabels) {
                                         28.dp
                                     } else {
                                         IconButtonDefaults.largeIconSize
                                     },
                                 ),
                         )
-                        if (showLabels) {
+                        if (effectiveShowLabels) {
                             val playPauseText = if (isPlaying) pauseText else playText
                             val labelEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
                             val labelSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
@@ -652,7 +655,15 @@ fun PlayerPrimaryControls(
         val back = (space * weights[0] / weights.sum()).roundToInt()
         val next = (space * weights[2] / weights.sum()).roundToInt()
         // The play button takes the rounding remainder so the row never exceeds its width.
-        val widths = listOf(back, space - back - next, next)
+        val widths =
+            if (circularPlayButton) {
+                // Lingkaran presisi sama Android: lebar sama tinggi, tidak oval.
+                val center = buttonHeight.roundToPx()
+                val side = effectiveSideButtonHeight.roundToPx()
+                listOf(side, center, side)
+            } else {
+                listOf(back, space - back - next, next)
+            }
         val placeables =
             measurables.mapIndexed { index, measurable ->
                 measurable.measure(Constraints(minWidth = widths[index], maxWidth = widths[index], maxHeight = constraints.maxHeight))

@@ -60,6 +60,27 @@ jobs:
           $helper = Join-Path $output "metro-wv2-helper.exe"
           if (-not (Test-Path $helper -PathType Leaf)) { throw "Windows login helper was not produced at $helper" }
 
+      - name: Cache PO token sidecar
+        id: pot-cache
+        uses: actions/cache@v4
+        with:
+          path: desktopApp/src/desktopMain/resources/windows/bgutil-ytdlp-pot-provider-rs.exe
+          key: bgutil-pot-v0.8.1-windows-x86_64
+
+      - name: Bundle PO token sidecar
+        if: steps.pot-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          # Playback Windows macet tanpa PO token: sidecar wajib ikut EXE,
+          # jangan bergantung unduhan runtime di PC user.
+          $dir = "desktopApp/src/desktopMain/resources/windows"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $out = Join-Path $dir "bgutil-ytdlp-pot-provider-rs.exe"
+          Invoke-WebRequest -Uri "https://github.com/jim60105/bgutil-ytdlp-pot-provider-rs/releases/download/v0.8.1/bgutil-pot-windows-x86_64.exe" -OutFile $out
+          $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne "25d6b05c79176aa792454c3d1727922ca47e56cf11cb1e866615d751819b14a0") { throw "PO token sidecar SHA256 mismatch: $hash" }
+          Write-Host "PO token sidecar bundled: $((Get-Item $out).Length) byte"
+
       - name: Check WiX (jpackage EXE)
         shell: pwsh
         run: |
@@ -99,6 +120,9 @@ jobs:
           }
           if (-not $found) { throw "webrtc-java-windows-x86_64.dll tidak ditemukan di paket Windows" }
           Write-Host "webrtc-java-windows-x86_64.dll ada di paket Windows"
+          $sidecar = Get-ChildItem -Recurse -Filter "bgutil-ytdlp-pot-provider-rs.exe" desktopApp/build/compose/binaries/main-release/app | Select-Object -First 1
+          if (-not $sidecar) { throw "bgutil PO token sidecar tidak ditemukan di paket Windows" }
+          Write-Host "PO token sidecar ada di paket Windows: $($sidecar.FullName) ($($sidecar.Length) byte)"
 
       - name: Rename installer to Audici-Windows.exe
         shell: pwsh

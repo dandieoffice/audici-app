@@ -533,6 +533,8 @@ internal class AndroidQueueCoordinator(
     }
 
     fun extendPlaylistBeforeSkip(resumePlayback: Boolean? = null): Boolean {
+        // Antrean duo custom saja: next tidak boleh menarik kelanjutan album/playlist.
+        if (AndroidListenTogetherManager.isInRoom) return false
         if (!PlaybackNetworkStateStore.current.connected) return false
         if (playlistPage?.hasMore != true || player.currentMediaItemIndex.value < player.songQueue.value.lastIndex) return false
         val entryKey = player.queueState.value.let { it.entries.getOrNull(it.currentIndex)?.key }
@@ -561,6 +563,7 @@ internal class AndroidQueueCoordinator(
     }
 
     fun schedulePlaylistPage() {
+        if (AndroidListenTogetherManager.isInRoom) return
         if (!PlaybackNetworkStateStore.current.connected) return
         if (playlistPageJob?.isActive == true || playlistPage?.hasMore != true) return
         val sessionId = queueSessionId
@@ -574,6 +577,7 @@ internal class AndroidQueueCoordinator(
                                 GlobalYouTubeRepository.instance.continuePlaylistPage(previous, applyContentFilters = false)
                             }
                         if (!PlaybackNetworkStateStore.current.connected || sessionId != queueSessionId ||
+                            AndroidListenTogetherManager.isInRoom ||
                             AndroidListenTogetherManager.isGuestPlaybackLocked ||
                             AndroidDeviceConnect.manager.remote.isFollowing
                         ) {
@@ -1003,7 +1007,9 @@ internal class AndroidQueueCoordinator(
                 )
             }.distinctUntilChanged()
                 .collectLatest { trigger ->
-                    if (playlistPage?.hasMore == true) {
+                    if (AndroidListenTogetherManager.isInRoom) {
+                        // Di room antrean tidak nambah sendiri dari album/playlist/radio.
+                    } else if (playlistPage?.hasMore == true) {
                         if (shouldLoadPlaylistPage(trigger.currentIndex, trigger.queueSize)) schedulePlaylistPage()
                     } else if (trigger.shouldLoadMore && trigger.currentSongId != null) {
                         scheduleAutoLoadMore(trigger)
@@ -1267,7 +1273,7 @@ internal class AndroidQueueCoordinator(
             return
         }
 
-        if (playlistPage?.hasMore == true) {
+        if (!AndroidListenTogetherManager.isInRoom && playlistPage?.hasMore == true) {
             schedulePlaylistPage()
             playlistPageJob?.join()
             if (sessionId != queueSessionId) return
@@ -1312,6 +1318,7 @@ internal class AndroidQueueCoordinator(
     }
 
     suspend fun extendRadioQueue(shouldCommit: () -> Boolean): Boolean {
+        if (AndroidListenTogetherManager.isInRoom) return false
         if (!PlaybackNetworkStateStore.current.connected) return false
         val sessionId = queueSessionId
         if (playlistPage?.hasMore == true && shouldCommit()) {

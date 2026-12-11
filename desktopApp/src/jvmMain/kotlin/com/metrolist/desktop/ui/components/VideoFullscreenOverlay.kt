@@ -875,6 +875,7 @@ private fun FullscreenVideoControls(
                                     buttonHeight = 52.dp,
                                     showLabels = isWideControls,
                                     useRoundedRect = Settings.shared.useRoundedRectPlayButton,
+                                    circularPlayButton = true,
                                 )
                             }
                         }

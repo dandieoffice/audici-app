@@ -367,6 +367,7 @@ fun PlayerTransportControls(
             centerButtonContainerColor = MaterialTheme.colorScheme.primary,
             centerButtonContentColor = MaterialTheme.colorScheme.onPrimary,
             useRoundedRect = Settings.shared.useRoundedRectPlayButton,
+            circularPlayButton = true,
             modifier = modifier,
         )
     }

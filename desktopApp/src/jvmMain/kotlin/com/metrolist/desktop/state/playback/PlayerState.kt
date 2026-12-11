@@ -2586,7 +2586,7 @@ object PlayerState {
     }
 
     private fun canLoadRecommendations(song: SongItem): Boolean =
-        Settings.shared.autoLoadMore && repeatMode == RepeatMode.OFF && !isListenTogetherGuest() && !deviceConnect.isFollowing &&
+        Settings.shared.autoLoadMore && repeatMode == RepeatMode.OFF && !isInListenTogetherRoom() && !isListenTogetherGuest() && !deviceConnect.isFollowing &&
             !syncSession.finite && !syncSession.recommendationsLocked && queue.currentItem()?.id == song.id
 
     private fun maybePrefetchRecommendationsForCurrentQueue(song: SongItem) {
@@ -2841,7 +2841,7 @@ object PlayerState {
                 positionMs = position,
                 isLiveStream = track?.isLive == true || backendIsLive,
                 repeatMode = repeat,
-                autoLoadMore = autoplay,
+                autoLoadMore = autoplay && !isInListenTogetherRoom(),
             )
         }.stateIn(scope, SharingStarted.Eagerly, DesktopMediaControls())
 
@@ -3012,6 +3012,9 @@ object PlayerState {
     }
 
     fun isListenTogetherGuest(): Boolean = ListenTogetherState.listenTogetherManager.isGuestPlaybackLocked
+
+    // Antrean duo custom saja, host maupun tamu: radio/autoplay tidak nambah lagu sendiri.
+    fun isInListenTogetherRoom(): Boolean = ListenTogetherState.listenTogetherManager.isInRoom.value
 
     fun playQueueOccurrence(
         key: Long,
@@ -3763,7 +3766,7 @@ object PlayerState {
                         currentTrack = track?.takeUnless(::isSongBlocked),
                         queueItems = queue.items.value,
                         currentIndex = queue.currentIndex.value,
-                        autoLoadMore = Settings.shared.autoLoadMore,
+                        autoLoadMore = Settings.shared.autoLoadMore && !isInListenTogetherRoom(),
                     )
                 if (decision.action == PlaybackQueueAction.REPLAY_CURRENT) {
                     val replaySong = decision.song ?: return@launch
@@ -3787,7 +3790,7 @@ object PlayerState {
                             queueItems = queue.items.value,
                             currentIndex = queue.currentIndex.value,
                             repeatCurrentAttempted = true,
-                            autoLoadMore = Settings.shared.autoLoadMore,
+                            autoLoadMore = Settings.shared.autoLoadMore && !isInListenTogetherRoom(),
                         )
                 }
 
@@ -3832,7 +3835,7 @@ object PlayerState {
                             queue.items.value,
                             queue.currentIndex.value,
                             repeatCurrentAttempted = true,
-                            autoLoadMore = Settings.shared.autoLoadMore,
+                            autoLoadMore = Settings.shared.autoLoadMore && !isInListenTogetherRoom(),
                         )
                 }
                 if (decision.action == PlaybackQueueAction.RESTART_QUEUE) {
@@ -3871,7 +3874,7 @@ object PlayerState {
 
         fun canPlay() =
             shouldCommit() && isCurrentPlaybackTransition(generation) &&
-                Settings.shared.autoLoadMore && !deviceConnect.isFollowing && !syncSession.finite && !isListenTogetherGuest() &&
+                Settings.shared.autoLoadMore && !deviceConnect.isFollowing && !syncSession.finite && !isInListenTogetherRoom() && !isListenTogetherGuest() &&
                 currentTrack?.id == seed.id && queue.currentItem()?.id == next.id
         if (!canPlay()) return
         val resource = withContext(Dispatchers.IO) { fetchSelectedPlaybackResource(next, generation) } ?: return
@@ -4571,7 +4574,7 @@ object PlayerState {
                         replaceQueue(listOf(target), 0)
                         if (playCastTrack(target, generation, true)) {
                             val songs = recommendations.await()
-                            if (Settings.shared.autoLoadMore) appendRadioRecommendations(songs, generation)
+                            if (Settings.shared.autoLoadMore && !isInListenTogetherRoom()) appendRadioRecommendations(songs, generation)
                             return@launch
                         }
                         val resource = withContext(Dispatchers.IO) { fetchPlaybackResource(target, showError = false) }
@@ -4583,7 +4586,7 @@ object PlayerState {
                         }
                     }
                     val songs = recommendations.await()
-                    if (Settings.shared.autoLoadMore) appendRadioRecommendations(songs, generation)
+                    if (Settings.shared.autoLoadMore && !isInListenTogetherRoom()) appendRadioRecommendations(songs, generation)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {

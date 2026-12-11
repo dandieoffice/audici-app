@@ -1067,6 +1067,7 @@ fun StandardBottomPlayer(
                                         centerButtonContainerColor = colorScheme.primaryContainer,
                                         centerButtonContentColor = colorScheme.onPrimaryContainer,
                                         useRoundedRect = Settings.shared.useRoundedRectPlayButton,
+                                        circularPlayButton = true,
                                     )
                                 }
                             }

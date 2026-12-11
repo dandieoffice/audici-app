@@ -187,8 +187,12 @@ class DesktopTokenProvider internal constructor(
                         .now()
                         .toEpochMilliseconds()
                 try {
+                    // WebView attestation can fail on Windows while the runtime still
+                    // reports available; a null token must fall through to the
+                    // bundled sidecar instead of leaving playback tokenless.
                     activePageBoundRuntime?.let { runtime ->
-                        return@withLock pageBoundToken(runtime, videoId, visitorData, cookie)
+                        pageBoundToken(runtime, videoId, visitorData, cookie)?.let { return@withLock it }
+                        YtLogger.w(TAG, "page-bound PO token unavailable, falling back to sidecar")
                     }
                     cachedSidecarToken(videoId, visitorData, cookie)?.let { return@withLock it }
                     if (sidecarFailureCooldown.isCoolingDown(visitorData, cookie)) {
