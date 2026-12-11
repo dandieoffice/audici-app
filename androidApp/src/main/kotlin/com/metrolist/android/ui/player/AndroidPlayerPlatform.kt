@@ -100,7 +100,7 @@ import com.metrolist.shared.generated.resources.lyrics_share_limit
 import com.metrolist.shared.generated.resources.copied
 import com.metrolist.shared.generated.resources.queued_songs
 import com.metrolist.shared.generated.resources.share_lyrics
-import com.metrolist.shared.generated.resources.share_song_to_story
+import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.unknown
 import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.listentogether.ListenTogetherRoomRole
@@ -507,7 +507,7 @@ class AndroidPlayerPlatform(
         val lines = remember(uiState.lyrics) { uiState.lyrics.filter { it.text.isNotBlank() }.map { it.text.trim() } }
         val positionMs by viewModel.currentPosition.collectAsState()
         val shareTitle = stringResource(Res.string.share_lyrics)
-        val storyTitle = stringResource(Res.string.share_song_to_story)
+        val shareLabel = stringResource(Res.string.share)
         if (stage == 1) {
             LyricsPickDialog(
                 lines = lines,
@@ -526,10 +526,9 @@ class AndroidPlayerPlatform(
                 title = song.title,
                 artist = song.artists.joinToString { it.name },
                 artworkUrl = song.displayThumbnail,
-                exportLabel = storyTitle,
-                storyMode = false,
+                exportLabel = shareLabel,
                 isLocal = song.isLocal,
-                onExport = { shareImage(context, it, storyTitle) },
+                onExport = { shareImage(context, it, shareLabel) },
                 onShareText = { content ->
                     context.startActivity(
                         Intent.createChooser(

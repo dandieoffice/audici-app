@@ -97,34 +97,27 @@ internal fun blurLyricsArtwork(
 
 internal data class LyricsImageLayout(
     val contentScale: Float,
-    val story: Boolean = false,
 ) {
-    val canvasHeight = if (story) 340f * 16f / 9f else 340f
+    val canvasHeight = 340f
     val padding = 28f * contentScale
     val artworkSize = 64f * contentScale
-    val artworkX = padding + (if (story) 18f else 0f) * contentScale
-    val cardTop = if (story) 30f else 18f
-    // Story: kartu tetap persegi sama kayak format persegi, yang panjang
-    // cuma latarnya dan kartu di tengah.
+    val artworkX = padding
+    val cardTop = 18f
     val artworkTop = cardTop + 18f * contentScale
     val titleTop = artworkTop + 6f * contentScale
     val artistTop = titleTop + 22f * contentScale
     val lyricsTop = artworkTop + artworkSize + 14f * contentScale
-    val footerHeight = 34f * contentScale
-    val footerTop =
-        if (story) {
-            cardTop + 238f * contentScale
-        } else {
-            minOf(canvasHeight - 72f * contentScale, canvasHeight - cardTop - footerHeight)
-        }
+    val footerHeight = 34f
+    // Logo statis di pojok kiri bawah kartu: posisi tetap, tidak ikut
+    // bergeser isi kartu, dan tidak mentok tepi bawah.
+    val footerTop = canvasHeight - 52f
     val lyricsWidth = 340f - 2f * padding
-    val lyricsHeight = footerTop - 10f * contentScale - lyricsTop
+    val lyricsHeight = footerTop - 12f * contentScale - lyricsTop
 }
 
 internal fun lyricsImageLayout(
     contentScale: Float,
-    story: Boolean = false,
-): LyricsImageLayout = LyricsImageLayout(contentScale.coerceIn(0.6f, 1.35f), story)
+): LyricsImageLayout = LyricsImageLayout(contentScale.coerceIn(0.6f, 1.35f))
 
 internal data class LyricsTextFit(
     val fontSize: Float,

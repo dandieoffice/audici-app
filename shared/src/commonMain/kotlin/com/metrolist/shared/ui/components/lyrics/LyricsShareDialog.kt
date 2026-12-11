@@ -34,11 +34,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -71,37 +68,22 @@ import com.metrolist.shared.generated.resources.audici_edit_lyrics
 import com.metrolist.shared.generated.resources.audici_song_by
 import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.background_color
-import com.metrolist.shared.generated.resources.blurred_artwork
 import com.metrolist.shared.generated.resources.cancel
-import com.metrolist.shared.generated.resources.customize_colors
-import com.metrolist.shared.generated.resources.gradient
 import com.metrolist.shared.generated.resources.logo_transparent
 import com.metrolist.shared.generated.resources.lyrics_share_artwork_failed
-import com.metrolist.shared.generated.resources.lyrics_share_auto_fit
 import com.metrolist.shared.generated.resources.lyrics_share_color
-import com.metrolist.shared.generated.resources.lyrics_share_content_scale
 import com.metrolist.shared.generated.resources.lyrics_share_failed
-import com.metrolist.shared.generated.resources.lyrics_share_scroll_options
-import com.metrolist.shared.generated.resources.lyrics_share_square_image
-import com.metrolist.shared.generated.resources.lyrics_share_story_image
-import com.metrolist.shared.generated.resources.lyrics_share_story_style
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.lyrics_share_text
-import com.metrolist.shared.generated.resources.lyrics_share_text_size
 import com.metrolist.shared.generated.resources.song
-import com.metrolist.shared.generated.resources.player_background_style
 import com.metrolist.shared.generated.resources.preview
-import com.metrolist.shared.generated.resources.secondary_text_color
-import com.metrolist.shared.generated.resources.settings_solid
-import com.metrolist.shared.generated.resources.share
+import com.metrolist.shared.generated.resources.now_playing
 import com.metrolist.shared.generated.resources.share_as_text
-import com.metrolist.shared.generated.resources.text_color
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.Dialog
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.LazyListScrollbar
-import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.toImageBitmap
@@ -125,7 +107,6 @@ fun LyricsShareDialog(
     artist: String,
     artworkUrl: String?,
     exportLabel: String,
-    storyMode: Boolean = false,
     isLocal: Boolean = false,
     onExport: suspend (ImageBitmap) -> Boolean,
     onShareText: (String) -> Unit,
@@ -133,7 +114,6 @@ fun LyricsShareDialog(
     onEditLyrics: (() -> Unit)? = null,
 ) {
     var songCard by remember(songId) { mutableStateOf(false) }
-    var useStoryLayout by remember(songId) { mutableStateOf(storyMode) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -144,8 +124,11 @@ fun LyricsShareDialog(
         mutableStateOf(
             decodeLyricsImageStyle(
                 Settings.shared.lyricsShareImageStyle,
-                alignment =
-TextAlign.Left,
+                alignment = TextAlign.Left,
+            ).copy(
+                background = LyricsImageBackground.SOLID,
+                textScale = 1f,
+                contentScale = 1f,
             ),
         )
     }
@@ -192,36 +175,27 @@ TextAlign.Left,
     val appName = stringResource(Res.string.app_name)
     val tagline = stringResource(Res.string.audici_tagline)
     val direction = LocalLayoutDirection.current
-    val storyBackgroundColor = style.backgroundColor
-    val storyCardColor = lerp(style.backgroundColor, Color.Black, 0.35f)
-    val storyTextColor = style.textColor
-    val storySecondaryColor = style.secondaryColor
-    var bitmap by remember(
-        text,
-        style,
-        artwork,
-        useStoryLayout,
-        songCard,
-        storyBackgroundColor,
-        storyCardColor,
-    ) { mutableStateOf<ImageBitmap?>(null) }
+    val backgroundLuminance =
+        0.299f * style.backgroundColor.red + 0.587f * style.backgroundColor.green + 0.114f * style.backgroundColor.blue
+    val cardStyle =
+        style.copy(
+            textColor = if (backgroundLuminance > 0.6f) Color.Black else Color.White,
+            secondaryColor = if (backgroundLuminance > 0.6f) Color.Black.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.7f),
+        )
+    val nowPlayingLabel = stringResource(Res.string.now_playing)
+    var bitmap by remember(text, cardStyle, artwork, songCard) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(
         text,
         title,
         artist,
         appName,
-        style,
+        cardStyle,
         artwork,
         blurredArtwork,
         palette,
         loadingArtwork,
         direction,
-        useStoryLayout,
         songCard,
-        storyBackgroundColor,
-        storyCardColor,
-        storyTextColor,
-        storySecondaryColor,
         shareUrl,
     ) {
         if (!loadingArtwork) {
@@ -234,24 +208,20 @@ TextAlign.Left,
                             renderLyricsImage(
                                 text,
                                 title,
-                                artistLabel,
+                                if (songCard) artist else artistLabel,
                                 appName,
                                 artwork,
                                 blurredArtwork,
                                 palette,
-                                style,
+                                cardStyle,
                                 measurer,
                                 logo,
                                 direction,
                                 sizePx = 540,
-                                story = useStoryLayout,
-                                storyBackgroundColor = storyBackgroundColor,
-                                storyCardColor = storyCardColor,
-                                storyTextColor = storyTextColor,
-                                storySecondaryColor = storySecondaryColor,
                                 shareUrl = shareUrl,
                                 tagline = tagline,
                                 songCard = songCard,
+                                nowPlayingLabel = nowPlayingLabel,
                             )
                         }
                     }
@@ -276,7 +246,7 @@ TextAlign.Left,
                     .heightIn(max = 880.dp)
                     .fillMaxHeight(0.9f),
             shape = RoundedCornerShape(24.dp),
-            color = if (useStoryLayout) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.surface,
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f)) {
@@ -288,30 +258,12 @@ TextAlign.Left,
                         item {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Box(
-                                    Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(if (useStoryLayout) 9f / 16f else 1f),
+                                    Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     bitmap?.let { Image(it, stringResource(Res.string.preview), Modifier.fillMaxWidth()) }
                                     if (bitmap == null && !failed) ContainedLoadingIndicator()
                                 }
-                            }
-                        }
-                        item {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ExpressiveFilterChip(
-                                    modifier = Modifier.weight(1f),
-                                    selected = !useStoryLayout,
-                                    enabled = !busy,
-                                    onClick = { useStoryLayout = false },
-                                    label = { Text(stringResource(Res.string.lyrics_share_square_image)) },
-                                )
-                                ExpressiveFilterChip(
-                                    modifier = Modifier.weight(1f),
-                                    selected = useStoryLayout,
-                                    enabled = !busy,
-                                    onClick = { useStoryLayout = true },
-                                    label = { Text(stringResource(Res.string.lyrics_share_story_image)) },
-                                )
                             }
                         }
                         item {
@@ -343,65 +295,7 @@ TextAlign.Left,
                         }
                         if (artworkFailed) item { Text(stringResource(Res.string.lyrics_share_artwork_failed)) }
                         item {
-                            Text(stringResource(Res.string.lyrics_share_text_size, (style.textScale * 100).roundToInt()))
-                            val textScaleState = rememberSliderState(value = style.textScale, trackRange = 0.5f..2f)
-                            textScaleState.value = style.textScale
-                            Slider(
-                                modifier = Modifier.retainPlaybackKeyFocus().height(28.dp),
-                                state = textScaleState,
-                                onValueChange = { style = style.copy(textScale = it) },
-                                enabled = !busy,
-                            )
-                            Text(stringResource(Res.string.lyrics_share_content_scale, (style.contentScale * 100).roundToInt()))
-                            val contentScaleState = rememberSliderState(value = style.contentScale, trackRange = 0.6f..1.35f)
-                            contentScaleState.value = style.contentScale
-                            Slider(
-                                modifier = Modifier.retainPlaybackKeyFocus().height(28.dp),
-                                state = contentScaleState,
-                                onValueChange = { style = style.copy(contentScale = it) },
-                                enabled = !busy,
-                            )
-                            TextButton(
-                                enabled = !busy,
-                                onClick = { style = style.copy(textScale = 1f, contentScale = 1f) },
-                                shapes = ButtonDefaults.shapes(),
-                            ) {
-                                Text(stringResource(Res.string.lyrics_share_auto_fit))
-                            }
-                        }
-                        if (true) {
-                            item {
-                                Text(stringResource(Res.string.player_background_style))
-                                val backgroundScrollState = rememberScrollState()
-                                Row(
-                                    Modifier.fillMaxWidth().carouselScroll(backgroundScrollState).horizontalScroll(backgroundScrollState),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    LyricsImageBackground.entries.forEach { background ->
-                                        ExpressiveFilterChip(
-                                            selected = style.background == background,
-                                            enabled = !busy && (background == LyricsImageBackground.SOLID || artwork != null),
-                                            onClick = { style = style.copy(background = background) },
-                                            label = {
-                                                Text(
-                                                    stringResource(
-                                                        when (background) {
-                                                            LyricsImageBackground.SOLID -> Res.string.settings_solid
-                                                            LyricsImageBackground.BLUR -> Res.string.blurred_artwork
-                                                            LyricsImageBackground.GRADIENT -> Res.string.gradient
-                                                        },
-                                                    ),
-                                                    maxLines = 1,
-                                                )
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        if (true) {
-                            item {
-                                LyricsColorSwatches(
+                            LyricsColorSwatches(
                                     stringResource(Res.string.background_color),
                                     (
                                         palette +
@@ -415,31 +309,7 @@ TextAlign.Left,
                                     ).distinct(),
                                     style.backgroundColor,
                                     !busy,
-                                ) { style = style.copy(backgroundColor = it) }
-                            }
-                        }
-                        if (!useStoryLayout) {
-                            item {
-                                LyricsColorSwatches(
-                                    stringResource(Res.string.text_color),
-                                    (palette + listOf(Color.White, Color.Black, Color(0xFF1DB954))).distinct(),
-                                    style.textColor,
-                                    !busy,
-                                ) { style = style.copy(textColor = it) }
-                            }
-                        }
-                        if (!useStoryLayout) {
-                            item {
-                                LyricsColorSwatches(
-                                    stringResource(Res.string.secondary_text_color),
-                                    (
-                                        palette.map { it.copy(alpha = 0.7f) } +
-                                            listOf(Color.White.copy(alpha = 0.7f), Color.Black.copy(alpha = 0.7f), Color(0xFF1DB954))
-                                    ).distinct(),
-                                    style.secondaryColor,
-                                    !busy,
-                                ) { style = style.copy(secondaryColor = it) }
-                            }
+                            ) { style = style.copy(backgroundColor = it) }
                         }
                     }
                     LazyListScrollbar(scrollState, Modifier.align(Alignment.CenterEnd))
@@ -480,23 +350,19 @@ TextAlign.Left,
                                                 renderLyricsImage(
                                                     text,
                                                     title,
-                                                    artistLabel,
+                                                    if (songCard) artist else artistLabel,
                                                     appName,
                                                     artwork,
                                                     blurredArtwork,
                                                     palette,
-                                                    style,
+                                                    cardStyle,
                                                     measurer,
                                                     logo,
                                                     direction,
-                                                    story = useStoryLayout,
-                                                    storyBackgroundColor = storyBackgroundColor,
-                                                    storyCardColor = storyCardColor,
-                                                    storyTextColor = storyTextColor,
-                                                    storySecondaryColor = storySecondaryColor,
                                                     shareUrl = shareUrl,
                                                     tagline = tagline,
                                                     songCard = songCard,
+                                                    nowPlayingLabel = nowPlayingLabel,
                                                 )
                                             }
                                         }
@@ -511,7 +377,7 @@ TextAlign.Left,
                             }
                         },
                         shapes = ButtonDefaults.shapes(),
-                    ) { Text(if (storyMode && !useStoryLayout) stringResource(Res.string.share) else exportLabel) }
+                    ) { Text(exportLabel) }
                 }
             }
         }

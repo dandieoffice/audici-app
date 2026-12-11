@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import com.metrolist.shared.ui.theme.getGradientColors
 
 internal enum class LyricsImageBackground { SOLID, BLUR, GRADIENT }
@@ -99,36 +100,25 @@ internal fun renderLyricsImage(
     logo: Painter,
     layoutDirection: LayoutDirection,
     sizePx: Int = 2160,
-    story: Boolean = false,
-    storyBackgroundColor: Color = style.backgroundColor,
-    storyCardColor: Color = style.backgroundColor,
-    storyTextColor: Color = style.textColor,
-    storySecondaryColor: Color = style.secondaryColor,
     shareUrl: String? = null,
     tagline: String = "",
     songCard: Boolean = false,
+    nowPlayingLabel: String = "",
 ): ImageBitmap {
-    val bitmap = ImageBitmap(sizePx, if (story) sizePx * 16 / 9 else sizePx)
+    // Kartu selalu persegi. Persegi bisa dibagikan ke story, tidak ada
+    // format story terpisah.
+    val bitmap = ImageBitmap(sizePx, sizePx)
     val scale = sizePx / 340f
     val density = Density(scale, fontScale = 1f)
-    val layout = lyricsImageLayout(style.contentScale, story)
+    val layout = lyricsImageLayout(style.contentScale)
     val contentScale = layout.contentScale
     val padding = layout.padding * scale
     val width = layout.lyricsWidth * scale
     val lyricsTop = layout.lyricsTop * scale
     val lyricsHeight = layout.lyricsHeight * scale
-    val backgroundColor = if (story) storyBackgroundColor else style.backgroundColor
-    val cardColor = if (story) storyCardColor else style.backgroundColor
-    val textColor = if (story) storyTextColor else style.textColor
-    val secondaryColor = if (story) storySecondaryColor else style.secondaryColor
-    val lyricsInsetX = if (story) 18f * contentScale * scale else 0f
-    val lyricsInsetY = if (story) 12f * contentScale * scale else 0f
-    val textWidth = width - 2 * lyricsInsetX
-    val textHeight = lyricsHeight - 2 * lyricsInsetY
-    val textLeft = padding + lyricsInsetX
     val textStyle =
         TextStyle(
-            color = textColor,
+            color = style.textColor,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Left,
         )
@@ -149,88 +139,35 @@ internal fun renderLyricsImage(
         textMeasurer.measure(
             lyricsText(size),
             style = textStyle.copy(fontSize = size.sp, lineHeight = (size * 1.2f).sp),
-            constraints = Constraints(minWidth = textWidth.toInt(), maxWidth = textWidth.toInt()),
+            constraints = Constraints(minWidth = width.toInt(), maxWidth = width.toInt()),
             density = density,
             layoutDirection = layoutDirection,
         )
     val fit =
-        fitLyricsImageText(textHeight, style.textScale, maxFontSize = if (story) 30f else 34f) {
+        fitLyricsImageText(lyricsHeight, style.textScale, maxFontSize = 34f) {
             measureLyrics(it).size.height.toFloat()
         }
     val lyricsLayout = measureLyrics(fit.fontSize)
-    val renderedLyricsHeight = lyricsLayout.size.height * fit.drawScale
-    val footerTop =
-        if (story) {
-            minOf(layout.footerTop, layout.lyricsTop + 12f * contentScale + renderedLyricsHeight / scale + 18f * contentScale)
-        } else {
-            layout.footerTop
-        }
-    val cardBottom = if (story) footerTop + layout.footerHeight else 0f
-    val cardHeight = if (story) cardBottom - layout.cardTop else 0f
-    val verticalOffset =
-        if (story) {
-            maxOf(0f, ((layout.canvasHeight - cardHeight) / 2f) - layout.cardTop)
-        } else {
-            0f
-        }
-    val verticalOffsetPx = verticalOffset * scale
-    val textTop =
-        lyricsTop + lyricsInsetY + verticalOffsetPx +
-            0f
-    val textClipHeight = if (story) renderedLyricsHeight else textHeight
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(bitmap.width.toFloat(), bitmap.height.toFloat())) {
         val path =
             Path().apply {
-                addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(if (story) 0f else 20 * scale)))
+                addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(20 * scale)))
             }
         clipPath(path) {
-            drawRect(backgroundColor)
-            run {
-                when (style.background) {
-                    LyricsImageBackground.SOLID -> {}
+            drawRect(style.backgroundColor)
+            when (style.background) {
+                LyricsImageBackground.SOLID -> {}
 
-                    LyricsImageBackground.BLUR -> {
-                        blurredArtwork?.let {
-                            drawCover(it, Offset.Zero, maxOf(size.width, size.height))
-                            drawRect(Color.Black.copy(alpha = 0.45f))
-                        }
-                    }
-
-                    LyricsImageBackground.GRADIENT -> {
-                        val colors = palette.firstOrNull()?.let(::getGradientColors) ?: listOf(style.backgroundColor, style.backgroundColor)
-                        drawRect(Brush.linearGradient(colors))
+                LyricsImageBackground.BLUR -> {
+                    blurredArtwork?.let {
+                        drawCover(it, Offset.Zero, maxOf(size.width, size.height))
+                        drawRect(Color.Black.copy(alpha = 0.45f))
                     }
                 }
-            }
-            if (story) {
-                val cardTop = (layout.cardTop + verticalOffset) * scale
-                val cardHeightPx = cardHeight * scale
-                drawRoundRect(
-                    cardColor,
-                    topLeft = Offset(padding, cardTop),
-                    size = Size(width, cardHeightPx),
-                    cornerRadius = CornerRadius(28f * scale),
-                )
-            }
-            if (!songCard) artwork?.let {
-                val topLeft = Offset(layout.artworkX * scale, (layout.artworkTop + verticalOffset) * scale)
-                val artworkSide = layout.artworkSize * scale
-                if (story) {
-                    val artworkClip =
-                        Path().apply {
-                            addRoundRect(
-                                RoundRect(
-                                    topLeft.x,
-                                    topLeft.y,
-                                    topLeft.x + artworkSide,
-                                    topLeft.y + artworkSide,
-                                    CornerRadius(18 * scale),
-                                ),
-                            )
-                        }
-                    clipPath(artworkClip) { drawCover(it, topLeft, artworkSide) }
-                } else {
-                    drawCover(it, topLeft, artworkSide)
+
+                LyricsImageBackground.GRADIENT -> {
+                    val colors = palette.firstOrNull()?.let(::getGradientColors) ?: listOf(style.backgroundColor, style.backgroundColor)
+                    drawRect(Brush.linearGradient(colors))
                 }
             }
 
@@ -243,6 +180,8 @@ internal fun renderLyricsImage(
                 maxWidth: Float,
                 shrinkToFit: Boolean = false,
                 maxLines: Int = 1,
+                fontWeight: FontWeight = FontWeight.Medium,
+                letterSpacing: Float = 0f,
             ) {
                 fun measure(fontSize: Float) =
                     textMeasurer.measure(
@@ -251,7 +190,8 @@ internal fun renderLyricsImage(
                             TextStyle(
                                 color = color,
                                 fontSize = fontSize.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = fontWeight,
+                                letterSpacing = letterSpacing.em,
                                 textAlign = TextAlign.Start,
                             ),
                         maxLines = maxLines,
@@ -274,80 +214,108 @@ internal fun renderLyricsImage(
                 }
                 drawText(textLayout, topLeft = Offset(x * scale, y * scale))
             }
-            val headerX =
-                if (story && artwork != null) {
-                    layout.artworkX + layout.artworkSize + 14f * contentScale
-                } else if (story) {
-                    layout.padding + 18f * contentScale
-                } else if (artwork == null) {
-                    layout.padding
-                } else {
-                    layout.padding + layout.artworkSize + 14f * contentScale
-                }
-            val headerWidth =
-                if (story && artwork != null) {
-                    layout.lyricsWidth - (headerX - layout.padding) - 18f * contentScale
-                } else if (story) {
-                    layout.lyricsWidth - 36f * contentScale
-                } else {
-                    340f - layout.padding - headerX
-                }
-            if (!songCard) label(
-                title,
-                headerX,
-                layout.titleTop + verticalOffset,
-                (if (story) 20f else 18f) * contentScale,
-                textColor,
-                headerWidth,
-            )
-            if (!songCard) label(
-                artist,
-                headerX,
-                layout.artistTop + verticalOffset,
-                (if (story) 16f else 14f) * contentScale,
-                secondaryColor,
-                headerWidth,
-            )
-            val textX =
-                textLeft +
-                    when (style.alignment) {
-                        TextAlign.Left -> 0f
-                        TextAlign.Right -> textWidth * (1f - fit.drawScale)
-                        else -> textWidth * (1f - fit.drawScale) / 2f
-                    }
+
             if (songCard) {
+                // Kartu Sedang Diputar: sampul besar rounded rata kiri,
+                // garis hijau kecil, label, judul, artis. Logo statis di
+                // pojok kiri bawah, digambar di bagian footer di bawah.
+                val left = 28f
+                val top = 18f
+                val side = 184f
                 artwork?.let {
-                    val side = minOf(textWidth, textHeight * 0.78f)
-                    val left = textLeft
-                    val top = lyricsTop + lyricsInsetY + verticalOffsetPx - 34f * scale
                     val clip =
                         Path().apply {
-                            addRoundRect(RoundRect(left, top, left + side, top + side, CornerRadius(24f * scale)))
+                            addRoundRect(
+                                RoundRect(
+                                    left * scale,
+                                    top * scale,
+                                    (left + side) * scale,
+                                    (top + side) * scale,
+                                    CornerRadius(24f * scale),
+                                ),
+                            )
                         }
-                    clipPath(clip) { drawCover(it, Offset(left, top), side) }
-                    drawRoundRect(Color(0xFF1DB954), topLeft = Offset(left, top + side + 12f * scale), size = Size(28f * scale, 3f * scale), cornerRadius = CornerRadius(2f * scale))
-                    label("SEDANG DIPUTAR", layout.padding + if (story) 18f * contentScale else 0f, (top + side) / scale + 20f, 10f * contentScale, secondaryColor, layout.lyricsWidth)
-                    label(title, layout.padding + if (story) 18f * contentScale else 0f, (top + side) / scale + 36f, 20f * contentScale, textColor, layout.lyricsWidth - if (story) 36f * contentScale else 0f, shrinkToFit = true, maxLines = 2)
-                    label(artist, layout.padding + if (story) 18f * contentScale else 0f, (top + side) / scale + 62f, 15f * contentScale, secondaryColor, layout.lyricsWidth - if (story) 36f * contentScale else 0f)
+                    clipPath(clip) { drawCover(it, Offset(left * scale, top * scale), side * scale) }
                 }
+                drawRoundRect(
+                    Color(0xFF1DB954),
+                    topLeft = Offset(left * scale, (top + side + 12f) * scale),
+                    size = Size(28f * scale, 3f * scale),
+                    cornerRadius = CornerRadius(2f * scale),
+                )
+                if (nowPlayingLabel.isNotBlank()) {
+                    label(
+                        nowPlayingLabel.uppercase(),
+                        left,
+                        top + side + 20f,
+                        10f,
+                        style.secondaryColor,
+                        layout.lyricsWidth,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.12f,
+                    )
+                }
+                label(
+                    title,
+                    left,
+                    top + side + 36f,
+                    21f,
+                    style.textColor,
+                    layout.lyricsWidth,
+                    shrinkToFit = true,
+                    fontWeight = FontWeight.Bold,
+                )
+                label(artist, left, top + side + 62f, 15f, style.secondaryColor, layout.lyricsWidth)
             } else {
-                clipRect(textLeft, textTop, textLeft + textWidth, textTop + textClipHeight) {
-                    translate(textX, textTop) {
+                artwork?.let {
+                    val topLeft = Offset(layout.artworkX * scale, layout.artworkTop * scale)
+                    val clip =
+                        Path().apply {
+                            addRoundRect(
+                                RoundRect(
+                                    topLeft.x,
+                                    topLeft.y,
+                                    topLeft.x + layout.artworkSize * scale,
+                                    topLeft.y + layout.artworkSize * scale,
+                                    CornerRadius(14f * scale),
+                                ),
+                            )
+                        }
+                    clipPath(clip) { drawCover(it, topLeft, layout.artworkSize * scale) }
+                }
+                val headerX =
+                    if (artwork == null) {
+                        layout.padding
+                    } else {
+                        layout.padding + layout.artworkSize + 14f * contentScale
+                    }
+                val headerWidth = 340f - layout.padding - headerX
+                label(title, headerX, layout.titleTop, 18f * contentScale, style.textColor, headerWidth)
+                label(artist, headerX, layout.artistTop, 14f * contentScale, style.secondaryColor, headerWidth)
+                val textX =
+                    padding +
+                        when (style.alignment) {
+                            TextAlign.Left -> 0f
+                            TextAlign.Right -> width * (1f - fit.drawScale)
+                            else -> width * (1f - fit.drawScale) / 2f
+                        }
+                clipRect(padding, lyricsTop, padding + width, lyricsTop + lyricsHeight) {
+                    translate(textX, lyricsTop) {
                         scale(fit.drawScale, pivot = Offset.Zero) { drawText(lyricsLayout) }
                     }
                 }
             }
-            // Logo dan blok teks Audici + tagline satu garis rata kiri dengan
-            // thumbnail dan lirik, dan sejajar vertikal di tengah: tinggi logo
-            // 34, blok teks dua baris dipusatkan pada tinggi yang sama.
-            val footerScale = scale * contentScale
-            val badgeSide = 34f * footerScale
-            val badgeLeft = padding + (if (story) 18f else 0f) * footerScale
-            val badgeTop = (footerTop + verticalOffset) * scale
+
+            // Logo statis pojok kiri bawah kartu: posisi tetap untuk kartu
+            // lagu dan lirik, tidak ikut bergeser isi kartu, sejajar
+            // vertikal dengan blok Audici + tagline, tidak mentok tepi.
+            val badgeSide = 34f * scale
+            val badgeLeft = 28f * scale
+            val badgeTop = layout.footerTop * scale
             val badgeClip =
                 Path().apply {
                     addRoundRect(
-                        RoundRect(badgeLeft, badgeTop, badgeLeft + badgeSide, badgeTop + badgeSide, CornerRadius(10f * footerScale)),
+                        RoundRect(badgeLeft, badgeTop, badgeLeft + badgeSide, badgeTop + badgeSide, CornerRadius(10f * scale)),
                     )
                 }
             clipPath(badgeClip) {
@@ -355,24 +323,15 @@ internal fun renderLyricsImage(
                     with(logo) { draw(Size(badgeSide, badgeSide)) }
                 }
             }
-            val footerTextX = layout.padding + (if (story) 62f else 42f) * contentScale
-            val footerTextWidth = layout.lyricsWidth - (if (story) 80f else 54f) * contentScale
-            label(
-                appName,
-                footerTextX,
-                footerTop + verticalOffset + (if (story) 5f else 3f) * contentScale,
-                (if (story) 12f else 14f) * contentScale,
-                textColor,
-                footerTextWidth,
-            )
+            label(appName, 70f, layout.footerTop + 3f, 14f, style.textColor, layout.lyricsWidth - 42f, fontWeight = FontWeight.Bold)
             if (tagline.isNotBlank()) {
                 label(
                     tagline,
-                    footerTextX,
-                    footerTop + verticalOffset + (if (story) 20f else 20f) * contentScale,
-                    (if (story) 8f else 9f) * contentScale,
-                    secondaryColor,
-                    footerTextWidth,
+                    70f,
+                    layout.footerTop + 20f,
+                    9f,
+                    style.secondaryColor,
+                    layout.lyricsWidth - 42f,
                     shrinkToFit = true,
                 )
             }
