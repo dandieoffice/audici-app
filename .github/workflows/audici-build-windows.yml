@@ -1,7 +1,7 @@
 name: Audici Build Windows
 
-# Build Audici desktop Windows x64: installer EXE tunggal (utama) +
-# ZIP portabel (cadangan), dari basis desktop yang sama dengan Android.
+# Build Audici desktop Windows x64: installer EXE tunggal saja (ZIP portabel
+# dihapus 12 Des 2026 biar build cepat, perintah user EXE satu berkas).
 
 # Windows tidak dibangun otomatis atas perintah user 11 Des 2026 (hemat Actions).
 # Jalankan manual lewat workflow_dispatch bila user minta lagi.
@@ -42,7 +42,15 @@ jobs:
         with:
           global-json-file: metro-wv2-helper/global.json
 
+      - name: Cache Windows login helper
+        id: helper-cache
+        uses: actions/cache@v4
+        with:
+          path: desktopApp/src/desktopMain/resources/windows/metro-wv2-helper.exe
+          key: wv2-helper-${{ hashFiles('metro-wv2-helper/**') }}
+
       - name: Build Windows login helper
+        if: steps.helper-cache.outputs.cache-hit != 'true'
         shell: pwsh
         working-directory: metro-wv2-helper
         run: |
@@ -58,7 +66,7 @@ jobs:
           Get-Command candle.exe, light.exe -ErrorAction SilentlyContinue | Select-Object Name, Source
           if ($env:WIX) { Write-Host "WIX=$env:WIX" }
 
-      - name: Build installer EXE + portable ZIP
+      - name: Build installer EXE
         shell: bash
         env:
           SENTRY_IGNORE_ERRORS: 'true'
@@ -68,13 +76,13 @@ jobs:
           LYPRIO_HMAC_KEY: ''
         run: |
           set -euo pipefail
-          ./gradlew :desktopApp:packageReleaseExe :desktopApp:assembleWindowsRelease \
+          ./gradlew :desktopApp:packageReleaseExe \
             -Pmetrolist.debug=false \
             -Pmetrolist.verifyPackaging=false \
             -Pmetrolist.desktop.arch=x86_64 \
             --no-daemon \
             --no-configuration-cache
-          ls -la desktopApp/build/compose/binaries/main-release/exe/ dist/
+          ls -la desktopApp/build/compose/binaries/main-release/exe/
 
       - name: Verify WebRTC native library is packaged
         shell: pwsh
@@ -107,9 +115,3 @@ jobs:
           path: Audici-Windows.exe
           if-no-files-found: error
 
-      - name: Upload portable ZIP (cadangan)
-        uses: actions/upload-artifact@v4
-        with:
-          name: audici-windows-zip
-          path: dist/Audici-Desktop-Windows.zip
-          if-no-files-found: error
