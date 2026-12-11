@@ -135,7 +135,15 @@ internal fun PlayerBottomControls(
         modifier =
             modifier
                 .fillMaxWidth()
-                .focusProperties { canFocus = false }
+                // Menu bawah transparan dikit biar kartu di belakangnya
+                // tidak tertutup pekat, ikon tetap terbaca jelas.
+                .background(
+                    if (audiciLayout) {
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
+                    } else {
+                        Color.Transparent
+                    },
+                ).focusProperties { canFocus = false }
                 .clickable(
                     enabled = showQueueHandle,
                     interactionSource = remember { MutableInteractionSource() },

@@ -3086,10 +3086,13 @@ fun PlayerScreen(
                                     Spacer(
                                         modifier =
                                             Modifier.height(
+                                                // Ruang bawah cukup biar kartu Tentang
+                                                // artis dan Kredit bisa digulir utuh
+                                                // di atas menu bawah, tidak ketimpa.
                                                 if (usesCompactQueuePeek) {
-                                                    QueuePeekHeight + auDuoMicPillHeight
+                                                    QueuePeekHeight + 88.dp + auDuoMicPillHeight + navigationBarBottomPadding
                                                 } else {
-                                                    QueuePeekHeight + 32.dp + auDuoMicPillHeight
+                                                    QueuePeekHeight + 120.dp + auDuoMicPillHeight + navigationBarBottomPadding
                                                 },
                                             ),
                                     )

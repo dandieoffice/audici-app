@@ -1415,7 +1415,7 @@
     <string name="downloaded_songs_empty_hint">Klik tombol unduh pada lagu apa pun untuk menyimpannya agar dapat diputar secara offline.</string>
     <string name="download_desc">Sediakan untuk pemutaran offline</string>
     <string name="shortcut_open_search">Buka pencarian</string>
-    <string name="share_as_text">Bagikan sebagai teks</string>
+    <string name="share_as_text">Bagikan teks</string>
     <string name="share_lyrics">Bagikan lirik</string>
     <string name="settings_view_application_logs">Lihat log aplikasi</string>
     <string name="settings_seconds_value">%1$d detik</string>

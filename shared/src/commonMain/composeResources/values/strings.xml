@@ -5271,7 +5271,7 @@
     <!-- Translators: Supporting text beneath the hardware audio processing option in the settings. -->
     <string name="audio_track_playback_params_description">Use Android\u0027s AudioTrack for playback speed. For pitch changes, the app switches automatically to software processing. This setting requires an app restart.</string>
     <string name="share_lyrics">Share lyrics</string>
-    <string name="share_as_text">Share as text</string>
+    <string name="share_as_text">Share text</string>
     <string name="customize_colors">Customize colors</string>
     <string name="background_color">Background color</string>
     <string name="text_color">Text color</string>

@@ -273,14 +273,14 @@ fun LyricsShareDialog(
                                     selected = songCard,
                                     enabled = !busy,
                                     onClick = { songCard = true },
-                                    label = { Text(stringResource(Res.string.song)) },
+                                    label = { Text(stringResource(Res.string.song), maxLines = 1, softWrap = false) },
                                 )
                                 ExpressiveFilterChip(
                                     modifier = Modifier.weight(1f),
                                     selected = !songCard,
                                     enabled = !busy,
                                     onClick = { songCard = false },
-                                    label = { Text(stringResource(Res.string.lyrics)) },
+                                    label = { Text(stringResource(Res.string.lyrics), maxLines = 1, softWrap = false) },
                                 )
                                 if (onEditLyrics != null && !songCard) {
                                     ExpressiveFilterChip(
@@ -288,7 +288,7 @@ fun LyricsShareDialog(
                                         selected = false,
                                         enabled = !busy,
                                         onClick = onEditLyrics,
-                                        label = { Text(stringResource(Res.string.audici_edit_lyrics)) },
+                                        label = { Text(stringResource(Res.string.audici_edit_lyrics), maxLines = 1, softWrap = false) },
                                     )
                                 }
                             }
@@ -325,7 +325,7 @@ fun LyricsShareDialog(
                             enabled = !busy,
                             onClick = onDismiss,
                             shapes = ButtonDefaults.shapes(),
-                        ) { Text(stringResource(Res.string.cancel)) }
+                        ) { Text(stringResource(Res.string.cancel), maxLines = 1, softWrap = false) }
                         Button(
                         modifier = Modifier.weight(1f),
                             enabled = !busy,
@@ -334,7 +334,7 @@ fun LyricsShareDialog(
                                 onDismiss()
                             },
                             shapes = ButtonDefaults.shapes(),
-                        ) { Text(stringResource(Res.string.share_as_text)) }
+                        ) { Text(stringResource(Res.string.share_as_text), maxLines = 1, softWrap = false) }
                     }
                     Button(
                         modifier = Modifier.fillMaxWidth(),
@@ -377,7 +377,7 @@ fun LyricsShareDialog(
                             }
                         },
                         shapes = ButtonDefaults.shapes(),
-                    ) { Text(exportLabel) }
+                    ) { Text(exportLabel, maxLines = 1, softWrap = false) }
                 }
             }
         }
