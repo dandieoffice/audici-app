@@ -240,6 +240,13 @@ fun AboutScreen(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 color = colorScheme.primary,
+                modifier =
+                    Modifier
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(role = Role.Button) {
+                            val _ = runCatching { uriHandler.openUri("https://www.instagram.com/hlyjyoo/") }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
             CommunitySection(
