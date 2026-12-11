@@ -1306,12 +1306,14 @@ fun PlayerScreen(
                 )
             // Without the TV drag handle, the bottom controls with the moved actions fit the plain peek height.
             val usesCompactQueuePeek = playerActionsAtBottom && !isTv
-            // Di dalam room AuDuo pil mic (Bisukan) tampil di atas baris ikon
-            // bar bawah. Tanpa tambahan tinggi ini pil mic mendorong baris
-            // ikon keluar dari peek sheet, jadi tombol titik tiga menu
-            // pemutar hilang terpotong di bawah layar.
+            // Di dalam room AuDuo pil mic tampil di atas baris ikon bar
+            // bawah, lengkap dengan bar reaksi di bawah chip mic: tinggi
+            // nyatanya chip 40 + jarak 8 + reaksi 40 + padding bawah 8 =
+            // 96.dp. Jatah peek wajib segitu penuh, kalau kurang baris menu
+            // bawah dan titik tiga terdorong keluar peek sheet dan hilang
+            // di mode duo. Menu duo wajib lengkap sama persis solo.
             val inAuDuoRoom = platform.isInAuDuoRoom()
-            val auDuoMicPillHeight = if (inAuDuoRoom && !useLandscapeLayout) 48.dp else 0.dp
+            val auDuoMicPillHeight = if (inAuDuoRoom && !useLandscapeLayout) 104.dp else 0.dp
             val queuePeekHeight =
                 when {
                     useLandscapeLayout -> 0.dp
