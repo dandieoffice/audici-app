@@ -2561,8 +2561,10 @@ class ListenTogetherManager(
                 if (payload is SuggestionApprovedPayload) {
                     rememberSuggestedBy(payload.trackInfo.id, payload.trackInfo.suggestedBy)
                     val autoApproved = synchronized(participationLock) { autoApprovingSuggestions.remove(payload.suggestionId) }
-                    if (autoApproved != null && _role.value == ListenTogetherRoomRole.HOST && _isInRoom.value) {
-                        _events.emit(ListenTogetherEvent.SuggestionAutoApproved(autoApproved))
+                    val approvedSuggestion =
+                        autoApproved ?: _pendingSuggestions.value.firstOrNull { it.id == payload.suggestionId }
+                    if (approvedSuggestion != null && _role.value == ListenTogetherRoomRole.HOST && _isInRoom.value) {
+                        _events.emit(ListenTogetherEvent.SuggestionAutoApproved(approvedSuggestion))
                     }
                     if (payload.suggestionId in _submittedSuggestions.value) {
                         _submittedSuggestions.value -= payload.suggestionId

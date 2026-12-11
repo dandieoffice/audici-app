@@ -2245,6 +2245,7 @@
     <string name="statistics_share_failed">Tidak dapat membuat atau membagikan gambar statistik. Coba lagi.</string>
     <string name="queue_move">Pindahkan</string>
     <string name="listen_together_suggestion_auto_approved">Saran lagu disetujui otomatis</string>
+    <string name="listen_together_guest_added_song">%1$s menambahkan %2$s</string>
     <string name="album_save_to_account">Simpan di YouTube Music</string>
     <string name="album_saved_to_account">Album disimpan ke akun yang dipilih.</string>
     <string name="statistics_choose_dates">Pilih tanggal</string>

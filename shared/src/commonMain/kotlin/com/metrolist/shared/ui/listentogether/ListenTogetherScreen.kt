@@ -3582,14 +3582,21 @@ fun ListenTogetherGlobalEvents(
     manager: ListenTogetherManager,
     onMessage: suspend (String) -> Unit,
 ) {
-    val autoApproved by rememberUpdatedState(stringResource(Res.string.listen_together_suggestion_auto_approved))
+    val guestAddedSongFormat by
+        rememberUpdatedState(stringResource(Res.string.listen_together_guest_added_song, "%1\$s", "%2\$s"))
     val hostChanged by rememberUpdatedState(stringResource(Res.string.listen_together_log_host_changed))
     val becameHost by rememberUpdatedState(stringResource(Res.string.listen_together_became_host))
     val currentOnMessage by rememberUpdatedState(onMessage)
     LaunchedEffect(manager) {
         manager.events.collect { event ->
             if (event is ListenTogetherEvent.SuggestionAutoApproved) {
-                currentOnMessage(autoApproved)
+                // Pemberitahuan singkat di host: nama tamu + judul lagu.
+                // Snackbar melayang, posisi gulir tidak diganggu.
+                currentOnMessage(
+                    guestAddedSongFormat
+                        .replace("%1\$s", event.suggestion.fromUsername)
+                        .replace("%2\$s", event.suggestion.trackInfo.title),
+                )
             } else if (event is ListenTogetherEvent.Notice) {
                 when (event.key) {
                     ListenTogetherText.HOST_CHANGED -> currentOnMessage(hostChanged)
