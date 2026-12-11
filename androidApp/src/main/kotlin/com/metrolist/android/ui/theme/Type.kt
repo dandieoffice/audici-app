@@ -26,28 +26,30 @@ fun getAppTypography(): Typography {
     val appFont = Settings.shared.appFont
     val customFontFile = Settings.shared.androidCustomFontFile
     val activeFontId = Settings.shared.androidActiveFontId
-    val font by produceState<FontFamily>(FontFamily.Default, appFont, customFontFile, activeFontId) {
+    val font by produceState<FontFamily?>(null, appFont, customFontFile, activeFontId) {
         value = withContext(Dispatchers.IO) { resolveFontFamily(context, appFont, customFontFile, activeFontId) }
     }
     val typography = MetrolistTypography()
+    // Tanpa pilihan font eksplisit, pakai font bawaan bersama (Figtree).
+    val chosen = font ?: return typography
 
     return Typography(
-        fontFamily = font,
-        displayLarge = typography.displayLarge.copy(fontFamily = font),
-        displayMedium = typography.displayMedium.copy(fontFamily = font),
-        displaySmall = typography.displaySmall.copy(fontFamily = font),
-        headlineLarge = typography.headlineLarge.copy(fontFamily = font),
-        headlineMedium = typography.headlineMedium.copy(fontFamily = font),
-        headlineSmall = typography.headlineSmall.copy(fontFamily = font),
-        titleLarge = typography.titleLarge.copy(fontFamily = font),
-        titleMedium = typography.titleMedium.copy(fontFamily = font),
-        titleSmall = typography.titleSmall.copy(fontFamily = font),
-        bodyLarge = typography.bodyLarge.copy(fontFamily = font),
-        bodyMedium = typography.bodyMedium.copy(fontFamily = font),
-        bodySmall = typography.bodySmall.copy(fontFamily = font),
-        labelLarge = typography.labelLarge.copy(fontFamily = font),
-        labelMedium = typography.labelMedium.copy(fontFamily = font),
-        labelSmall = typography.labelSmall.copy(fontFamily = font),
+        fontFamily = chosen,
+        displayLarge = typography.displayLarge.copy(fontFamily = chosen),
+        displayMedium = typography.displayMedium.copy(fontFamily = chosen),
+        displaySmall = typography.displaySmall.copy(fontFamily = chosen),
+        headlineLarge = typography.headlineLarge.copy(fontFamily = chosen),
+        headlineMedium = typography.headlineMedium.copy(fontFamily = chosen),
+        headlineSmall = typography.headlineSmall.copy(fontFamily = chosen),
+        titleLarge = typography.titleLarge.copy(fontFamily = chosen),
+        titleMedium = typography.titleMedium.copy(fontFamily = chosen),
+        titleSmall = typography.titleSmall.copy(fontFamily = chosen),
+        bodyLarge = typography.bodyLarge.copy(fontFamily = chosen),
+        bodyMedium = typography.bodyMedium.copy(fontFamily = chosen),
+        bodySmall = typography.bodySmall.copy(fontFamily = chosen),
+        labelLarge = typography.labelLarge.copy(fontFamily = chosen),
+        labelMedium = typography.labelMedium.copy(fontFamily = chosen),
+        labelSmall = typography.labelSmall.copy(fontFamily = chosen),
     )
 }
 
@@ -56,7 +58,7 @@ private fun resolveFontFamily(
     appFont: FontOption,
     customFontFile: String,
     activeFontId: String,
-): FontFamily {
+): FontFamily? {
     when (activeFontId) {
         QuickFontManager.SYSTEM_ID -> {
             return FontFamily.Default
@@ -84,5 +86,5 @@ private fun resolveFontFamily(
         if (customFont != FontFamily.Default) return customFont
     }
 
-    return FontFamily.Default
+    return null
 }

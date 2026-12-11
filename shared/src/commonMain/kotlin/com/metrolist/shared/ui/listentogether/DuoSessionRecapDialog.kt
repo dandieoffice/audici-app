@@ -1,15 +1,17 @@
 package com.metrolist.shared.ui.listentogether
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -61,12 +62,10 @@ import com.metrolist.shared.generated.resources.audici_tagline
 import com.metrolist.shared.generated.resources.background_color
 import com.metrolist.shared.generated.resources.blurred_artwork
 import com.metrolist.shared.generated.resources.close
-import com.metrolist.shared.generated.resources.duo_session_recap_date
 import com.metrolist.shared.generated.resources.duo_session_recap_duration
 import com.metrolist.shared.generated.resources.duo_session_recap_hours_minutes
 import com.metrolist.shared.generated.resources.duo_session_recap_minutes
 import com.metrolist.shared.generated.resources.duo_session_recap_more_songs
-import com.metrolist.shared.generated.resources.duo_session_recap_partner
 import com.metrolist.shared.generated.resources.duo_session_recap_seconds
 import com.metrolist.shared.generated.resources.duo_session_recap_share
 import com.metrolist.shared.generated.resources.duo_session_recap_share_square
@@ -195,7 +194,8 @@ internal fun DuoSessionRecapDialog(
     }
 
     var preview by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(recap, labels, thumbnails, cover, style, story) {
+    val cardFontFamily = MaterialTheme.typography.bodyLarge.fontFamily
+    LaunchedEffect(recap, labels, thumbnails, cover, style, story, cardFontFamily) {
         preview =
             withContext(Dispatchers.Default) {
                 renderDuoRecapImage(
@@ -208,8 +208,20 @@ internal fun DuoSessionRecapDialog(
                     story = story,
                     style = style,
                     cover = cover,
+                    fontFamily = cardFontFamily,
                 )
             }
+    }
+
+    val shareImageClick: () -> Unit = {
+        val bitmap = preview
+        if (bitmap != null && onShareImage != null) {
+            busy = true
+            scope.launch {
+                runCatching { onShareImage(bitmap) }
+                busy = false
+            }
+        }
     }
 
     Dialog(
@@ -217,390 +229,112 @@ internal fun DuoSessionRecapDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0B120C)) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Header gradasi sampul lagu pertama + logo ADS statis.
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    AsyncImage(
-                        url = recap.tracks.firstOrNull()?.thumbnailUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize(),
-                    )
-                    Box(
-                        modifier =
-                            Modifier
-                                .matchParentSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(
-                                            Color.Black.copy(alpha = 0.55f),
-                                            Color(0xFF14532D).copy(alpha = 0.88f),
-                                            Color(0xFF0B120C),
-                                        ),
-                                    ),
-                                ),
-                    )
-                    Column(
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val wide = maxWidth >= 840.dp
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Bar atas ramping satu kali. Info sesi lengkap ada di
+                    // kartu pratinjau, tidak diulang jadi header kedua.
+                    Row(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .statusBarsPadding()
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                .padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Image(
-                                painter = logo,
-                                contentDescription = null,
-                                modifier = Modifier.size(38.dp),
-                            )
+                        Image(painter = logo, contentDescription = null, modifier = Modifier.size(30.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = labels.appName,
-                                style = MaterialTheme.typography.titleLarge,
+                                text = title,
+                                style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Medium,
-                                color = RecapGreen,
-                            )
-                            Spacer(Modifier.weight(1f))
-                            Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                )
-                            }
-                            IconButton(onClick = onDismiss) {
-                                Icon(
-                                    imageVector = MetrolistIcons.Default.Close,
-                                    contentDescription = stringResource(Res.string.close),
-                                    tint = Color.White,
-                                )
-                            }
-                        }
-                        Text(
-                            text = withLabel,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White,
-                        )
-                        Text(
-                            text = "${stringResource(Res.string.duo_session_recap_partner)}: $partnerNames",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.85f),
-                        )
-                        Text(
-                            text = "${stringResource(Res.string.duo_session_recap_date)}: $dateLabel",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.85f),
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            RecapStat(durationLabel, labels.durationLabel, Modifier.weight(1f))
-                            RecapStat(recap.totalSongs.toString(), labels.songsLabel, Modifier.weight(1f))
-                        }
-                    }
-                }
-
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding =
-                        androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 20.dp,
-                            vertical = 16.dp,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    // Pratinjau kartu share + format persegi / story.
-                    item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ExpressiveFilterChip(
-                                modifier = Modifier.weight(1f),
-                                selected = !story,
-                                onClick = { story = false },
-                                label = {
-                                    Text(
-                                        stringResource(Res.string.duo_session_recap_share_square),
-                                        maxLines = 1,
-                                        softWrap = false,
-                                    )
-                                },
-                            )
-                            ExpressiveFilterChip(
-                                modifier = Modifier.weight(1f),
-                                selected = story,
-                                onClick = { story = true },
-                                label = {
-                                    Text(
-                                        stringResource(Res.string.duo_session_recap_share_story),
-                                        maxLines = 1,
-                                        softWrap = false,
-                                    )
-                                },
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        preview?.let { bitmap ->
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Image(
-                                bitmap = bitmap,
-                                contentDescription = title,
-                                contentScale = ContentScale.FillWidth,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth(if (story) 0.62f else 1f)
-                                        .aspectRatio(if (story) 9f / 16f else 1f)
-                                        .clip(RoundedCornerShape(20.dp)),
-                            )
-                            }
-                        }
-                    }
-
-                    // Custom kartu kayak kartu lirik.
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                stringResource(Res.string.player_background_style),
                                 color = Color.White,
                                 maxLines = 1,
                                 softWrap = false,
                             )
-                            Row(
-                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                DuoRecapBackground.entries.forEach { background ->
-                                    ExpressiveFilterChip(
-                                        selected = style.background == background,
-                                        enabled = background != DuoRecapBackground.BLUR || cover != null,
-                                        onClick = { style = style.copy(background = background) },
-                                        label = {
-                                            Text(
-                                                stringResource(
-                                                    when (background) {
-                                                        DuoRecapBackground.SOLID -> Res.string.settings_solid
-                                                        DuoRecapBackground.BLUR -> Res.string.blurred_artwork
-                                                        DuoRecapBackground.GRADIENT -> Res.string.gradient
-                                                    },
-                                                ),
-                                                maxLines = 1,
-                                                softWrap = false,
-                                            )
-                                        },
-                                    )
-                                }
-                            }
-                            RecapColorSwatches(
-                                stringResource(Res.string.background_color),
-                                (
-                                    palette +
-                                        listOf(
-                                            Color(0xFF14532D),
-                                            Color(0xFF242424),
-                                            Color(0xFF121212),
-                                            Color.White,
-                                            Color.Black,
-                                            RecapPink,
-                                        )
-                                ).distinct(),
-                                style.backgroundColor,
-                            ) { style = style.copy(backgroundColor = it) }
-                            RecapColorSwatches(
-                                stringResource(Res.string.text_color),
-                                (palette + listOf(Color.White, Color.Black, RecapGreen)).distinct(),
-                                style.textColor,
-                            ) { style = style.copy(textColor = it) }
-                            RecapColorSwatches(
-                                stringResource(Res.string.secondary_text_color),
-                                (
-                                    palette.map { it.copy(alpha = 0.8f) } +
-                                        listOf(
-                                            Color.White.copy(alpha = 0.8f),
-                                            Color.Black.copy(alpha = 0.7f),
-                                            RecapGreen,
-                                        )
-                                ).distinct(),
-                                style.secondaryColor,
-                            ) { style = style.copy(secondaryColor = it) }
                             Text(
-                                stringResource(
-                                    Res.string.lyrics_share_text_size,
-                                    (style.textScale * 100).roundToInt(),
-                                ),
-                                color = Color.White,
+                                text = "$withLabel - $dateLabel",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.75f),
                                 maxLines = 1,
-                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            Slider(
-                                value = style.textScale,
-                                onValueChange = { style = style.copy(textScale = it) },
-                                valueRange = 0.6f..1.6f,
-                                modifier = Modifier.height(28.dp),
-                            )
-                            Text(
-                                stringResource(
-                                    Res.string.lyrics_share_content_scale,
-                                    (style.contentScale * 100).roundToInt(),
-                                ),
-                                color = Color.White,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                            Slider(
-                                value = style.contentScale,
-                                onValueChange = { style = style.copy(contentScale = it) },
-                                valueRange = 0.6f..1.35f,
-                                modifier = Modifier.height(28.dp),
+                        }
+                        IconButton(onClick = onDismiss) {
+                            Icon(
+                                imageVector = MetrolistIcons.Default.Close,
+                                contentDescription = stringResource(Res.string.close),
+                                tint = Color.White,
                             )
                         }
                     }
 
-                    // Lima artis teratas + jumlah lagunya.
-                    if (recap.topArtists.isNotEmpty()) {
-                        item {
-                            Surface(
-                                shape = RoundedCornerShape(18.dp),
-                                color = Color.White.copy(alpha = 0.08f),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Text(
-                                        text = labels.topArtistLabel,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = RecapGreen,
-                                    )
-                                    recap.topArtists.forEachIndexed { index, (artist, count) ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(
-                                                text = "${index + 1}. $artist",
-                                                style = MaterialTheme.typography.bodyLarge,
-                                                fontWeight = FontWeight.Medium,
-                                                color = Color.White,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                            Text(
-                                                text = topArtistCountLabel(count),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = Color.White.copy(alpha = 0.8f),
-                                                maxLines = 1,
-                                                softWrap = false,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Daftar lagu lengkap, semua bisa discroll.
-                    itemsIndexed(recap.tracks) { index, track ->
+                    if (wide) {
+                        // Landscape lebar: pratinjau kartu kiri, kontrol dan
+                        // daftar kanan. Bukan layout HP dipaksa.
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(24.dp),
                         ) {
-                            Text(
-                                text = (index + 1).toString(),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Medium,
-                                color = RecapGreen,
-                                modifier = Modifier.size(24.dp),
-                            )
-                            AsyncImage(
-                                url = track.thumbnailUrl,
-                                contentDescription = null,
-                                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = track.title,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = track.artist,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.75f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                            Column(
+                                modifier = Modifier.weight(0.42f).fillMaxHeight(),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                RecapPreviewSection(story, { story = it }, preview, title)
+                                Spacer(Modifier.weight(1f))
+                                RecapButtons(
+                                    wide = true,
+                                    busy = busy,
+                                    canShareImage = onShareImage != null && preview != null,
+                                    canShareText = onShareText != null,
+                                    onDismiss = onDismiss,
+                                    onShareText = { onShareText?.invoke(shareText) },
+                                    onShareImage = shareImageClick,
                                 )
                             }
-                            if (track.durationMs > 0) {
-                                Text(
-                                    text = duoTrackDurationLabel(track.durationMs),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.75f),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Tombol bawah jelas: Tutup, teks, Bagikan kartu.
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(Res.string.close), maxLines = 1, softWrap = false)
-                    }
-                    if (onShareText != null) {
-                        OutlinedButton(
-                            onClick = { onShareText(shareText) },
-                            shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        ) {
-                            Text(
-                                stringResource(Res.string.duo_session_recap_share_text),
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
-                    }
-                    if (onShareImage != null) {
-                        Button(
-                            enabled = !busy && preview != null,
-                            onClick = {
-                                val bitmap = preview ?: return@Button
-                                busy = true
-                                scope.launch {
-                                    runCatching { onShareImage(bitmap) }
-                                    busy = false
+                            LazyColumn(
+                                modifier = Modifier.weight(0.58f).fillMaxHeight(),
+                                contentPadding = PaddingValues(vertical = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                item {
+                                    RecapCustomSection(style, { style = it }, palette, cover)
                                 }
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier.weight(1.2f).heightIn(min = 48.dp),
-                        ) {
-                            Text(
-                                stringResource(Res.string.duo_session_recap_share),
-                                maxLines = 1,
-                                softWrap = false,
-                            )
+                                if (recap.topArtists.isNotEmpty()) {
+                                    item { RecapArtistsSection(labels, recap, topArtistCountLabel) }
+                                }
+                                itemsIndexed(recap.tracks) { index, track ->
+                                    RecapTrackRow(index, track.title, track.artist, track.thumbnailUrl, track.durationMs)
+                                }
+                            }
                         }
+                        Spacer(Modifier.height(16.dp))
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            item { RecapPreviewSection(story, { story = it }, preview, title) }
+                            item { RecapCustomSection(style, { style = it }, palette, cover) }
+                            if (recap.topArtists.isNotEmpty()) {
+                                item { RecapArtistsSection(labels, recap, topArtistCountLabel) }
+                            }
+                            itemsIndexed(recap.tracks) { index, track ->
+                                RecapTrackRow(index, track.title, track.artist, track.thumbnailUrl, track.durationMs)
+                            }
+                        }
+                        RecapButtons(
+                            wide = false,
+                            busy = busy,
+                            canShareImage = onShareImage != null && preview != null,
+                            canShareText = onShareText != null,
+                            onDismiss = onDismiss,
+                            onShareText = { onShareText?.invoke(shareText) },
+                            onShareImage = shareImageClick,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                        )
                     }
                 }
             }
@@ -609,35 +343,311 @@ internal fun DuoSessionRecapDialog(
 }
 
 @Composable
-private fun RecapStat(
-    value: String,
-    label: String,
-    modifier: Modifier = Modifier,
+private fun RecapPreviewSection(
+    story: Boolean,
+    onStoryChange: (Boolean) -> Unit,
+    preview: ImageBitmap?,
+    title: String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ExpressiveFilterChip(
+                modifier = Modifier.weight(1f),
+                selected = !story,
+                onClick = { onStoryChange(false) },
+                label = {
+                    Text(
+                        stringResource(Res.string.duo_session_recap_share_square),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                },
+            )
+            ExpressiveFilterChip(
+                modifier = Modifier.weight(1f),
+                selected = story,
+                onClick = { onStoryChange(true) },
+                label = {
+                    Text(
+                        stringResource(Res.string.duo_session_recap_share_story),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                },
+            )
+        }
+        preview?.let { bitmap ->
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = title,
+                    contentScale = ContentScale.FillWidth,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth(if (story) 0.58f else 1f)
+                            .aspectRatio(if (story) 9f / 16f else 1f)
+                            .clip(RoundedCornerShape(20.dp)),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecapCustomSection(
+    style: DuoRecapCardStyle,
+    onStyleChange: (DuoRecapCardStyle) -> Unit,
+    palette: List<Color>,
+    cover: ImageBitmap?,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            stringResource(Res.string.player_background_style),
+            color = Color.White,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            DuoRecapBackground.entries.forEach { background ->
+                ExpressiveFilterChip(
+                    selected = style.background == background,
+                    enabled = background != DuoRecapBackground.BLUR || cover != null,
+                    onClick = { onStyleChange(style.copy(background = background)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                when (background) {
+                                    DuoRecapBackground.SOLID -> Res.string.settings_solid
+                                    DuoRecapBackground.BLUR -> Res.string.blurred_artwork
+                                    DuoRecapBackground.GRADIENT -> Res.string.gradient
+                                },
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    },
+                )
+            }
+        }
+        RecapColorSwatches(
+            stringResource(Res.string.background_color),
+            (
+                palette +
+                    listOf(
+                        Color(0xFF14532D),
+                        Color(0xFF242424),
+                        Color(0xFF121212),
+                        Color.White,
+                        Color.Black,
+                        RecapPink,
+                    )
+            ).distinct(),
+            style.backgroundColor,
+        ) { onStyleChange(style.copy(backgroundColor = it)) }
+        RecapColorSwatches(
+            stringResource(Res.string.text_color),
+            (palette + listOf(Color.White, Color.Black, RecapGreen)).distinct(),
+            style.textColor,
+        ) { onStyleChange(style.copy(textColor = it)) }
+        RecapColorSwatches(
+            stringResource(Res.string.secondary_text_color),
+            (
+                palette.map { it.copy(alpha = 0.8f) } +
+                    listOf(
+                        Color.White.copy(alpha = 0.8f),
+                        Color.Black.copy(alpha = 0.7f),
+                        RecapGreen,
+                    )
+            ).distinct(),
+            style.secondaryColor,
+        ) { onStyleChange(style.copy(secondaryColor = it)) }
+        Text(
+            stringResource(Res.string.lyrics_share_text_size, (style.textScale * 100).roundToInt()),
+            color = Color.White,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Slider(
+            value = style.textScale,
+            onValueChange = { onStyleChange(style.copy(textScale = it)) },
+            valueRange = 0.6f..1.6f,
+            modifier = Modifier.height(28.dp),
+        )
+        Text(
+            stringResource(Res.string.lyrics_share_content_scale, (style.contentScale * 100).roundToInt()),
+            color = Color.White,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Slider(
+            value = style.contentScale,
+            onValueChange = { onStyleChange(style.copy(contentScale = it)) },
+            valueRange = 0.6f..1.35f,
+            modifier = Modifier.height(28.dp),
+        )
+    }
+}
+
+@Composable
+private fun RecapArtistsSection(
+    labels: DuoRecapLabels,
+    recap: DuoSessionRecap,
+    topArtistCountLabel: (Int) -> String,
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = Color.White.copy(alpha = 0.14f),
-        modifier = modifier,
+        color = Color.White.copy(alpha = 0.08f),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = value,
-                style = MaterialTheme.typography.headlineMedium,
+                text = labels.topArtistLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = RecapGreen,
+            )
+            recap.topArtists.forEachIndexed { index, (artist, count) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${index + 1}. $artist",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = topArtistCountLabel(count),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.8f),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecapTrackRow(
+    index: Int,
+    title: String,
+    artist: String,
+    thumbnailUrl: String?,
+    durationMs: Long,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = (index + 1).toString(),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium,
+            color = RecapGreen,
+            modifier = Modifier.size(24.dp),
+        )
+        AsyncImage(
+            url = thumbnailUrl,
+            contentDescription = null,
+            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 color = Color.White,
                 maxLines = 1,
-                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.8f),
+                text = artist,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.75f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (durationMs > 0) {
+            Text(
+                text = duoTrackDurationLabel(durationMs),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.75f),
                 maxLines = 1,
                 softWrap = false,
             )
+        }
+    }
+}
+
+@Composable
+private fun RecapButtons(
+    wide: Boolean,
+    busy: Boolean,
+    canShareImage: Boolean,
+    canShareText: Boolean,
+    onDismiss: () -> Unit,
+    onShareText: () -> Unit,
+    onShareImage: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Tombol tidak pernah kepotong: layar sempit Bagikan full width di
+    // atas, Tutup dan Bagikan teks berbagi baris di bawahnya.
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (canShareImage || busy) {
+            Button(
+                enabled = !busy && canShareImage,
+                onClick = onShareImage,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+            ) {
+                Text(
+                    stringResource(Res.string.duo_session_recap_share),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(Res.string.close), maxLines = 1, softWrap = false)
+            }
+            if (canShareText) {
+                OutlinedButton(
+                    onClick = onShareText,
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.weight(1.4f).heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(Res.string.duo_session_recap_share_text),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
         }
     }
 }

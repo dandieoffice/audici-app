@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -65,6 +66,7 @@ internal fun renderDuoRecapImage(
     story: Boolean,
     style: DuoRecapCardStyle = DuoRecapCardStyle(),
     cover: ImageBitmap? = null,
+    fontFamily: FontFamily? = null,
 ): ImageBitmap {
     val widthUnits = 360f
     val heightUnits = if (story) 640f else 360f
@@ -120,7 +122,7 @@ internal fun renderDuoRecapImage(
             val layout =
                 textMeasurer.measure(
                     text,
-                    style = TextStyle(color = color, fontSize = (fontSize * ts).sp, fontWeight = fontWeight),
+                    style = TextStyle(color = color, fontSize = (fontSize * ts).sp, fontWeight = fontWeight, fontFamily = fontFamily),
                     maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis,
                     constraints = Constraints(maxWidth = (maxWidth * scale).toInt()),
@@ -135,13 +137,13 @@ internal fun renderDuoRecapImage(
             textMeasurer
                 .measure(
                     text,
-                    style = TextStyle(fontSize = (fontSize * ts).sp, fontWeight = FontWeight.Medium),
+                    style = TextStyle(fontSize = (fontSize * ts).sp, fontWeight = FontWeight.Medium, fontFamily = fontFamily),
                     density = density,
                     layoutDirection = layoutDirection,
                 ).size.width / scale
 
         // Header: logo ADS + Audici kiri, chip Recap Duo kanan.
-        val logoSize = 34f
+        val logoSize = 30f
         translate(pad * scale, pad * scale) {
             with(logo) { draw(Size(logoSize * scale, logoSize * scale)) }
         }
@@ -157,14 +159,14 @@ internal fun renderDuoRecapImage(
         )
         label(labels.title, chipX + 10f, pad + 5f, 11f, style.textColor, chipWidth - 16f)
 
-        var y = pad + logoSize + 16f
-        y += label(labels.withPartner, pad, y, if (story) 30f else 24f, style.textColor, maxLines = 2) + 4f
-        y += label(labels.dateLabel, pad, y, 12f, style.secondaryColor) + 14f
+        var y = pad + logoSize + 13f
+        y += label(labels.withPartner, pad, y, if (story) 30f else 22f, style.textColor, maxLines = 2) + 3f
+        y += label(labels.dateLabel, pad, y, 12f, style.secondaryColor) + 11f
 
         // Statistik: total durasi + total lagu.
         val statGap = 10f
         val statWidth = (contentWidth - statGap) / 2f
-        val statHeight = 62f
+        val statHeight = 54f
         listOf(
             labels.durationValue to labels.durationLabel,
             labels.songsValue to labels.songsLabel,
@@ -176,103 +178,134 @@ internal fun renderDuoRecapImage(
                 size = Size(statWidth * scale, statHeight * scale),
                 cornerRadius = CornerRadius(16f * scale),
             )
-            label(value, x + 14f, y + 8f, 22f, style.textColor, statWidth - 24f)
-            label(statLabel, x + 14f, y + 38f, 11f, style.secondaryColor, statWidth - 24f)
+            label(value, x + 14f, y + 6f, 20f, style.textColor, statWidth - 24f)
+            label(statLabel, x + 14f, y + 32f, 11f, style.secondaryColor, statWidth - 24f)
         }
-        y += statHeight + 12f
+        y += statHeight + 11f
 
-        // Lima artis teratas, tiap artis jumlah lagunya di sesi.
-        if (recap.topArtists.isNotEmpty()) {
-            val rowH = 17f
-            val boxHeight = 24f + recap.topArtists.size * rowH + 6f
+        // Panel bawah bersih: persegi dua kolom (artis | lagu), story
+        // bertumpuk dengan daftar lagu lebih panjang. Footer tagline
+        // selalu punya ruang sendiri, tidak nempel panel mana pun.
+        val footerY = heightUnits - pad - 15f
+        fun panel(x: Float, panelY: Float, panelW: Float, panelH: Float) {
             drawRoundRect(
                 Color.Black.copy(alpha = 0.28f),
-                topLeft = Offset(pad * scale, y * scale),
-                size = Size(contentWidth * scale, boxHeight * scale),
+                topLeft = Offset(x * scale, panelY * scale),
+                size = Size(panelW * scale, panelH * scale),
                 cornerRadius = CornerRadius(16f * scale),
             )
-            label(labels.topArtistLabel, pad + 14f, y + 6f, 11f, green)
-            recap.topArtists.forEachIndexed { index, (artist, count) ->
-                val rowY = y + 24f + index * rowH
-                label("${index + 1}. $artist", pad + 14f, rowY, 12f, style.textColor, contentWidth - 110f)
-                val countText = labels.topArtistCountLabel(count)
-                val countWidth = textWidth(countText, 11f)
-                label(
-                    countText,
-                    widthUnits - pad - 14f - countWidth,
-                    rowY + 1f,
-                    11f,
-                    style.secondaryColor,
-                    countWidth + 4f,
-                )
-            }
-            y += boxHeight + 14f
         }
-
-        // Daftar lagu dengan thumbnail, muat sebanyak ruang kartu.
-        val footerHeight = 30f
-        val rowHeight = if (story) 46f else 40f
-        val available = heightUnits - pad - footerHeight - y
-        val maxRows = (available / rowHeight).toInt().coerceAtLeast(0)
-        val shown = recap.tracks.take(maxRows)
-        shown.forEachIndexed { index, track ->
-            val rowY = y + index * rowHeight
-            label((index + 1).toString(), pad, rowY + 8f, 12f, green, 20f)
-            val thumbSize = rowHeight - 8f
-            val thumbX = pad + 22f
-            val thumb = thumbnails.getOrNull(index)
-            if (thumb != null) {
-                val clip =
-                    Path().apply {
-                        addRoundRect(
-                            RoundRect(
-                                thumbX * scale,
-                                rowY * scale,
-                                (thumbX + thumbSize) * scale,
-                                (rowY + thumbSize) * scale,
-                                CornerRadius(8f * scale),
-                            ),
+        fun artistRows(x: Float, panelY: Float, panelW: Float) {
+            label(labels.topArtistLabel, x + 12f, panelY + 7f, 11f, green, panelW - 24f)
+            recap.topArtists.take(5).forEachIndexed { index, (artist, count) ->
+                val rowY = panelY + 25f + index * 16f
+                label("${index + 1}. $artist", x + 12f, rowY, 11.5f, style.textColor, panelW - 58f)
+                val countText = count.toString()
+                val countWidth = textWidth(countText, 11f)
+                label(countText, x + panelW - 12f - countWidth, rowY, 11f, style.secondaryColor, countWidth + 4f)
+            }
+        }
+        fun trackRows(x: Float, panelY: Float, panelW: Float, maxRows: Int, withThumbs: Boolean) {
+            val rowHeight = if (withThumbs) 42f else 19f
+            val hasMore = recap.tracks.size > maxRows
+            val shownCount = if (hasMore) (maxRows - 1).coerceAtLeast(0) else recap.tracks.size
+            recap.tracks.take(shownCount).forEachIndexed { index, track ->
+                val rowY = panelY + 8f + index * rowHeight
+                if (withThumbs) {
+                    val thumbSize = rowHeight - 8f
+                    val thumb = thumbnails.getOrNull(index)
+                    if (thumb != null) {
+                        val clip =
+                            Path().apply {
+                                addRoundRect(
+                                    RoundRect(
+                                        (x + 12f) * scale,
+                                        rowY * scale,
+                                        (x + 12f + thumbSize) * scale,
+                                        (rowY + thumbSize) * scale,
+                                        CornerRadius(8f * scale),
+                                    ),
+                                )
+                            }
+                        clipPath(clip) {
+                            drawImage(
+                                thumb,
+                                dstOffset =
+                                    androidx.compose.ui.unit.IntOffset(
+                                        ((x + 12f) * scale).toInt(),
+                                        (rowY * scale).toInt(),
+                                    ),
+                                dstSize =
+                                    androidx.compose.ui.unit.IntSize(
+                                        (thumbSize * scale).toInt(),
+                                        (thumbSize * scale).toInt(),
+                                    ),
+                            )
+                        }
+                    } else {
+                        drawRoundRect(
+                            Color.White.copy(alpha = 0.14f),
+                            topLeft = Offset((x + 12f) * scale, rowY * scale),
+                            size = Size(thumbSize * scale, thumbSize * scale),
+                            cornerRadius = CornerRadius(8f * scale),
                         )
                     }
-                clipPath(clip) {
-                    drawImage(
-                        thumb,
-                        dstOffset = androidx.compose.ui.unit.IntOffset((thumbX * scale).toInt(), (rowY * scale).toInt()),
-                        dstSize = androidx.compose.ui.unit.IntSize((thumbSize * scale).toInt(), (thumbSize * scale).toInt()),
+                    val textX = x + 12f + thumbSize + 9f
+                    label(track.title, textX, rowY + 1f, 12.5f, style.textColor, x + panelW - 10f - textX)
+                    label(track.artist, textX, rowY + 17f, 10.5f, style.secondaryColor, x + panelW - 10f - textX)
+                } else {
+                    label(
+                        "${index + 1}. ${track.title}",
+                        x + 12f,
+                        rowY,
+                        11.5f,
+                        style.textColor,
+                        panelW - 24f,
                     )
                 }
-            } else {
-                drawRoundRect(
-                    Color.White.copy(alpha = 0.14f),
-                    topLeft = Offset(thumbX * scale, rowY * scale),
-                    size = Size(thumbSize * scale, thumbSize * scale),
-                    cornerRadius = CornerRadius(8f * scale),
+            }
+            if (hasMore) {
+                label(
+                    labels.moreSongsLabel(recap.tracks.size - shownCount),
+                    x + 12f,
+                    panelY + 8f + shownCount * rowHeight + if (withThumbs) 6f else 0f,
+                    10.5f,
+                    style.secondaryColor,
+                    panelW - 24f,
                 )
             }
-            val textX = thumbX + thumbSize + 10f
-            val textWidth = widthUnits - pad - textX
-            label(track.title, textX, rowY + 2f, 13f, style.textColor, textWidth)
-            label(track.artist, textX, rowY + 19f, 11f, style.secondaryColor, textWidth)
-        }
-        val remaining = recap.tracks.size - shown.size
-        if (remaining > 0) {
-            label(
-                labels.moreSongsLabel(remaining),
-                pad + 22f,
-                y + shown.size * rowHeight + 2f,
-                11f,
-                style.secondaryColor,
-            )
         }
 
-        // Footer: tagline.
-        label(
-            labels.tagline,
-            pad,
-            heightUnits - pad - 16f,
-            11f,
-            style.secondaryColor,
-        )
+        if (story) {
+            if (recap.topArtists.isNotEmpty()) {
+                val panelH = 25f + recap.topArtists.take(5).size * 16f + 8f
+                panel(pad, y, contentWidth, panelH)
+                artistRows(pad, y, contentWidth)
+                y += panelH + 12f
+            }
+            val panelH = (footerY - 14f - y).coerceAtLeast(60f)
+            panel(pad, y, contentWidth, panelH)
+            val maxRows = ((panelH - 16f) / 42f).toInt().coerceAtLeast(1)
+            trackRows(pad, y, contentWidth, maxRows, withThumbs = true)
+        } else {
+            val gap = 10f
+            val colW = (contentWidth - gap) / 2f
+            val panelH = (footerY - 14f - y).coerceAtLeast(80f)
+            if (recap.topArtists.isNotEmpty()) {
+                panel(pad, y, colW, panelH)
+                artistRows(pad, y, colW)
+                panel(pad + colW + gap, y, colW, panelH)
+                val maxRows = ((panelH - 16f) / 19f).toInt().coerceAtLeast(1)
+                trackRows(pad + colW + gap, y, colW, maxRows, withThumbs = false)
+            } else {
+                panel(pad, y, contentWidth, panelH)
+                val maxRows = ((panelH - 16f) / 42f).toInt().coerceAtLeast(1)
+                trackRows(pad, y, contentWidth, maxRows, withThumbs = true)
+            }
+        }
+
+        // Footer: tagline, jarak bersih dari panel di atasnya.
+        label(labels.tagline, pad, footerY, 11f, style.secondaryColor)
     }
     return bitmap
 }

@@ -9,6 +9,12 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.figtree_bold
+import com.metrolist.shared.generated.resources.figtree_medium
+import com.metrolist.shared.generated.resources.figtree_regular
+import com.metrolist.shared.generated.resources.figtree_semibold
+import org.jetbrains.compose.resources.Font
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
@@ -42,14 +48,27 @@ expect fun localeAwareSystemFontFamily(languageTag: String): FontFamily
 
 @Composable
 fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typography {
-    val font = localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+    // Figtree (OFL, mirip Circular Spotify) jadi font bawaan aksara Latin di
+    // Android dan Windows. Aksara lain tetap font sistem biar tidak tofu.
+    val script = localeList[0].script
+    val font =
+        if (script.isEmpty() || script.equals("Latn", ignoreCase = true)) {
+            FontFamily(
+                Font(Res.font.figtree_regular, FontWeight.Normal),
+                Font(Res.font.figtree_medium, FontWeight.Medium),
+                Font(Res.font.figtree_semibold, FontWeight.SemiBold),
+                Font(Res.font.figtree_bold, FontWeight.Bold),
+            )
+        } else {
+            localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+        }
 
     return Typography(
         fontFamily = font,
         displayLarge =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.SemiBold,
                 localeList = localeList,
                 fontSize = 57.sp,
                 lineHeight = 64.sp,
@@ -58,7 +77,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         displayMedium =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 45.sp,
                 localeList = localeList,
                 lineHeight = 52.sp,
@@ -67,7 +86,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         displaySmall =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 36.sp,
                 localeList = localeList,
                 lineHeight = 44.sp,
@@ -76,7 +95,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         headlineLarge =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 32.sp,
                 localeList = localeList,
                 lineHeight = 40.sp,
@@ -85,7 +104,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         headlineMedium =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 28.sp,
                 localeList = localeList,
                 lineHeight = 36.sp,
@@ -94,7 +113,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         headlineSmall =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 24.sp,
                 localeList = localeList,
                 lineHeight = 32.sp,
@@ -103,7 +122,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         titleLarge =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 localeList = localeList,
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
@@ -112,7 +131,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         titleMedium =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
                 localeList = localeList,
                 lineHeight = 24.sp,
@@ -121,7 +140,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         titleSmall =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 localeList = localeList,
                 lineHeight = 20.sp,
