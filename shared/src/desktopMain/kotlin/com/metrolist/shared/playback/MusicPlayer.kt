@@ -421,7 +421,7 @@ class MusicPlayer(
         scope.launch {
             var lastPlaying = false
             var healthyPlaybackInstanceId = 0L
-            val progressWatchdog = PlaybackProgressWatchdog()
+            val progressWatchdog = PlaybackProgressWatchdog(timeoutMs = 6_000L)
             var stateChanged = true
             while (isActive) {
                 currentSong.first { it != null }

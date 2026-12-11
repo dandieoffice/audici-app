@@ -210,7 +210,13 @@ internal fun shouldRequestDesktopVideo(
     isVideoSong: Boolean,
     synchronizedPlayback: Boolean = false,
     videoPlaybackEnabled: Boolean = true,
-): Boolean = videoPlaybackEnabled && (isVideoSong || (!synchronizedPlayback && (showVideoViewer || showVideoFullscreen)))
+): Boolean =
+    // Audio dulu seperti Android: lagu video tetap diputar sebagai audio
+    // langsung kecuali penampil video memang terbuka. Meminta stream video
+    // untuk setiap lagu video membuat play macet loading di Windows.
+    videoPlaybackEnabled &&
+        ((synchronizedPlayback && isVideoSong) ||
+            (!synchronizedPlayback && (showVideoViewer || showVideoFullscreen)))
 
 internal fun shouldRefreshVideoForManualRequest(
     isVideoAvailable: Boolean,
