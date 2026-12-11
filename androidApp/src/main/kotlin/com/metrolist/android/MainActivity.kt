@@ -57,6 +57,7 @@ import com.metrolist.android.locale.AppLocale
 import com.metrolist.android.onboarding.OnboardingDestination
 import com.metrolist.android.onboarding.OnboardingScreen
 import com.metrolist.android.playback.PlayerConnection
+import com.metrolist.android.spotifyimport.SpotifyOAuth
 import com.metrolist.android.playback.playbackAudioQuality
 import com.metrolist.android.playback.prefetchIncomingAudio
 import com.metrolist.android.playback.resolveIncomingPlaybackSong
@@ -405,7 +406,13 @@ class MainActivity : ComponentActivity() {
         incomingIntentState.value = intent
         lifecycleScope.launch {
             if (!awaitStartup()) return@launch
-            (application as App).recovery.run { consumeDiscordCallback(intent) }
+            (application as App).recovery.run {
+                consumeDiscordCallback(intent)
+                if (SpotifyOAuth.handleCallback(intent.data)) {
+                    incomingIntentState.value = null
+                    setIntent(Intent(this@MainActivity, MainActivity::class.java))
+                }
+            }
         }
     }
 
