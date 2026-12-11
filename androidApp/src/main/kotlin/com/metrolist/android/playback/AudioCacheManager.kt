@@ -1513,9 +1513,18 @@ class AudioCacheManager(
 
     // A nonzero limit keeps the captures that fit it and lets the caching under way publish, so the song that plays still
     // reaches the cache. Disabling the cache stops both, like clearing it does.
+    // Ambang bersih otomatis 500 MB: cache menyentuh 500 MB dibersihkan
+    // sendiri walau batas tersimpan lebih besar. Hanya cache lagu dan
+    // sampul yang dibuang, unduhan tidak pernah disentuh.
+    private fun effectiveCacheLimitMb(): Int {
+        val configured = Settings.shared.maxSongCacheSize
+        if (!Settings.shared.autoCleanCache) return configured
+        return if (configured <= 0) AUTO_CLEAN_CACHE_LIMIT_MB else minOf(configured, AUTO_CLEAN_CACHE_LIMIT_MB)
+    }
+
     suspend fun enforceCacheLimit() =
         withContext(Dispatchers.IO) {
-            val limit = Settings.shared.maxSongCacheSize
+            val limit = effectiveCacheLimitMb()
             sabrPlaybackCache.clear()
             if (limit == 0) {
                 cacheGeneration.incrementAndGet()
@@ -1534,7 +1543,7 @@ class AudioCacheManager(
         storageLocked: Boolean = false,
     ) {
         var currentSize = database.dao().cachedAudioSize(KIND_CACHE)
-        val configuredBytes = Settings.shared.maxSongCacheSize * 1024L * 1024L
+        val configuredBytes = effectiveCacheLimitMb() * 1024L * 1024L
         check(configuredBytes < 0L || reservedBytes <= configuredBytes) { "Audio exceeds cache budget" }
         val maxBytes =
             audioCacheBudget(
@@ -1866,6 +1875,7 @@ class AudioCacheManager(
         private const val MIN_AUDIO_BYTES = 1024L
         private const val MAX_AUDIO_BYTES = 512L * 1024 * 1024
         private const val MIN_FREE_SPACE_BYTES = 16L * 1024 * 1024
+        private const val AUTO_CLEAN_CACHE_LIMIT_MB = 500
         private const val LEGACY_DOWNLOAD_DIRECTORY = "download"
         private const val LEGACY_PLAYER_DIRECTORY = "exoplayer"
         private const val LEGACY_IMPORT_COMPLETE = "legacy-audio-import-v2.complete"

@@ -698,9 +698,10 @@ class Settings(
     var showCachedPlaylist by preference(true)
 
     var songCacheEnabled by preference(true)
-    var maxSongCacheSize by preference(1024)
-    // Bersih cache otomatis: cache lagu lama yang tidak diputar dibuang
-    // berkala sampai di bawah batas. Unduhan tidak pernah disentuh.
+    var maxSongCacheSize by preference(500)
+    // Bersih cache otomatis: cache menyentuh 500 MB dibersihkan sendiri,
+    // lagu lama yang tidak diputar dibuang sampai di bawah batas.
+    // Unduhan, library, dan sesi AuDuo tidak pernah disentuh.
     var autoCleanCache by preference(true)
     // Unduhan pintar: lagu yang sering diputar otomatis tersimpan buat
     // offline, yang jarang diputar bersih sendiri. Hanya lagu yang dicatat
