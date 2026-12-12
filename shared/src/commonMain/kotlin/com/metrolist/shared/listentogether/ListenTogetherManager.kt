@@ -423,7 +423,7 @@ class ListenTogetherManager(
     val blockedUsernames: StateFlow<Set<String>> = _blockedUsernames.asStateFlow()
     private val _autoApproveJoinRequests = MutableStateFlow(Settings.shared.listenTogetherAutoApproveJoinRequests)
     val autoApproveJoinRequests: StateFlow<Boolean> = _autoApproveJoinRequests.asStateFlow()
-    private val _autoApproveSongSuggestions = MutableStateFlow(Settings.shared.listenTogetherAutoApproveSongSuggestions)
+    private val _autoApproveSongSuggestions = MutableStateFlow(initialAutoApproveSongSuggestions())
     val autoApproveSongSuggestions: StateFlow<Boolean> = _autoApproveSongSuggestions.asStateFlow()
     private val _syncHostVolume = MutableStateFlow(Settings.shared.listenTogetherSyncHostVolume)
     val syncHostVolume: StateFlow<Boolean> = _syncHostVolume.asStateFlow()
@@ -2149,6 +2149,20 @@ class ListenTogetherManager(
     fun setAutoApproveSongSuggestions(enabled: Boolean) {
         _autoApproveSongSuggestions.value = enabled
         Settings.shared.listenTogetherAutoApproveSongSuggestions = enabled
+        Settings.shared.listenTogetherAutoApproveSongSuggestionsDefaultApplied = true
+    }
+
+    // Default tanpa acc: saran lagu tamu langsung masuk antrean.
+    // Instalasi lama yang belum pernah menyentuh pengaturan ini
+    // (nilainya masih default lama mati) dinyalakan sekali; sesudah
+    // itu pilihan host sendiri yang berlaku.
+    private fun initialAutoApproveSongSuggestions(): Boolean {
+        if (!Settings.shared.listenTogetherAutoApproveSongSuggestionsDefaultApplied) {
+            Settings.shared.listenTogetherAutoApproveSongSuggestionsDefaultApplied = true
+            Settings.shared.listenTogetherAutoApproveSongSuggestions = true
+            return true
+        }
+        return Settings.shared.listenTogetherAutoApproveSongSuggestions
     }
 
     fun setSyncHostVolume(enabled: Boolean) {

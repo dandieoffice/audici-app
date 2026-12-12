@@ -2912,6 +2912,29 @@ private fun ListenTogetherRoomScreen(
                         database = database,
                     )
                 }
+                // Tinjau saran tamu tampil di layar room utama dekat
+                // antrean, bukan cuma di sidebar member: host yang
+                // antreannya kosong tetap lihat list persetujuannya.
+                if (canModerate && pendingSuggestions.isNotEmpty()) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            SectionTitle(
+                                stringResource(Res.string.listen_together_pending_suggestions),
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            pendingSuggestions.forEach { suggestion ->
+                                key(suggestion.id) {
+                                    PendingSuggestionRow(
+                                        suggestion = suggestion,
+                                        enabled = authenticated,
+                                        onApprove = { manager.approveSuggestion(suggestion.id) },
+                                        onReject = { manager.rejectSuggestion(suggestion.id) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
             val leaveItems: LazyListScope.() -> Unit = {
                 item {
