@@ -179,6 +179,7 @@ import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.listen_together_add_custom_server
 import com.metrolist.shared.generated.resources.listen_together_add_queue_title
 import com.metrolist.shared.generated.resources.listen_together_add_tracks_to_queue
+import com.metrolist.shared.generated.resources.listen_together_auduo_settings
 import com.metrolist.shared.generated.resources.listen_together_auto_approval_joins
 import com.metrolist.shared.generated.resources.listen_together_auto_approval_suggestions
 import com.metrolist.shared.generated.resources.listen_together_auto_approval_suggestions_desc
@@ -233,6 +234,7 @@ import com.metrolist.shared.generated.resources.listen_together_insecure_server_
 import com.metrolist.shared.generated.resources.listen_together_insecure_server_title
 import com.metrolist.shared.generated.resources.listen_together_invalid_server_url
 import com.metrolist.shared.generated.resources.listen_together_invitation_leave_message
+import com.metrolist.shared.generated.resources.listen_together_invite_code
 import com.metrolist.shared.generated.resources.listen_together_join_short
 import com.metrolist.shared.generated.resources.listen_together_join_tab
 import com.metrolist.shared.generated.resources.listen_together_member_count
@@ -2267,7 +2269,7 @@ private fun RoomPrivacyCard(
     var localRequireApproval by remember(requireApproval) { mutableStateOf(requireApproval) }
     val isPublic = localVisibility == "public"
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Surface(
+        if (!isHost) Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
@@ -2570,8 +2572,17 @@ private fun ListenTogetherRoomScreen(
 
             // Kode, privasi, nama room, dan bagikan ada di Pengaturan room
             // (tombol gear di header). Daftar member + acc ada di sidebar
-            // member. Isi utama tinggal banner koneksi, lagu, suara, chat.
+            // member. Isi utama: info ruangan di atas, lagu, lalu chat teks + suara.
             val bannerItems: LazyListScope.() -> Unit = {
+                item {
+                    RoomInfoCard(
+                        roomName = roomPrivacy.roomName.orEmpty(),
+                        roomCode = roomState.roomCode,
+                        memberCount = users.size,
+                        visibility = roomPrivacy.visibility,
+                        onClick = { showRoomSettings = true },
+                    )
+                }
                 item {
                     RoomConnectionBanner(
                         connectionState = connectionState,
@@ -2649,6 +2660,15 @@ private fun ListenTogetherRoomScreen(
                     .map { it.username }
                     .filter { it.isNotBlank() }
                     .distinct()
+            val toggleVoiceMic: () -> Unit = {
+                if (micEnabled) {
+                    manager.setVoiceMicEnabled(false)
+                } else {
+                    onRequestMicrophonePermission { granted ->
+                        if (granted) manager.setVoiceMicEnabled(true) else manager.onVoiceMicPermissionDenied()
+                    }
+                }
+            }
             val chatItems: LazyListScope.() -> Unit = {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2684,6 +2704,14 @@ private fun ListenTogetherRoomScreen(
                                 chatOffline = chatOffline,
                                 listState = chatListState,
                                 listModifier = Modifier.heightIn(max = 340.dp),
+                                voiceContent = {
+                                    VoiceCallCard(
+                                        manager = manager,
+                                        micEnabled = micEnabled,
+                                        onToggleMic = toggleVoiceMic,
+                                        embedded = true,
+                                    )
+                                },
                                 onRetry = { manager.resendChatMessage(it.messageId) },
                                 onReply = {
                                     editingMessage = null
@@ -2773,6 +2801,14 @@ private fun ListenTogetherRoomScreen(
                                 chatOffline = chatOffline,
                                 listState = fullscreenChatListState,
                                 listModifier = Modifier.weight(1f),
+                                voiceContent = {
+                                    VoiceCallCard(
+                                        manager = manager,
+                                        micEnabled = micEnabled,
+                                        onToggleMic = toggleVoiceMic,
+                                        embedded = true,
+                                    )
+                                },
                                 fillHeight = true,
                                 onRetry = { manager.resendChatMessage(it.messageId) },
                                 onReply = {
@@ -2838,26 +2874,6 @@ private fun ListenTogetherRoomScreen(
                     )
                 }
             }
-            val voiceItems: LazyListScope.() -> Unit = {
-                item {
-                    VoiceCallCard(
-                        manager = manager,
-                        micEnabled = micEnabled,
-                        onToggleMic = {
-                            if (micEnabled) {
-                                manager.setVoiceMicEnabled(false)
-                            } else {
-                                // Izin mic diminta pas mulai, selalu, sebelum
-                                // cek mesin/relay, biar user tidak bingung
-                                // kenapa tidak ada permintaan izin.
-                                onRequestMicrophonePermission { granted ->
-                                    if (granted) manager.setVoiceMicEnabled(true) else manager.onVoiceMicPermissionDenied()
-                                }
-                            }
-                        },
-                    )
-                }
-            }
             val leaveItems: LazyListScope.() -> Unit = {
                 item {
                     LeaveRoomButton(
@@ -2866,12 +2882,6 @@ private fun ListenTogetherRoomScreen(
                     )
                 }
             }
-            val settingsItems: LazyListScope.() -> Unit = {
-                item {
-                    SettingsNavigationCard(onClick = onNavigateToSettings)
-                }
-            }
-
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
             if (twoPane) {
@@ -2883,7 +2893,6 @@ private fun ListenTogetherRoomScreen(
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             bannerItems()
-                            voiceItems()
                             songItems()
                         }
                     },
@@ -2894,7 +2903,6 @@ private fun ListenTogetherRoomScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             chatItems()
-                            settingsItems()
                             leaveItems()
                         }
                     },
@@ -2909,12 +2917,10 @@ private fun ListenTogetherRoomScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     // Urutan Ruangan: kode + undang, peserta, lagu, suara,
-                    // obrolan, pengaturan, akhiri sesi. Kartu ramping.
+                    // obrolan (teks + suara), akhiri sesi. Kartu ramping.
                     bannerItems()
-                    voiceItems()
                     songItems()
                     chatItems()
-                    settingsItems()
                     leaveItems()
                 }
             }
@@ -3051,6 +3057,7 @@ private fun ListenTogetherRoomScreen(
             }
             if (showRoomSettings) {
                 RoomSettingsDialog(
+                    manager = manager,
                     roomCode = roomState.roomCode,
                     visibility = roomPrivacy.visibility,
                     requireApproval = roomPrivacy.requireApproval,
@@ -3065,6 +3072,10 @@ private fun ListenTogetherRoomScreen(
                     },
                     onPrivacyChange = { visibility, requireApproval, roomName ->
                         manager.setRoomPrivacy(visibility, requireApproval, roomName)
+                    },
+                    onOpenFullSettings = {
+                        showRoomSettings = false
+                        onNavigateToSettings()
                     },
                     onDismiss = { showRoomSettings = false },
                 )
@@ -3163,11 +3174,14 @@ private fun RoomChatPanel(
     modifier: Modifier = Modifier,
     inputModifier: Modifier = Modifier,
     fillHeight: Boolean = false,
+    voiceContent: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // Suara AuDuo tinggal di dalam chat: satu tempat buat teks dan audio.
+        voiceContent?.invoke()
         if (messages.isEmpty()) {
             Column(
                 modifier =
@@ -3724,6 +3738,7 @@ private fun VoiceCallCard(
     manager: ListenTogetherManager,
     micEnabled: Boolean,
     onToggleMic: () -> Unit,
+    embedded: Boolean = false,
 ) {
     val callState by manager.voiceCallState.collectAsState()
     val diagnostics by manager.voiceDiagnostics.collectAsState()
@@ -3741,13 +3756,18 @@ private fun VoiceCallCard(
             },
         )
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().then(if (embedded) Modifier else Modifier.padding(top = 8.dp)),
+        shape = RoundedCornerShape(if (embedded) 20.dp else 24.dp),
+        color =
+            if (embedded) {
+                MaterialTheme.colorScheme.surfaceContainerLowest
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -3985,8 +4005,8 @@ private fun RoomCodeCard(
     onCopyCode: () -> Unit,
     onCopyLink: () -> Unit,
 ) {
-    // Kartu kode paling atas dan mencolok: kode besar hijau Audici,
-    // Salin kode dan Bagikan berdampingan, kartu tetap ringkas.
+    // Kode undangan selalu di atas: label kecil, kode besar di tengah,
+    // Salin kode dan Bagikan sama lebar tanpa teks kepotong.
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -3997,31 +4017,29 @@ private fun RoomCodeCard(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(Res.string.listen_together_room_code),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = roomCode.chunked(4).joinToString(" "),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 3.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
+            Text(
+                stringResource(Res.string.listen_together_invite_code),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Text(
+                text = roomCode.chunked(4).joinToString(" "),
+                style = MaterialTheme.typography.headlineMedium,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 3.sp,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = onCopyCode,
                     shapes = ButtonDefaults.shapes(),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(
@@ -4029,12 +4047,18 @@ private fun RoomCodeCard(
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(stringResource(Res.string.listen_together_copy_code), maxLines = 1, softWrap = false)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        stringResource(Res.string.listen_together_copy_code),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 OutlinedButton(
                     onClick = onCopyLink,
                     shapes = ButtonDefaults.shapes(),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(
@@ -4042,11 +4066,278 @@ private fun RoomCodeCard(
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(stringResource(Res.string.share), maxLines = 1, softWrap = false)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        stringResource(Res.string.share),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
+    }
+}
+
+/** Info ruangan di atas layar room: nama, kode, member, publik/privat. */
+@Composable
+private fun RoomInfoCard(
+    roomName: String,
+    roomCode: String,
+    memberCount: Int,
+    visibility: String,
+    onClick: () -> Unit,
+) {
+    val isPublic = visibility == "public"
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = MetrolistIcons.Outlined.PeopleOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = roomName.ifBlank { stringResource(Res.string.listen_together_room) },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text =
+                        stringResource(Res.string.listen_together_invite_code) + " " +
+                            roomCode.chunked(4).joinToString(" ") + " · " +
+                            stringResource(Res.string.listen_together_members) + " " +
+                            stringResource(
+                                Res.string.listen_together_member_capacity,
+                                memberCount,
+                                MAX_ROOM_MEMBERS,
+                            ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color =
+                    if (isPublic) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                contentColor =
+                    if (isPublic) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        imageVector =
+                            if (isPublic) {
+                                MetrolistIcons.Rounded.LockOpen
+                            } else {
+                                MetrolistIcons.Rounded.Lock
+                            },
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Text(
+                        text =
+                            stringResource(
+                                if (isPublic) {
+                                    Res.string.listen_together_visibility_public
+                                } else {
+                                    Res.string.listen_together_visibility_private
+                                },
+                            ),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Pengaturan AuDuo sekalian di Pengaturan room, bukan kartu terpisah. */
+@Composable
+private fun AuDuoRoomSettingsCard(
+    username: String,
+    serverUrl: String,
+    autoApproveJoins: Boolean,
+    autoApproveSuggestions: Boolean,
+    syncHostVolume: Boolean,
+    onAutoApproveJoinsChange: (Boolean) -> Unit,
+    onAutoApproveSuggestionsChange: (Boolean) -> Unit,
+    onSyncHostVolumeChange: (Boolean) -> Unit,
+    onOpenFullSettings: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.listen_together_auduo_settings),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+            )
+            AuDuoSettingSwitchRow(
+                title = stringResource(Res.string.listen_together_auto_approval_joins),
+                description = null,
+                checked = autoApproveJoins,
+                onCheckedChange = onAutoApproveJoinsChange,
+            )
+            AuDuoSettingSwitchRow(
+                title = stringResource(Res.string.listen_together_auto_approval_suggestions),
+                description = stringResource(Res.string.listen_together_auto_approval_suggestions_desc),
+                checked = autoApproveSuggestions,
+                onCheckedChange = onAutoApproveSuggestionsChange,
+            )
+            AuDuoSettingSwitchRow(
+                title = stringResource(Res.string.listen_together_sync_volume),
+                description = stringResource(Res.string.listen_together_sync_volume_desc),
+                checked = syncHostVolume,
+                onCheckedChange = onSyncHostVolumeChange,
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+            )
+            AuDuoSettingInfoRow(
+                title = stringResource(Res.string.username),
+                value = username,
+            )
+            AuDuoSettingInfoRow(
+                title = stringResource(Res.string.listen_together_server),
+                value = serverUrl,
+            )
+            OutlinedButton(
+                onClick = onOpenFullSettings,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    imageVector = MetrolistIcons.Outlined.Settings,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    stringResource(Res.string.settings),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuDuoSettingSwitchRow(
+    title: String,
+    description: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            if (!description.isNullOrBlank()) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        ExpressiveSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+        )
+    }
+}
+
+@Composable
+private fun AuDuoSettingInfoRow(
+    title: String,
+    value: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -4211,6 +4502,7 @@ private fun MemberSidebar(
  */
 @Composable
 private fun RoomSettingsDialog(
+    manager: ListenTogetherManager,
     roomCode: String,
     visibility: String,
     requireApproval: Boolean,
@@ -4219,9 +4511,15 @@ private fun RoomSettingsDialog(
     onCopyCode: () -> Unit,
     onCopyLink: () -> Unit,
     onPrivacyChange: (visibility: String, requireApproval: Boolean, roomName: String?) -> Unit,
+    onOpenFullSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var nameDraft by remember(roomName) { mutableStateOf(roomName) }
+    val autoApproveJoins by manager.autoApproveJoinRequests.collectAsState()
+    val autoApproveSuggestions by manager.autoApproveSongSuggestions.collectAsState()
+    val syncHostVolume by manager.syncHostVolume.collectAsState()
+    val username by manager.username.collectAsState()
+    val serverUrl by manager.serverUrl.collectAsState()
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(28.dp),
@@ -4232,8 +4530,8 @@ private fun RoomSettingsDialog(
                 modifier =
                     Modifier
                         .verticalScrollWithDrag(rememberScrollState())
-                        .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -4272,6 +4570,17 @@ private fun RoomSettingsDialog(
                         onPrivacyChange(newVisibility, newRequireApproval, nameDraft)
                     },
                     onRoomNameChange = if (isHost) ({ nameDraft = it }) else null,
+                )
+                AuDuoRoomSettingsCard(
+                    username = username,
+                    serverUrl = serverUrl,
+                    autoApproveJoins = autoApproveJoins,
+                    autoApproveSuggestions = autoApproveSuggestions,
+                    syncHostVolume = syncHostVolume,
+                    onAutoApproveJoinsChange = manager::setAutoApproveJoinRequests,
+                    onAutoApproveSuggestionsChange = manager::setAutoApproveSongSuggestions,
+                    onSyncHostVolumeChange = manager::setSyncHostVolume,
+                    onOpenFullSettings = onOpenFullSettings,
                 )
                 if (isHost && nameDraft.trim() != roomName.trim()) {
                     Button(

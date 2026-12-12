@@ -4362,6 +4362,12 @@ object PlayerState {
         song: SongItem,
         startPlaying: Boolean = true,
     ) {
+        // Di room antrean bareng custom saja: radio tidak nambah lagu
+        // otomatis, cukup putar lagu yang diminta.
+        if (isInListenTogetherRoom()) {
+            playTrack(song)
+            return
+        }
         if (!isListenTogetherGuest() && !isSongBlocked(song)) {
             _playbackReplacementGeneration.incrementAndGet()
             _explicitPlaybackGeneration.updateAndGet { it + 1 }
@@ -4414,6 +4420,8 @@ object PlayerState {
         bootstrap: DesktopRadioBootstrap?,
         generation: Long,
     ): Boolean {
+        // Penjaga terakhir semua jalur radio/rekomendasi desktop.
+        if (isInListenTogetherRoom()) return false
         if (!isCurrentPlaybackTransition(generation)) return false
         initialRecommendationsGeneration = null
         if (bootstrap == null) return false
@@ -4433,6 +4441,7 @@ object PlayerState {
         expectedSessionId: String?,
         armRetry: Boolean = true,
     ) {
+        if (isInListenTogetherRoom()) return
         val generation = playbackTransitionGeneration
         if (
             deviceRadioBootstrapJob?.isActive == true &&

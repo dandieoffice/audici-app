@@ -67,6 +67,7 @@ import com.metrolist.shared.listentogether.network.createListenTogetherMessageCo
 import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.metrolist.shared.listentogether.network.roomStateHash
 import com.metrolist.shared.model.SongItem
+import com.metrolist.shared.playback.isRecommendationGeneratedQueueSource
 import com.metrolist.shared.settings.ContentUndoHints
 import com.metrolist.shared.settings.ContentUndoPage
 import com.metrolist.shared.settings.Settings
@@ -2609,7 +2610,15 @@ class ListenTogetherManager(
         upcomingQueueInput = queue
         upcomingCurrentId = currentId
         upcomingCurrentIndex = currentIndex
-        upcomingTrackInfo = queue.drop(if (index >= 0) index + 1 else 0).map { it.toTrackInfo() }
+        // Antrean bareng tidak pernah nambah lagu otomatis: lagu hasil
+        // radio/rekomendasi/auto-mix lokal tidak diterbitkan ke room.
+        // Yang masuk antrean bareng hanya yang diminta eksplisit
+        // (tambah lagu, usulan member, impor yang dikonfirmasi).
+        upcomingTrackInfo =
+            queue
+                .drop(if (index >= 0) index + 1 else 0)
+                .filterNot { it.queueSourceTitle.isRecommendationGeneratedQueueSource() }
+                .map { it.toTrackInfo() }
         return upcomingTrackInfo
     }
 

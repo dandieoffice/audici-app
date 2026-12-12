@@ -1836,6 +1836,8 @@
     <string name="listen_together_joined_hours_minutes_ago">Joined %1$dh %2$dmin ago</string>
     <string name="listen_together_joined_days_ago">Joined %1$dd ago</string>
     <string name="listen_together_room_settings">Room settings</string>
+    <string name="listen_together_invite_code">Invite code</string>
+    <string name="listen_together_auduo_settings">AuDuo settings</string>
     <string name="listen_together_member_online">Online</string>
     <string name="listen_together_member_offline">Offline</string>
     <string name="listen_together_chat_joined">%1$s joined</string>

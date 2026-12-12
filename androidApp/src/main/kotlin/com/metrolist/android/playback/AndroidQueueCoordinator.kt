@@ -829,6 +829,8 @@ internal class AndroidQueueCoordinator(
             shouldBootstrapQueueRecommendations(isFiniteQueue, Settings.shared.autoLoadMore, playlistPage?.hasMore == true)
 
     fun selectQueueChip(chipId: String) {
+        // Di room, chip rekomendasi tidak boleh nambah lagu ke antrean bareng.
+        if (AndroidListenTogetherManager.isInRoom) return
         if (AndroidDeviceConnect.manager.remote.isFollowing || AndroidListenTogetherManager.isGuestPlaybackLocked) return
         val chip = queueChipsState.value.firstOrNull { it.id == chipId } ?: return
         if (chip.isSelected) return
@@ -1048,6 +1050,8 @@ internal class AndroidQueueCoordinator(
         if (AndroidListenTogetherManager.isInRoom) return false
         if (!PlaybackNetworkStateStore.current.connected) return false
         recommendationBootstrapJob?.join()
+        // Cek ulang sesudah menunggu: bisa saja baru masuk room.
+        if (AndroidListenTogetherManager.isInRoom) return false
         if (!PlaybackNetworkStateStore.current.connected || sessionId != queueSessionId) return false
         if (!Settings.shared.autoLoadMore || repeatMode.value != Player.REPEAT_MODE_OFF) return false
         if (recommendationLockedSessionId == sessionId || radioSeedLockedSessionId == sessionId) return false
@@ -1091,6 +1095,7 @@ internal class AndroidQueueCoordinator(
         sessionId: Long,
         seedSongId: String?,
     ) {
+        if (AndroidListenTogetherManager.isInRoom) return
         if (!PlaybackNetworkStateStore.current.connected) return
         val continuation = currentModeContinuation()
         val requestClassic = Settings.shared.classicRecommendations
@@ -1216,6 +1221,9 @@ internal class AndroidQueueCoordinator(
                 emptyList<SongItem>() to rawAdditions
             }
 
+        // Cek terakhir sebelum nambah: masuk room di tengah fetch
+        // tidak boleh membuat antrean bareng nambah lagu sendiri.
+        if (AndroidListenTogetherManager.isInRoom) return false
         transitions.cancelNextTrackPreload()
         player.addToQueue(toQueue + toSuggest)
         recommendationHistory.remember(rawAdditions)

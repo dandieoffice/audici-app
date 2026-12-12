@@ -565,6 +565,8 @@
     <string name="listen_together_joined_hours_minutes_ago">Bergabung %1$dj %2$d mnt lalu</string>
     <string name="listen_together_joined_days_ago">Bergabung %1$d hari lalu</string>
     <string name="listen_together_room_settings">Pengaturan room</string>
+    <string name="listen_together_invite_code">Kode undangan</string>
+    <string name="listen_together_auduo_settings">Pengaturan AuDuo</string>
     <string name="listen_together_member_online">Online</string>
     <string name="listen_together_member_offline">Offline</string>
     <string name="listen_together_chat_joined">%1$s bergabung</string>
