@@ -2665,10 +2665,17 @@ private fun ListenTogetherRoomScreen(
                         // Habis submit langsung fokus pesan terbaru, di chat
                         // ringkas dan layar penuh. Efek pesan terakhir di
                         // atas mengulang gulirnya sesudah daftar ter-update.
+                        // Dua gulir dipisah: daftar yang sedang tidak tampil
+                        // (ringkas saat layar penuh, atau sebaliknya) tidak
+                        // boleh menahan gulir daftar yang sedang tampil.
                         chatScope.launch {
                             chatBringIntoView.bringIntoView()
                             if (chatMessages.isNotEmpty()) {
                                 chatListState.animateScrollToItem(chatMessages.lastIndex)
+                            }
+                        }
+                        chatScope.launch {
+                            if (chatMessages.isNotEmpty()) {
                                 fullscreenChatListState.animateScrollToItem(
                                     chatMessages.lastIndex,
                                 )
