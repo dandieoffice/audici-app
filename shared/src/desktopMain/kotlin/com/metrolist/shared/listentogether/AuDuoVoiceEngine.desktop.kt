@@ -585,7 +585,7 @@ private class DesktopAuDuoVoiceEngine(
         peerConnection?.let { pc ->
             runCatching { pc.setAudioRecording(false) }
             runCatching { pc.close() }
-            runCatching { pc.dispose() }
+            runCatching<Unit> { pc.dispose() }
         }
         peerConnection = null
         _partnerSpeaking.value = false
