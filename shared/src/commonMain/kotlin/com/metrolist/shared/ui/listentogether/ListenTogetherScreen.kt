@@ -3145,6 +3145,7 @@ private fun ListenTogetherRoomScreen(
                     requireApproval = roomPrivacy.requireApproval,
                     roomName = roomPrivacy.roomName.orEmpty(),
                     isHost = isHost,
+                    canManage = canModerate,
                     onCopyCode = { onCopyText(copyCodeLabel, roomState.roomCode) },
                     onCopyLink = {
                         onCopyText(
@@ -4349,6 +4350,7 @@ private fun RoomInfoChip(text: String) {
 /** Pengaturan AuDuo sekalian di Pengaturan room, bukan kartu terpisah. */
 @Composable
 private fun AuDuoRoomSettingsCard(
+    enabled: Boolean,
     username: String,
     serverUrl: String,
     autoApproveJoins: Boolean,
@@ -4380,18 +4382,21 @@ private fun AuDuoRoomSettingsCard(
                 title = stringResource(Res.string.listen_together_auto_approval_joins),
                 description = null,
                 checked = autoApproveJoins,
+                enabled = enabled,
                 onCheckedChange = onAutoApproveJoinsChange,
             )
             AuDuoSettingSwitchRow(
                 title = stringResource(Res.string.listen_together_auto_approval_suggestions),
                 description = stringResource(Res.string.listen_together_auto_approval_suggestions_desc),
                 checked = autoApproveSuggestions,
+                enabled = enabled,
                 onCheckedChange = onAutoApproveSuggestionsChange,
             )
             AuDuoSettingSwitchRow(
                 title = stringResource(Res.string.listen_together_sync_volume),
                 description = stringResource(Res.string.listen_together_sync_volume_desc),
                 checked = syncHostVolume,
+                enabled = enabled,
                 onCheckedChange = onSyncHostVolumeChange,
             )
             Box(
@@ -4411,6 +4416,7 @@ private fun AuDuoRoomSettingsCard(
             )
             OutlinedButton(
                 onClick = onOpenFullSettings,
+                enabled = enabled,
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -4435,6 +4441,7 @@ private fun AuDuoSettingSwitchRow(
     title: String,
     description: String?,
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
@@ -4462,6 +4469,7 @@ private fun AuDuoSettingSwitchRow(
         ExpressiveSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
+            enabled = enabled,
         )
     }
 }
@@ -4677,6 +4685,7 @@ private fun RoomSettingsDialog(
     requireApproval: Boolean,
     roomName: String,
     isHost: Boolean,
+    canManage: Boolean,
     onCopyCode: () -> Unit,
     onCopyLink: () -> Unit,
     onPrivacyChange: (visibility: String, requireApproval: Boolean, roomName: String?) -> Unit,
@@ -4741,6 +4750,7 @@ private fun RoomSettingsDialog(
                     onRoomNameChange = if (isHost) ({ nameDraft = it }) else null,
                 )
                 AuDuoRoomSettingsCard(
+                    enabled = canManage,
                     username = username,
                     serverUrl = serverUrl,
                     autoApproveJoins = autoApproveJoins,

@@ -2148,11 +2148,13 @@ class ListenTogetherManager(
     }
 
     fun setAutoApproveJoinRequests(enabled: Boolean) {
+        if (_isInRoom.value && !_role.value.canManageRoom) return
         _autoApproveJoinRequests.value = enabled
         Settings.shared.listenTogetherAutoApproveJoinRequests = enabled
     }
 
     fun setAutoApproveSongSuggestions(enabled: Boolean) {
+        if (_isInRoom.value && !_role.value.canManageRoom) return
         _autoApproveSongSuggestions.value = enabled
         Settings.shared.listenTogetherAutoApproveSongSuggestions = enabled
         Settings.shared.listenTogetherAutoApproveSongSuggestionsDefaultApplied = true
@@ -2172,6 +2174,7 @@ class ListenTogetherManager(
     }
 
     fun setSyncHostVolume(enabled: Boolean) {
+        if (_isInRoom.value && !_role.value.canManageRoom) return
         _syncHostVolume.value = enabled
         Settings.shared.listenTogetherSyncHostVolume = enabled
     }

@@ -19,7 +19,9 @@ internal fun listenTogetherControls(
     inRoom: Boolean,
 ): ListenTogetherControls =
     ListenTogetherControls(
-        settingsEnabled = enabled,
+        // Tamu biasa tidak boleh mainin pengaturan room AuDuo;
+// hanya host/co-host. Di luar room pengaturan tetap bisa disiapkan.
+        settingsEnabled = enabled && (!inRoom || role.canManageRoom),
         // Co-host tidak dikunci: hanya tamu biasa yang playback-nya terkunci.
         playbackLocked = inRoom && role == ListenTogetherRoomRole.GUEST,
         canModerate = enabled && inRoom && role.canManageRoom,
