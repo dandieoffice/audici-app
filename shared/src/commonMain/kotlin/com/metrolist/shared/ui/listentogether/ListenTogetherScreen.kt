@@ -4099,7 +4099,7 @@ private fun RoomInfoCard(
                         text =
                             roomName.ifBlank {
                                 if (hostName.isNotBlank()) {
-                                    stringResource(Res.string.listen_together_room_of_host, hostName)
+                                    stringResource(Res.string.listen_together_room_host_title, hostName)
                                 } else {
                                     stringResource(Res.string.listen_together_room)
                                 }
