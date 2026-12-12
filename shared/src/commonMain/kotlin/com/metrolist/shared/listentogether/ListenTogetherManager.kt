@@ -1098,6 +1098,21 @@ class ListenTogetherManager(
         return publishRoomQueue(remaining, action = PlaybackActions.QUEUE_REMOVE)
     }
 
+    /** Tamu nambah lagu saat host idle/habis: langsung jalan kayak host nambah. */
+    private fun maybeStartDuoQueueAfterGuestAdd() {
+        if (_role.value != ListenTogetherRoomRole.HOST || !_isInRoom.value) return
+        val queue = _roomState.value?.queue.orEmpty()
+        val first = queue.firstOrNull() ?: return
+        val current = playback.currentSong.value
+        val durationMs = playback.durationMs.value
+        val ended = current != null && !playback.playing.value && durationMs > 0L &&
+            playback.currentPositionMs() >= durationMs - 2_000L
+        if (current == null || ended) {
+            val index = queue.indexOfFirst { it.id == first.id }
+            if (index >= 0) playRoomQueueItem(index)
+        }
+    }
+
     /**
      * Putar langsung lagu di antrean bareng, tersinkron ke partner.
      * Dipilih dari tengah, putaran lanjut ke lagu sesudah yang dipilih
@@ -3220,6 +3235,7 @@ class ListenTogetherManager(
                     if (mergedQueue != currentQueue) {
                         _roomState.value = _roomState.value?.copy(queue = mergedQueue)
                         applyCanonicalQueue(mergedQueue)
+                        maybeStartDuoQueueAfterGuestAdd()
                         if (_role.value == ListenTogetherRoomRole.HOST) {
                             _roomState.value =
                                 _roomState.value?.copy(queue = mergeProtectedQueueTracks(currentUpcomingTrackInfo()))
@@ -3288,6 +3304,7 @@ class ListenTogetherManager(
                             _roomState.value?.queue.orEmpty()
                         }
                     applyCanonicalQueue(canonical)
+                    if (payload.action == PlaybackActions.QUEUE_ADD) maybeStartDuoQueueAfterGuestAdd()
                     if (_role.value == ListenTogetherRoomRole.HOST) {
                         _roomState.value =
                             _roomState.value?.copy(queue = mergeProtectedQueueTracks(currentUpcomingTrackInfo()))
