@@ -1828,7 +1828,7 @@
     </plurals>
     <string name="listen_together_members">Members</string>
     <string name="listen_together_member_capacity">%1$d/%2$d</string>
-    <string name="listen_together_room_of_host">%1$s's room</string>
+    <string name="listen_together_room_of_host">%1$s\'s room</string>
     <string name="listen_together_no_approval">No approval needed</string>
     <string name="listen_together_queue_count">Queue %1$d songs</string>
     <string name="listen_together_co_host">Co-host</string>
