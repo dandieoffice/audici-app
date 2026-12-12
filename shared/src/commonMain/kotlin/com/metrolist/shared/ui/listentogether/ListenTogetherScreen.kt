@@ -4099,7 +4099,7 @@ private fun RoomInfoCard(
                         text =
                             roomName.ifBlank {
                                 if (hostName.isNotBlank()) {
-                                    stringResource(Res.string.listen_together_room_host_title, hostName)
+                                    stringResource(Res.string.listen_together_room) + " " + hostName
                                 } else {
                                     stringResource(Res.string.listen_together_room)
                                 }
@@ -4237,18 +4237,15 @@ private fun RoomInfoCard(
                                 MAX_ROOM_MEMBERS,
                             ),
                 )
+                if (requireApproval) {
+                    RoomInfoChip(
+                        text = stringResource(Res.string.listen_together_public_room_approval),
+                    )
+                }
                 RoomInfoChip(
                     text =
-                        stringResource(
-                            if (requireApproval) {
-                                Res.string.listen_together_public_room_approval
-                            } else {
-                                Res.string.listen_together_no_approval
-                            },
-                        ),
-                )
-                RoomInfoChip(
-                    text = stringResource(Res.string.listen_together_queue_count, queueCount),
+                        stringResource(Res.string.queue) + " " + queueCount + " " +
+                            stringResource(Res.string.songs).lowercase(),
                 )
             }
         }
