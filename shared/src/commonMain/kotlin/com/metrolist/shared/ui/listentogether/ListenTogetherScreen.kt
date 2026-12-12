@@ -3,12 +3,16 @@
 package com.metrolist.shared.ui.listentogether
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -120,11 +124,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.key.Key
@@ -210,6 +217,8 @@ import com.metrolist.shared.generated.resources.listen_together_chat_left
 import com.metrolist.shared.generated.resources.listen_together_chat_mentions_you
 import com.metrolist.shared.generated.resources.listen_together_chat_scroll_to_bottom
 import com.metrolist.shared.generated.resources.listen_together_chat_title
+import com.metrolist.shared.generated.resources.listen_together_code_join_failed
+import com.metrolist.shared.generated.resources.listen_together_code_join_success
 import com.metrolist.shared.generated.resources.listen_together_connected
 import com.metrolist.shared.generated.resources.listen_together_connection_lost_guest
 import com.metrolist.shared.generated.resources.listen_together_copy_code
@@ -221,6 +230,7 @@ import com.metrolist.shared.generated.resources.listen_together_description
 import com.metrolist.shared.generated.resources.listen_together_disconnected
 import com.metrolist.shared.generated.resources.listen_together_edit_server
 import com.metrolist.shared.generated.resources.listen_together_end_session
+import com.metrolist.shared.generated.resources.listen_together_enter_code_button
 import com.metrolist.shared.generated.resources.listen_together_enter_code_hint
 import com.metrolist.shared.generated.resources.listen_together_enter_code_title
 import com.metrolist.shared.generated.resources.listen_together_entry_subtitle
@@ -432,6 +442,8 @@ private val ButtonRadius = RoundedCornerShape(100.dp)
 private val GroupShape = RoundedCornerShape(20.dp)
 private val ListenTogetherScreenPadding = 16.dp
 private const val ROOM_CODE_LENGTH = 8
+
+private enum class RoomCodeJoinStatus { IDLE, CHECKING, SUCCESS, FAILURE }
 private val CompactWidth = 360.dp
 
 @Composable
@@ -482,6 +494,20 @@ fun ListenTogetherScreen(
     var invitationHandled by remember(manager, initialRoomCode) { mutableStateOf(false) }
     var usernameError by remember { mutableStateOf<String?>(null) }
     var roomCodeError by remember { mutableStateOf<String?>(null) }
+    // Kode yang sedang dicoba dari kotak kode: layar gabung ditahan
+    // sebentar sesudah berhasil masuk supaya animasi hijau semua kotak
+    // sempat terlihat sebelum pindah ke ruangan.
+    var codeJoinAttemptCode by remember(manager) { mutableStateOf<String?>(null) }
+    var codeJoinSuccessHoldDone by remember(manager) { mutableStateOf(false) }
+    val codeJoinSuccess =
+        isInRoom && codeJoinAttemptCode != null &&
+            roomState?.roomCode.equals(codeJoinAttemptCode, ignoreCase = true)
+    LaunchedEffect(codeJoinSuccess) {
+        if (codeJoinSuccess && !codeJoinSuccessHoldDone) {
+            delay(1_000)
+            codeJoinSuccessHoldDone = true
+        }
+    }
     var inviteCopyPending by remember(manager) { mutableStateOf(false) }
     val usernameRequired = stringResource(Res.string.listen_together_username_required)
     val invalidRoomCode = stringResource(Res.string.invalid_room_code)
@@ -502,7 +528,7 @@ fun ListenTogetherScreen(
     // Buka halaman AuDuo langsung sambung ulang sesi terakhir.
     LaunchedEffect(manager) { manager.reconnectPersistedSession() }
 
-    if (isInRoom && roomState != null) {
+    if (isInRoom && roomState != null && (!codeJoinSuccess || codeJoinSuccessHoldDone)) {
         ListenTogetherRoomScreen(
             manager = manager,
             roomState = roomState!!,
@@ -532,6 +558,11 @@ fun ListenTogetherScreen(
             onDeleteSession = manager::deleteSession,
             usernameError = usernameError,
             roomCodeError = roomCodeError,
+            codeJoinSuccess = codeJoinSuccess,
+            onCodeJoinAttempt = { code ->
+                codeJoinAttemptCode = code
+                codeJoinSuccessHoldDone = false
+            },
             onUsernameChange = {
                 usernameError = null
                 manager.setUsername(it)
@@ -541,6 +572,7 @@ fun ListenTogetherScreen(
                 roomCode = it.filter { char -> char.isLetterOrDigit() }.take(ROOM_CODE_LENGTH).uppercase()
             },
             onCreateRoom = { visibility, requireApproval, roomName ->
+                codeJoinAttemptCode = null
                 if (username.isBlank()) {
                     usernameError = usernameRequired
                 } else {
@@ -548,6 +580,7 @@ fun ListenTogetherScreen(
                 }
             },
             onJoinPublicRoom = { code ->
+                codeJoinAttemptCode = null
                 if (username.isBlank()) {
                     usernameError = usernameRequired
                 } else {
@@ -564,6 +597,7 @@ fun ListenTogetherScreen(
                 }
             },
             onQuickJoinPartner = { partner ->
+                codeJoinAttemptCode = null
                 if (username.isBlank()) {
                     usernameError = usernameRequired
                 } else {
@@ -571,6 +605,7 @@ fun ListenTogetherScreen(
                 }
             },
             onCreateAndInvitePartner = {
+                codeJoinAttemptCode = null
                 if (username.isBlank()) {
                     usernameError = usernameRequired
                 } else if (manager.createRoom()) {
@@ -1148,6 +1183,8 @@ private fun ListenTogetherCreateJoinScreen(
     onDeleteSession: () -> Unit,
     usernameError: String?,
     roomCodeError: String?,
+    codeJoinSuccess: Boolean,
+    onCodeJoinAttempt: (String) -> Unit,
     onUsernameChange: (String) -> Unit,
     onRoomCodeChange: (String) -> Unit,
     onCreateRoom: (visibility: String, requireApproval: Boolean, roomName: String?) -> Unit,
@@ -1173,6 +1210,62 @@ private fun ListenTogetherCreateJoinScreen(
     var createVisibility by remember { mutableStateOf("private") }
     var createRequireApproval by remember { mutableStateOf(true) }
     var createRoomName by remember { mutableStateOf("") }
+    // Kotak kode disembunyikan dulu di balik tombol Masukkan kode.
+    // Kode dari tautan undangan langsung membuka kotaknya.
+    var showRoomCodeInput by remember { mutableStateOf(roomCode.isNotBlank()) }
+    var attemptedRoomCode by remember { mutableStateOf<String?>(null) }
+    var roomCodeJoinStatus by remember { mutableStateOf(RoomCodeJoinStatus.IDLE) }
+    var wasJoinRequestPending by remember { mutableStateOf(false) }
+    val isInRoom by manager.isInRoom.collectAsState()
+    val effectiveRoomCodeJoinStatus =
+        if (codeJoinSuccess) RoomCodeJoinStatus.SUCCESS else roomCodeJoinStatus
+
+    // Selesai ketik 8 karakter langsung dicoba gabung otomatis:
+    // berhasil semua kotak hijau, gagal semua kotak merah.
+    LaunchedEffect(
+        roomCode,
+        joinMode,
+        showRoomCodeInput,
+        username,
+        joinRequestPending,
+        attemptedRoomCode,
+    ) {
+        if (!joinMode || !showRoomCodeInput) return@LaunchedEffect
+        if (roomCode.length < ROOM_CODE_LENGTH) {
+            attemptedRoomCode = null
+            if (roomCodeJoinStatus != RoomCodeJoinStatus.IDLE) {
+                roomCodeJoinStatus = RoomCodeJoinStatus.IDLE
+            }
+            return@LaunchedEffect
+        }
+        if (attemptedRoomCode == roomCode || joinRequestPending || isInRoom) {
+            return@LaunchedEffect
+        }
+        if (username.isBlank()) {
+            showUsernameDialog = true
+            return@LaunchedEffect
+        }
+        // Digit terakhir sempat terlihat dulu sebelum percobaan jalan.
+        delay(350)
+        attemptedRoomCode = roomCode
+        roomCodeJoinStatus = RoomCodeJoinStatus.CHECKING
+        onCodeJoinAttempt(roomCode)
+        onJoinRoom()
+    }
+
+    // Percobaan selesai tanpa masuk ruangan berarti gagal (kode salah,
+    // ditolak host, ruangan penuh, atau waktu habis).
+    LaunchedEffect(joinRequestPending, isInRoom) {
+        if (wasJoinRequestPending && !joinRequestPending && !isInRoom &&
+            attemptedRoomCode != null
+        ) {
+            roomCodeJoinStatus = RoomCodeJoinStatus.FAILURE
+        }
+        wasJoinRequestPending = joinRequestPending
+    }
+    LaunchedEffect(codeJoinSuccess) {
+        if (codeJoinSuccess) roomCodeJoinStatus = RoomCodeJoinStatus.SUCCESS
+    }
 
     // Daftar room publik autorefresh tiap 5 detik selama layar gabung
     // tampil, jadi room publik baru langsung muncul tanpa refresh manual.
@@ -1282,20 +1375,63 @@ private fun ListenTogetherCreateJoinScreen(
                         )
                     }
                     item {
-                        RoomCodeInput(
-                            value = roomCode,
-                            onValueChange = onRoomCodeChange,
-                            error = roomCodeError,
-                            large = true,
-                        )
+                        AnimatedVisibility(
+                            visible = !showRoomCodeInput,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut(),
+                        ) {
+                            ExpressiveButton(
+                                onClick = { showRoomCodeInput = true },
+                                enabled = enabled,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    stringResource(Res.string.listen_together_enter_code_button),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        }
                     }
                     item {
-                        ExpressiveButton(
-                            onClick = onJoinRoom,
-                            enabled = enabled && roomCode.length == ROOM_CODE_LENGTH,
-                            modifier = Modifier.fillMaxWidth(),
+                        AnimatedVisibility(
+                            visible = showRoomCodeInput,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut(),
                         ) {
-                            Text(stringResource(Res.string.join_room), maxLines = 1, softWrap = false)
+                            RoomCodeInput(
+                                value = roomCode,
+                                onValueChange = onRoomCodeChange,
+                                error = roomCodeError,
+                                large = true,
+                                status = effectiveRoomCodeJoinStatus,
+                                autoFocus = true,
+                                enabled =
+                                    enabled &&
+                                        effectiveRoomCodeJoinStatus != RoomCodeJoinStatus.CHECKING &&
+                                        effectiveRoomCodeJoinStatus != RoomCodeJoinStatus.SUCCESS,
+                            )
+                        }
+                    }
+                    item {
+                        AnimatedVisibility(
+                            visible =
+                                showRoomCodeInput &&
+                                    effectiveRoomCodeJoinStatus == RoomCodeJoinStatus.FAILURE,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut(),
+                        ) {
+                            ExpressiveButton(
+                                onClick = {
+                                    // Percobaan ulang kode yang sama.
+                                    attemptedRoomCode = null
+                                    roomCodeJoinStatus = RoomCodeJoinStatus.IDLE
+                                },
+                                enabled = enabled,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(Res.string.join_room), maxLines = 1, softWrap = false)
+                            }
                         }
                     }
                     item {
@@ -1399,7 +1535,15 @@ private fun ListenTogetherCreateJoinScreen(
                 }
                 if (joinRequestPending) {
                     item {
-                        TextButton(onClick = onCancelJoin, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+                        TextButton(
+                            onClick = {
+                                attemptedRoomCode = null
+                                roomCodeJoinStatus = RoomCodeJoinStatus.IDLE
+                                onCancelJoin()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
                             Text(stringResource(Res.string.cancel))
                         }
                     }
@@ -1839,6 +1983,9 @@ private fun RoomCodeInput(
     error: String?,
     large: Boolean = false,
     length: Int = ROOM_CODE_LENGTH,
+    status: RoomCodeJoinStatus = RoomCodeJoinStatus.IDLE,
+    autoFocus: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val textFieldState = rememberTextFieldState(initialText = value)
     val latestValue by rememberUpdatedState(value)
@@ -1855,6 +2002,25 @@ private fun RoomCodeInput(
     }
 
     var focused by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(autoFocus, enabled) {
+        if (autoFocus && enabled) {
+            // Kotak baru muncul dari tombol: langsung fokus biar keyboard
+            // naik tanpa ketuk lagi.
+            runCatching { focusRequester.requestFocus() }
+        }
+    }
+    // Gagal: semua kotak goyang sekali.
+    val shakeOffset = remember { Animatable(0f) }
+    LaunchedEffect(status) {
+        if (status == RoomCodeJoinStatus.FAILURE) {
+            for (offset in listOf(-10f, 10f, -7f, 7f, -3f, 0f)) {
+                shakeOffset.animateTo(offset, tween(durationMillis = 45))
+            }
+        } else {
+            shakeOffset.snapTo(0f)
+        }
+    }
     val label = stringResource(Res.string.listen_together_lobby_code)
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
@@ -1888,6 +2054,7 @@ private fun RoomCodeInput(
         ) {
             BasicTextField(
                 state = textFieldState,
+                enabled = enabled,
                 inputTransformation =
                     InputTransformation.byValue { _, proposed ->
                         proposed
@@ -1908,37 +2075,98 @@ private fun RoomCodeInput(
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .focusRequester(focusRequester)
                         .onFocusChanged { focused = it.isFocused }
                         .semantics { contentDescription = label },
                 decorator = { innerTextField ->
                     Box {
                         Box(modifier = Modifier.size(1.dp).alpha(0f)) { innerTextField() }
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .offset { IntOffset(shakeOffset.value.roundToInt(), 0) },
                             horizontalArrangement = Arrangement.spacedBy(cellSpacing),
                         ) {
                             repeat(length) { index ->
                                 val isActive = focused && index == value.length.coerceAtMost(length - 1)
-                                val borderColor =
-                                    when {
-                                        error != null -> MaterialTheme.colorScheme.error
-                                        isActive || index < value.length -> MaterialTheme.colorScheme.primary
-                                        else -> MaterialTheme.colorScheme.outlineVariant
-                                    }
+                                val successGreen = Color(0xFF22C55E)
+                                val failureRed = MaterialTheme.colorScheme.error
+                                // Berhasil hijau semua, gagal merah semua,
+                                // berurutan per kotak biar kelihatan animasinya.
+                                val borderColor by animateColorAsState(
+                                    targetValue =
+                                        when (status) {
+                                            RoomCodeJoinStatus.SUCCESS -> successGreen
+                                            RoomCodeJoinStatus.FAILURE -> failureRed
+                                            RoomCodeJoinStatus.CHECKING -> MaterialTheme.colorScheme.primary
+                                            RoomCodeJoinStatus.IDLE ->
+                                                when {
+                                                    error != null -> failureRed
+                                                    isActive || index < value.length ->
+                                                        MaterialTheme.colorScheme.primary
+
+                                                    else -> MaterialTheme.colorScheme.outlineVariant
+                                                }
+                                        },
+                                    animationSpec = tween(durationMillis = 280, delayMillis = index * 45),
+                                    label = "roomCodeBorder",
+                                )
+                                val backgroundColor by animateColorAsState(
+                                    targetValue =
+                                        when (status) {
+                                            RoomCodeJoinStatus.SUCCESS -> successGreen
+                                            RoomCodeJoinStatus.FAILURE -> failureRed
+                                            RoomCodeJoinStatus.CHECKING ->
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+
+                                            RoomCodeJoinStatus.IDLE ->
+                                                if (isActive) {
+                                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                                } else {
+                                                    Color.Transparent
+                                                }
+                                        },
+                                    animationSpec = tween(durationMillis = 280, delayMillis = index * 45),
+                                    label = "roomCodeBackground",
+                                )
+                                val textColor by animateColorAsState(
+                                    targetValue =
+                                        when (status) {
+                                            RoomCodeJoinStatus.SUCCESS -> Color.White
+                                            RoomCodeJoinStatus.FAILURE -> MaterialTheme.colorScheme.onError
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        },
+                                    animationSpec = tween(durationMillis = 280, delayMillis = index * 45),
+                                    label = "roomCodeText",
+                                )
+                                val cellScale by animateFloatAsState(
+                                    targetValue =
+                                        if (status == RoomCodeJoinStatus.SUCCESS) 1.06f else 1f,
+                                    animationSpec = tween(durationMillis = 280, delayMillis = index * 45),
+                                    label = "roomCodeScale",
+                                )
                                 Box(
                                     modifier =
                                         Modifier
                                             .weight(1f)
                                             .height(cellHeight)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(
-                                                if (isActive) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-                                            ).border(if (isActive) 2.dp else 1.dp, borderColor, RoundedCornerShape(14.dp)),
+                                            .graphicsLayer {
+                                                scaleX = cellScale
+                                                scaleY = cellScale
+                                            }.clip(RoundedCornerShape(14.dp))
+                                            .background(backgroundColor)
+                                            .border(
+                                                if (isActive || status != RoomCodeJoinStatus.IDLE) 2.dp else 1.dp,
+                                                borderColor,
+                                                RoundedCornerShape(14.dp),
+                                            ),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = value.getOrNull(index)?.toString().orEmpty(),
                                         style = cellStyle,
+                                        color = textColor,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
@@ -1950,7 +2178,19 @@ private fun RoomCodeInput(
                     }
                 },
             )
-            error?.let { ErrorText(it) }
+            when (status) {
+                RoomCodeJoinStatus.SUCCESS ->
+                    Text(
+                        text = stringResource(Res.string.listen_together_code_join_success),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF16A34A),
+                    )
+
+                RoomCodeJoinStatus.FAILURE ->
+                    ErrorText(stringResource(Res.string.listen_together_code_join_failed))
+
+                else -> error?.let { ErrorText(it) }
+            }
         }
     }
 }

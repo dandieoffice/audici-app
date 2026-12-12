@@ -1902,6 +1902,9 @@
     <string name="playlist_cover_removed">Sampul kustom dihapus</string>
     <string name="playlist_cover_update_failed">Tidak dapat memperbarui sampul playlist</string>
     <string name="listen_together_enter_code_title">Masukkan kode ruangan</string>
+    <string name="listen_together_enter_code_button">Masukkan kode</string>
+    <string name="listen_together_code_join_success">Berhasil gabung ruangan</string>
+    <string name="listen_together_code_join_failed">Kode gagal. Periksa lagi lalu coba lagi.</string>
     <string name="listen_together_enter_code_hint">Minta kode 8 karakter dari temanmu.</string>
     <string name="listen_together_room">Ruangan</string>
     <string name="listen_together_now_playing">Sedang diputar untuk semua orang</string>

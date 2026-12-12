@@ -1718,6 +1718,9 @@
     <string name="listen_together_join_tab">Join</string>
     <!-- Translators: Heading of the AuDuo join screen. -->
     <string name="listen_together_enter_code_title">Enter the room code</string>
+    <string name="listen_together_enter_code_button">Enter code</string>
+    <string name="listen_together_code_join_success">Joined the room</string>
+    <string name="listen_together_code_join_failed">That code did not work. Check it and try again.</string>
     <!-- Translators: Hint under the heading of the AuDuo join screen. -->
     <string name="listen_together_enter_code_hint">Ask your friend for the 8-character code.</string>
     <!-- Translators: Title of the AuDuo room screen. -->
