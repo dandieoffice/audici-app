@@ -21,6 +21,7 @@ import com.metrolist.shared.api.YouTubeResponseParser.primitiveText
 import com.metrolist.shared.api.bodyLimited
 import com.metrolist.shared.api.isLivePlayerResponse
 import com.metrolist.shared.api.musicvideo.CounterpartPositionMap
+import com.metrolist.shared.api.musicvideo.MusicTrackResult
 import com.metrolist.shared.api.musicvideo.MusicVideoResolver
 import com.metrolist.shared.api.musicvideo.MusicVideoResult
 import com.metrolist.shared.auth.isDelegationInstallationOf
@@ -699,7 +700,7 @@ class DefaultStreamResolver(
                 },
         )
 
-        val extractVideoId: String
+        var extractVideoId: String
         var counterpartSource: String? = null
         var counterpartPositionMap: CounterpartPositionMap? = null
         var extractWantVideo: Boolean = hints.wantVideo
@@ -808,13 +809,14 @@ class DefaultStreamResolver(
 
         var lastSelectionFailure: StreamResolveException? = null
 
-        suspend fun extract(
+        suspend fun extractFrom(
+            targetVideoId: String,
             exclusions: Set<String>,
             retryHints: ContentHints = extractHints,
         ): ExtractedStream? =
             try {
                 extractor
-                    .extract(extractVideoId, retryHints, exclusions, audioQuality)
+                    .extract(targetVideoId, retryHints, exclusions, audioQuality)
                     .also { PlaybackClientStats.recordAttempts(it?.streamDiagnostics) }
             } catch (error: StreamResolveException) {
                 PlaybackClientStats.recordAttempts(error.diagnostics)
@@ -822,6 +824,11 @@ class DefaultStreamResolver(
                 lastSelectionFailure = error
                 null
             }
+
+        suspend fun extract(
+            exclusions: Set<String>,
+            retryHints: ContentHints = extractHints,
+        ): ExtractedStream? = extractFrom(extractVideoId, exclusions, retryHints)
 
         suspend fun extractPreferred(retryHints: ContentHints = extractHints): ExtractedStream? =
             run {
@@ -965,11 +972,66 @@ class DefaultStreamResolver(
                         )
                         return hlsResource
                     }
-                    lastSelectionFailure?.afterPreferredClients(preferredFailure, preferredTimedOut)?.let { failure ->
-                        if (failure.reason == StreamResolveException.Reason.UNAVAILABLE) {
+                    val failure = lastSelectionFailure?.afterPreferredClients(preferredFailure, preferredTimedOut)
+                    if (failure != null && failure.reason != StreamResolveException.Reason.NETWORK) {
+                        // Embedded kadang playable walau client lain login required/unplayable.
+                        val embeddedPlayable = failure.diagnostics?.attempts?.any {
+                            it.clientName == "WEB_EMBEDDED_PLAYER" && it.outcome.contains("OK")
+                        } == true
+                        if (embeddedPlayable) {
+                            extractFrom(
+                                extractVideoId,
+                                excludedClients,
+                                extractHints.copy(
+                                    wantVideo = false,
+                                    playbackClientOverrideId = "WEB_EMBEDDED_PLAYER",
+                                    sabrFirst = false,
+                                ),
+                            )?.let { return@run it }
+                        }
+                        // Lagu pasangan tersedia: ATV ke video resmi, video ke trek audio.
+                        val fallbackSong = sourceSong?.takeIf { !it.isLocal && !it.isPodcast }
+                        val resolver = musicVideoResolver
+                        if (fallbackSong != null && resolver != null && extractVideoId == videoId) {
+                            val fallback = try {
+                                if (fallbackSong.isVideoSong) {
+                                    when (val result = resolver.resolveMusicTrack(fallbackSong)) {
+                                        is MusicTrackResult.Found -> result.song.id to result.positionMap
+                                        else -> null
+                                    }
+                                } else {
+                                    when (val result = resolver.resolveMusicVideo(fallbackSong)) {
+                                        is MusicVideoResult.Found -> result.videoId to result.positionMap
+                                        else -> null
+                                    }
+                                }
+                            } catch (e: CancellationException) { throw e }
+                            catch (e: Exception) { null }
+                            if (fallback != null && fallback.first != videoId) {
+                                extractFrom(
+                                    fallback.first,
+                                    excludedClients,
+                                    extractHints.copy(
+                                        wantVideo = false,
+                                        isUploaded = false,
+                                        isLive = null,
+                                        playbackClientOverrideId = null,
+                                        sabrFirst = false,
+                                    ),
+                                )?.let { stream ->
+                                    extractVideoId = fallback.first
+                                    counterpartSource = "Lagu pasangan tersedia"
+                                    counterpartPositionMap = fallback.second
+                                    return@run stream
+                                }
+                            }
+                        }
+                    }
+                    failure?.let {
+                        if (it.reason == StreamResolveException.Reason.UNAVAILABLE) {
                             clientHealthTracker.forgivePlayabilityFailuresSince(startTime)
                         }
-                        throw failure
+                        throw it
                     }
                     throw StreamResolveException(
                         reason =

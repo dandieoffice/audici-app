@@ -558,38 +558,12 @@ private fun DesktopWindowScope.AppContent(
                 AlertDialog(
                     onDismissRequest = { PlayerState.showPlayerError = false },
                     title = { Text(stringResource(Res.string.playback_error)) },
-                    text = {
-                        val details = PlayerState.playerErrorDetails
-                        Column(Modifier.heightIn(max = 360.dp).verticalScrollWithDrag(rememberScrollState())) {
-                            Text(PlayerState.playerErrorMessage)
-                            if (details.isNotBlank()) {
-                                Text(
-                                    stringResource(Res.string.technical_information),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
-                                )
-                                SelectionContainer {
-                                    Text(details, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-                                }
-                            }
-                        }
-                    },
+                    text = { Text(PlayerState.playerErrorMessage) },
                     confirmButton = {
                         TextButton(onClick = { PlayerState.showPlayerError = false }, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(Res.string.ok))
                         }
                     },
-                    dismissButton =
-                        PlayerState.playerErrorDetails.takeIf { it.isNotBlank() }?.let { details ->
-                            {
-                                TextButton(
-                                    onClick = { AppState.copyToClipboard("${PlayerState.playerErrorMessage}\n\n$details") },
-                                    shapes = ButtonDefaults.shapes(),
-                                ) {
-                                    Text(stringResource(Res.string.copy))
-                                }
-                            }
-                        },
                 )
             }
             PopupVisibility(visible = PlayerState.showContinuePlaybackPrompt) {
