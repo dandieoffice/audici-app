@@ -3329,6 +3329,17 @@ class ListenTogetherManager(
     private fun handleChatMessage(payload: ChatMessagePayload) {
         if (!_isInRoom.value) return
         if (payload.text.isBlank() || payload.text.length > MAX_CHAT_TEXT_LENGTH) return
+        // Putar ulang riwayat sesudah reconnect bisa membawa chat dari
+        // sebelum kita join room (host sudah ngobrol duluan). Chat itu
+        // bukan riwayat kita: jangan tampilkan. joinedAtMs kita dari
+        // snapshot relay dan sentAtMs sama-sama epoch server.
+        val selfJoinedAtMs =
+            _roomState.value?.users?.firstOrNull { it.userId == _userId.value }?.joinedAtMs ?: 0L
+        if (selfJoinedAtMs > 0L && payload.sentAtMs in 1 until selfJoinedAtMs - 2_000L &&
+            payload.fromUserId != _userId.value
+        ) {
+            return
+        }
         // Pesan system dari relay tampil apa adanya: tidak pernah kena
         // penanda reply/edit/hapus maupun penanda internal lain.
         if (payload.system) {
@@ -3344,12 +3355,21 @@ class ListenTogetherManager(
                     systemKind = payload.systemKind,
                 )
             _chatMessages.update { current ->
-                if (systemMessage.messageId.isNotBlank() &&
-                    current.any { it.messageId == systemMessage.messageId }
+                if (current.any {
+                        (systemMessage.messageId.isNotBlank() &&
+                            it.messageId == systemMessage.messageId) ||
+                            (it.system && it.fromUserId == systemMessage.fromUserId &&
+                                it.sentAtMs == systemMessage.sentAtMs &&
+                                it.systemKind == systemMessage.systemKind)
+                    }
                 ) {
                     current
                 } else {
-                    (current + systemMessage).takeLast(MAX_CHAT_MESSAGES_KEPT)
+                    // Riwayat putar ulang masuk di urutan waktunya di atas,
+                    // bukan nempel di bawah pesan yang lebih baru.
+                    (current + systemMessage)
+                        .sortedBy { it.sentAtMs }
+                        .takeLast(MAX_CHAT_MESSAGES_KEPT)
                 }
             }
             return
@@ -3472,10 +3492,20 @@ class ListenTogetherManager(
                         } else {
                             existing
                         }
-                    }
+                    }.sortedBy { it.sentAtMs }
 
                 pendingIndex >= 0 -> current
-                else -> (current + message).takeLast(MAX_CHAT_MESSAGES_KEPT)
+                // Putar ulang dengan ID beda tetap duplikat bila pengirim,
+                // waktu server, dan isi persis sama.
+                current.any {
+                    it.fromUserId == message.fromUserId &&
+                        it.sentAtMs == message.sentAtMs && it.text == message.text
+                } -> current
+
+                else ->
+                    (current + message)
+                        .sortedBy { it.sentAtMs }
+                        .takeLast(MAX_CHAT_MESSAGES_KEPT)
             }
         }
     }
