@@ -255,7 +255,7 @@
     <string name="open_github_profile">Buka profil GitHub</string>
     <string name="sponsor_developer">Sponsor pengembang</string>
     <string name="credits_license_name">Lisensi</string>
-    <string name="credits_license_desc">Audici dilisensi di bawah GPL-3.0</string>
+    <string name="credits_license_desc">Audici, fork from Metrolist - GPL-3.0</string>
     <string name="devmode_already_active" translatable="true">Mode pengembang sudah aktif</string>
     <string name="discord_enable_rich_presence">Discord Rich Presence</string>
     <string name="discord_login_description">Hubungkan akun Discord Anda</string>
@@ -556,6 +556,15 @@
         <item quantity="other">%1$d member</item>
     </plurals>
     <string name="listen_together_members">Member</string>
+    <string name="listen_together_member_capacity">%1$d/%2$d</string>
+    <string name="listen_together_co_host">Co-host</string>
+    <string name="listen_together_make_co_host">Angkat jadi co-host</string>
+    <string name="listen_together_remove_co_host">Turunkan co-host</string>
+    <string name="listen_together_joined_just_now">Baru bergabung</string>
+    <string name="listen_together_joined_minutes_ago">Bergabung %1$d mnt lalu</string>
+    <string name="listen_together_joined_hours_minutes_ago">Bergabung %1$dj %2$d mnt lalu</string>
+    <string name="listen_together_joined_days_ago">Bergabung %1$d hari lalu</string>
+    <string name="listen_together_room_settings">Pengaturan room</string>
     <string name="listen_together_member_online">Online</string>
     <string name="listen_together_member_offline">Offline</string>
     <string name="listen_together_chat_joined">%1$s bergabung</string>
@@ -2767,7 +2776,7 @@
     <string name="devtools_playback_log_export_failed">Gagal mengekspor log aplikasi</string>
     <string name="devtools_playback_log_share_title">Ekspor log aplikasi</string>
     <string name="matugen_colors">Warna Matugen</string>
-    <string name="matugen_colors_description">Pakai palet wallpaper yang ditulis Matugen ke ~/.config/metrolist/matugen.properties</string>
+    <string name="matugen_colors_description">Pakai palet wallpaper yang ditulis Matugen</string>
     <string name="theme_palette_dynamic">Dinamis</string>
     <string name="app_icon_aurum_dark">Aurum Gelap</string>
     <string name="app_icon_aurum_light">Aurum Terang</string>
@@ -3034,7 +3043,7 @@
     <string name="audici_voice_monitor">Dengar suara sendiri</string>
     <string name="audici_voice_monitor_hint">Pakai earphone biar speaker tidak feedback</string>
     <string name="app_name">Audici</string>
-    <string name="account_menu_license">Audici (fork Metrolist) - GPL-3.0</string>
+    <string name="account_menu_license">Audici, fork from Metrolist - GPL-3.0</string>
     <string name="sleep_timer_separator">:</string>
     <string name="devtools_playback_benchmark_title">Uji klien pemutaran</string>
     <string name="devtools_playback_benchmark_description">Uji pemutaran berkelanjutan, geser posisi, media, dan pelaporan untuk tiap profil klien secara terpisah</string>

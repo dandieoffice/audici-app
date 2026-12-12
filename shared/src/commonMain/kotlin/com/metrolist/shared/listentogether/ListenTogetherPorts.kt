@@ -126,7 +126,19 @@ data class ListenTogetherLogEntry(
 enum class ListenTogetherConnectionState { DISCONNECTED, CONNECTING, CONNECTED, RECONNECTING, ERROR }
 
 @Serializable
-enum class ListenTogetherRoomRole { HOST, GUEST, NONE }
+enum class ListenTogetherRoomRole { HOST, CO_HOST, GUEST, NONE }
+
+/** Host dan co-host: hak kelola antrean serta acc member/saran sama. */
+internal val ListenTogetherRoomRole.canManageRoom: Boolean
+    get() = this == ListenTogetherRoomRole.HOST || this == ListenTogetherRoomRole.CO_HOST
+
+/**
+ * Pengikut sinkronisasi room: tamu dan co-host sama-sama menerapkan state
+ * dari host. Bedanya co-host tidak dikunci playback-nya dan boleh mengelola
+ * antrean, jadi perubahan lokalnya diterbitkan balik ke room.
+ */
+internal val ListenTogetherRoomRole.isRoomFollower: Boolean
+    get() = this == ListenTogetherRoomRole.GUEST || this == ListenTogetherRoomRole.CO_HOST
 
 @Serializable
 data class ListenTogetherServerMetadata(

@@ -4,8 +4,14 @@ package com.metrolist.shared.ui.listentogether
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -101,6 +107,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -232,6 +239,15 @@ import com.metrolist.shared.generated.resources.listen_together_member_count
 import com.metrolist.shared.generated.resources.listen_together_member_offline
 import com.metrolist.shared.generated.resources.listen_together_member_online
 import com.metrolist.shared.generated.resources.listen_together_members
+import com.metrolist.shared.generated.resources.listen_together_member_capacity
+import com.metrolist.shared.generated.resources.listen_together_co_host
+import com.metrolist.shared.generated.resources.listen_together_make_co_host
+import com.metrolist.shared.generated.resources.listen_together_remove_co_host
+import com.metrolist.shared.generated.resources.listen_together_joined_just_now
+import com.metrolist.shared.generated.resources.listen_together_joined_minutes_ago
+import com.metrolist.shared.generated.resources.listen_together_joined_hours_minutes_ago
+import com.metrolist.shared.generated.resources.listen_together_joined_days_ago
+import com.metrolist.shared.generated.resources.listen_together_room_settings
 import com.metrolist.shared.generated.resources.listen_together_leave
 import com.metrolist.shared.generated.resources.listen_together_lobby_code
 import com.metrolist.shared.generated.resources.listen_together_log_host_changed
@@ -361,7 +377,9 @@ import com.metrolist.shared.listentogether.ListenTogetherRoomRole
 import com.metrolist.shared.listentogether.ListenTogetherServer
 import com.metrolist.shared.listentogether.ListenTogetherSuggestion
 import com.metrolist.shared.listentogether.ListenTogetherText
+import com.metrolist.shared.listentogether.canManageRoom
 import com.metrolist.shared.listentogether.listenTogetherControls
+import com.metrolist.shared.listentogether.network.MAX_ROOM_MEMBERS
 import com.metrolist.shared.listentogether.network.RejectionReasons
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.TrackInfo
@@ -390,12 +408,15 @@ import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.ShareUrls
+import com.metrolist.shared.utils.isDesktop
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 private val ButtonRadius = RoundedCornerShape(100.dp)
@@ -597,7 +618,7 @@ fun ListenTogetherScreen(
         )
     } else if (isInRoom && pendingQueueImport != null) {
         val pending = pendingQueueImport!!
-        val isHost = role == ListenTogetherRoomRole.HOST
+        val isHost = role.canManageRoom
         AlertDialog(
             onDismissRequest = manager::cancelQueueImport,
             title = { Text(stringResource(Res.string.listen_together_add_queue_title, pending.title)) },
@@ -1144,9 +1165,13 @@ private fun ListenTogetherCreateJoinScreen(
     var createRequireApproval by remember { mutableStateOf(true) }
     var createRoomName by remember { mutableStateOf("") }
 
-    // Daftar room publik dimuat otomatis begitu layar gabung tampil.
+    // Daftar room publik autorefresh tiap 5 detik selama layar gabung
+    // tampil, jadi room publik baru langsung muncul tanpa refresh manual.
     LaunchedEffect(joinMode) {
-        if (joinMode) manager.requestPublicRooms()
+        while (joinMode) {
+            manager.requestPublicRooms()
+            delay(5_000)
+        }
     }
 
     PopupVisibility(visible = showUsernameDialog) {
@@ -2234,6 +2259,7 @@ private fun RoomPrivacyCard(
     roomName: String,
     isHost: Boolean,
     onPrivacyChange: (visibility: String, requireApproval: Boolean) -> Unit,
+    onRoomNameChange: ((String) -> Unit)? = null,
 ) {
     // Keadaan lokal supaya sakelar langsung bergerak walau balasan server
     // belum datang; nilai dari manajer tetap yang menang saat berubah.
@@ -2330,6 +2356,8 @@ private fun RoomPrivacyCard(
                     localRequireApproval = newRequireApproval
                     onPrivacyChange(localVisibility, newRequireApproval)
                 },
+                roomName = roomName.takeIf { onRoomNameChange != null },
+                onRoomNameChange = onRoomNameChange,
             )
         }
     }
@@ -2381,7 +2409,17 @@ private fun ListenTogetherRoomScreen(
     onRequestMicrophonePermission: ((Boolean) -> Unit) -> Unit,
     database: MusicDatabase? = null,
 ) {
-    val isHost = listenTogetherControls(Settings.shared.listenTogetherEnabled, role, inRoom = true).canModerate
+    val isHost = role == ListenTogetherRoomRole.HOST
+    // Host dan co-host sama-sama mengelola antrean dan acc member/saran.
+    val canModerate =
+        listenTogetherControls(Settings.shared.listenTogetherEnabled, role, inRoom = true).canModerate
+    // Sidebar member: desktop lebar tampil tetap di kanan dan bisa
+    // disembunyikan, mobile (dan desktop sempit) jadi drawer dari kanan.
+    var memberSidebarVisible by remember { mutableStateOf(isDesktop) }
+    var memberDrawerOpen by remember { mutableStateOf(false) }
+    var roomWide by remember { mutableStateOf(false) }
+    var showRoomSettings by remember { mutableStateOf(false) }
+    val inlineMemberSidebar = isDesktop && roomWide
     val authenticated by manager.roomAuthenticated.collectAsState()
     val failedTrack by manager.failedRoomTrack.collectAsState()
     val submittedSuggestions by manager.submittedSuggestions.collectAsState()
@@ -2410,15 +2448,6 @@ private fun ListenTogetherRoomScreen(
         onNavigateBack = onNavigateBack,
         title = stringResource(Res.string.listen_together_room),
         actions = {
-            var isShiftPressed by remember { mutableStateOf(false) }
-            val shareParty = {
-                val link = manager.roomLink(useParty = true) ?: ShareUrls.party(roomState.roomCode, true)
-                onCopyText(copyLinkLabel, link)
-            }
-            val shareNormal = {
-                val link = manager.roomLink(useParty = false) ?: ShareUrls.party(roomState.roomCode, false)
-                onCopyText(copyLinkLabel, link)
-            }
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -2451,41 +2480,32 @@ private fun ListenTogetherRoomScreen(
                     )
                 }
             }
+            // Tombol list member tepat di sebelah tulisan Terhubung.
             IconButton(
                 onClick = {
-                    if (isShiftPressed) {
-                        shareParty()
+                    if (inlineMemberSidebar) {
+                        memberSidebarVisible = !memberSidebarVisible
                     } else {
-                        shareNormal()
+                        memberDrawerOpen = !memberDrawerOpen
                     }
                 },
                 shapes = IconButtonDefaults.shapes(),
-                modifier =
-                    Modifier
-                        .tvFocusHighlight(CircleShape)
-                        .pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                                    isShiftPressed = event.keyboardModifiers.isShiftPressed
-                                }
-                            }
-                        }.pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    if (isShiftPressed) {
-                                        shareParty()
-                                    } else {
-                                        shareNormal()
-                                    }
-                                },
-                                onLongPress = {
-                                    shareParty()
-                                },
-                            )
-                        },
+                modifier = Modifier.tvFocusHighlight(CircleShape),
             ) {
-                Icon(MetrolistIcons.Outlined.Share, contentDescription = copyLinkLabel)
+                Icon(
+                    MetrolistIcons.Outlined.PeopleOutline,
+                    contentDescription = stringResource(Res.string.listen_together_members),
+                )
+            }
+            IconButton(
+                onClick = { showRoomSettings = true },
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.tvFocusHighlight(CircleShape),
+            ) {
+                Icon(
+                    MetrolistIcons.Outlined.Settings,
+                    contentDescription = stringResource(Res.string.listen_together_room_settings),
+                )
             }
         },
     ) { paddingValues ->
@@ -2536,7 +2556,10 @@ private fun ListenTogetherRoomScreen(
                         roomRootBottom = bounds.bottom
                     },
         ) {
-            val twoPane = hasRoomForTwoPanes(maxWidth, maxHeight) || hingeSplit.splitsPanes
+            LaunchedEffect(maxWidth) { roomWide = maxWidth >= 1100.dp }
+            val sidebarShown = inlineMemberSidebar && memberSidebarVisible
+            val mainWidth = if (sidebarShown) maxWidth - 320.dp else maxWidth
+            val twoPane = hasRoomForTwoPanes(mainWidth, maxHeight) || hingeSplit.splitsPanes
             val listPadding =
                 PaddingValues(
                     start = ListenTogetherScreenPadding,
@@ -2545,24 +2568,10 @@ private fun ListenTogetherRoomScreen(
                     bottom = 24.dp + bottomInset,
                 )
 
-            // Kode ruangan paling atas, mencolok, gampang disalin/dibagikan
-            // buat undang partner. Urutan Ruangan: kode + undang, peserta,
-            // lagu, suara, obrolan, pengaturan, akhiri sesi.
-            val codeItems: LazyListScope.() -> Unit = {
-                item {
-                    RoomCodeCard(
-                        roomCode = roomState.roomCode,
-                        onCopyCode = { onCopyText(copyCodeLabel, roomState.roomCode) },
-                        onCopyLink = {
-                            onCopyText(
-                                copyLinkLabel,
-                                manager.roomLink() ?: ShareUrls.party(roomState.roomCode, false),
-                            )
-                        },
-                    )
-                }
-            }
-            val peopleItems: LazyListScope.() -> Unit = {
+            // Kode, privasi, nama room, dan bagikan ada di Pengaturan room
+            // (tombol gear di header). Daftar member + acc ada di sidebar
+            // member. Isi utama tinggal banner koneksi, lagu, suara, chat.
+            val bannerItems: LazyListScope.() -> Unit = {
                 item {
                     RoomConnectionBanner(
                         connectionState = connectionState,
@@ -2571,88 +2580,6 @@ private fun ListenTogetherRoomScreen(
                             it.userId == roomState.hostId && !it.isConnected && it.userId != currentUserId
                         },
                     )
-                }
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SectionTitle(stringResource(Res.string.listen_together_members))
-                            Text(
-                                status,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            )
-                        }
-                        ConnectedUsersCard(
-                            users = users,
-                            hostId = roomState.hostId,
-                            isHost = isHost,
-                            currentUserId = currentUserId,
-                            voiceMicByUser = voiceMicByUser,
-                            onKick = manager::kickUser,
-                            onBlock = manager::blockUser,
-                        )
-                        users.firstOrNull { it.userId != currentUserId }?.let { partner ->
-                            AuDuoFavoritePartnerToggle(
-                                manager = manager,
-                                partnerUsername = partner.username,
-                                roomCode = roomState.roomCode,
-                            )
-                        }
-                        RoomPrivacyCard(
-                            visibility = roomPrivacy.visibility,
-                            requireApproval = roomPrivacy.requireApproval,
-                            roomName = roomPrivacy.roomName.orEmpty(),
-                            isHost = isHost,
-                            onPrivacyChange = { visibility, requireApproval ->
-                                manager.setRoomPrivacy(
-                                    visibility,
-                                    requireApproval,
-                                    roomPrivacy.roomName,
-                                )
-                            },
-                        )
-                    }
-                }
-                if (isHost && pendingJoinRequests.isNotEmpty()) {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            SectionTitle(stringResource(Res.string.listen_together_pending_users))
-                            Spacer(modifier = Modifier.height(2.dp))
-                            pendingJoinRequests.forEach { request ->
-                                key(request.userId) {
-                                    PendingJoinRequestRow(
-                                        request = request,
-                                        enabled = authenticated,
-                                        onApprove = { manager.approveJoin(request.userId) },
-                                        onReject = { manager.rejectJoin(request.userId) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                if (isHost && pendingSuggestions.isNotEmpty()) {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            SectionTitle(stringResource(Res.string.listen_together_pending_suggestions))
-                            Spacer(modifier = Modifier.height(2.dp))
-                            pendingSuggestions.forEach { suggestion ->
-                                key(suggestion.id) {
-                                    PendingSuggestionRow(
-                                        suggestion = suggestion,
-                                        enabled = authenticated,
-                                        onApprove = { manager.approveSuggestion(suggestion.id) },
-                                        onReject = { manager.rejectSuggestion(suggestion.id) },
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
             }
             val chatBringIntoView = remember { BringIntoViewRequester() }
@@ -2945,6 +2872,8 @@ private fun ListenTogetherRoomScreen(
                 }
             }
 
+            Row(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
             if (twoPane) {
                 AdaptivePanes(
                     firstPane = {
@@ -2953,8 +2882,7 @@ private fun ListenTogetherRoomScreen(
                             contentPadding = listPadding,
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            codeItems()
-                            peopleItems()
+                            bannerItems()
                             voiceItems()
                             songItems()
                         }
@@ -2982,8 +2910,7 @@ private fun ListenTogetherRoomScreen(
                 ) {
                     // Urutan Ruangan: kode + undang, peserta, lagu, suara,
                     // obrolan, pengaturan, akhiri sesi. Kartu ramping.
-                    codeItems()
-                    peopleItems()
+                    bannerItems()
                     voiceItems()
                     songItems()
                     chatItems()
@@ -3018,6 +2945,129 @@ private fun ListenTogetherRoomScreen(
                         softWrap = false,
                     )
                 }
+            }
+                }
+                // Sidebar member desktop: geser masuk/keluar dari kanan
+                // dengan animasi lebar yang smooth.
+                AnimatedVisibility(
+                    visible = sidebarShown,
+                    enter =
+                        expandHorizontally(
+                            expandFrom = Alignment.End,
+                            animationSpec = tween(300),
+                        ) + fadeIn(animationSpec = tween(300)),
+                    exit =
+                        shrinkHorizontally(
+                            shrinkTowards = Alignment.End,
+                            animationSpec = tween(250),
+                        ) + fadeOut(animationSpec = tween(250)),
+                ) {
+                    MemberSidebar(
+                        manager = manager,
+                        users = users,
+                        hostId = roomState.hostId,
+                        roomCode = roomState.roomCode,
+                        isHost = isHost,
+                        canModerate = canModerate,
+                        currentUserId = currentUserId,
+                        voiceMicByUser = voiceMicByUser,
+                        pendingJoinRequests = pendingJoinRequests,
+                        pendingSuggestions = pendingSuggestions,
+                        authenticated = authenticated,
+                        modifier = Modifier.width(320.dp).fillMaxHeight(),
+                        onClose = null,
+                    )
+                }
+            }
+            if (!inlineMemberSidebar) {
+                // Geser dari tepi kanan membuka drawer member di mobile.
+                if (!memberDrawerOpen) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.CenterEnd)
+                                .width(20.dp)
+                                .fillMaxHeight()
+                                .pointerInput(Unit) {
+                                    var dragX = 0f
+                                    detectHorizontalDragGestures(
+                                        onDragStart = { dragX = 0f },
+                                        onHorizontalDrag = { _, amount -> dragX += amount },
+                                        onDragEnd = { if (dragX < -48f) memberDrawerOpen = true },
+                                    )
+                                },
+                    )
+                }
+                AnimatedVisibility(
+                    visible = memberDrawerOpen,
+                    enter = fadeIn(animationSpec = tween(250)),
+                    exit = fadeOut(animationSpec = tween(200)),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                                .clickable { memberDrawerOpen = false },
+                    )
+                }
+                AnimatedVisibility(
+                    visible = memberDrawerOpen,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    enter =
+                        slideInHorizontally(animationSpec = tween(300)) { it } +
+                            fadeIn(animationSpec = tween(300)),
+                    exit =
+                        slideOutHorizontally(animationSpec = tween(250)) { it } +
+                            fadeOut(animationSpec = tween(250)),
+                ) {
+                    MemberSidebar(
+                        manager = manager,
+                        users = users,
+                        hostId = roomState.hostId,
+                        roomCode = roomState.roomCode,
+                        isHost = isHost,
+                        canModerate = canModerate,
+                        currentUserId = currentUserId,
+                        voiceMicByUser = voiceMicByUser,
+                        pendingJoinRequests = pendingJoinRequests,
+                        pendingSuggestions = pendingSuggestions,
+                        authenticated = authenticated,
+                        modifier =
+                            Modifier
+                                .width((maxWidth * 0.86f).coerceAtMost(340.dp))
+                                .fillMaxHeight()
+                                .pointerInput(Unit) {
+                                    var dragX = 0f
+                                    detectHorizontalDragGestures(
+                                        onDragStart = { dragX = 0f },
+                                        onHorizontalDrag = { _, amount -> dragX += amount },
+                                        onDragEnd = { if (dragX > 72f) memberDrawerOpen = false },
+                                    )
+                                },
+                        onClose = { memberDrawerOpen = false },
+                    )
+                }
+            }
+            if (showRoomSettings) {
+                RoomSettingsDialog(
+                    roomCode = roomState.roomCode,
+                    visibility = roomPrivacy.visibility,
+                    requireApproval = roomPrivacy.requireApproval,
+                    roomName = roomPrivacy.roomName.orEmpty(),
+                    isHost = isHost,
+                    onCopyCode = { onCopyText(copyCodeLabel, roomState.roomCode) },
+                    onCopyLink = {
+                        onCopyText(
+                            copyLinkLabel,
+                            manager.roomLink() ?: ShareUrls.party(roomState.roomCode, false),
+                        )
+                    },
+                    onPrivacyChange = { visibility, requireApproval, roomName ->
+                        manager.setRoomPrivacy(visibility, requireApproval, roomName)
+                    },
+                    onDismiss = { showRoomSettings = false },
+                )
             }
         }
     }
@@ -4001,7 +4051,270 @@ private fun RoomCodeCard(
 }
 
 /**
- * Daftar member room: avatar inisial, nama, badge Host, titik
+ * Sidebar member room. Di desktop lebar tampil tetap di kanan, di mobile
+ * jadi drawer yang geser masuk dari kanan. Isinya daftar member dengan
+ * badge Host/Co-host, durasi bergabung, menu kelola, batas x/15, serta
+ * acc member dan saran lagu buat host/co-host.
+ */
+@Composable
+private fun MemberSidebar(
+    manager: ListenTogetherManager,
+    users: List<UserInfo>,
+    hostId: String,
+    roomCode: String,
+    isHost: Boolean,
+    canModerate: Boolean,
+    currentUserId: String?,
+    voiceMicByUser: Map<String, Boolean>,
+    pendingJoinRequests: List<ListenTogetherJoinRequest>,
+    pendingSuggestions: List<ListenTogetherSuggestion>,
+    authenticated: Boolean,
+    modifier: Modifier = Modifier,
+    onClose: (() -> Unit)?,
+) {
+    // Durasi bergabung diperbarui berkala tanpa menunggu state room baru.
+    var nowMs by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            nowMs = Clock.System.now().toEpochMilliseconds()
+        }
+    }
+    Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        DragScrollableColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding =
+                PaddingValues(
+                    start = ListenTogetherScreenPadding,
+                    end = ListenTogetherScreenPadding,
+                    top = 12.dp,
+                    bottom = 24.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SectionTitle(stringResource(Res.string.listen_together_members))
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ) {
+                            Text(
+                                text =
+                                    stringResource(
+                                        Res.string.listen_together_member_capacity,
+                                        users.size,
+                                        MAX_ROOM_MEMBERS,
+                                    ),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                    if (onClose != null) {
+                        IconButton(
+                            onClick = onClose,
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.tvFocusHighlight(CircleShape),
+                        ) {
+                            Icon(
+                                MetrolistIcons.Outlined.Close,
+                                contentDescription = stringResource(Res.string.close),
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                ConnectedUsersCard(
+                    users = users,
+                    hostId = hostId,
+                    isHost = isHost,
+                    currentUserId = currentUserId,
+                    voiceMicByUser = voiceMicByUser,
+                    nowMs = nowMs,
+                    onKick = manager::kickUser,
+                    onBlock = manager::blockUser,
+                    onSetCoHost = { userId, coHost -> manager.setCoHost(userId, coHost) },
+                )
+            }
+            users.firstOrNull { it.userId != currentUserId }?.let { partner ->
+                item {
+                    AuDuoFavoritePartnerToggle(
+                        manager = manager,
+                        partnerUsername = partner.username,
+                        roomCode = roomCode,
+                    )
+                }
+            }
+            if (canModerate && pendingJoinRequests.isNotEmpty()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SectionTitle(stringResource(Res.string.listen_together_pending_users))
+                        Spacer(modifier = Modifier.height(2.dp))
+                        pendingJoinRequests.forEach { request ->
+                            key(request.userId) {
+                                PendingJoinRequestRow(
+                                    request = request,
+                                    enabled = authenticated,
+                                    onApprove = { manager.approveJoin(request.userId) },
+                                    onReject = { manager.rejectJoin(request.userId) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (canModerate && pendingSuggestions.isNotEmpty()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SectionTitle(stringResource(Res.string.listen_together_pending_suggestions))
+                        Spacer(modifier = Modifier.height(2.dp))
+                        pendingSuggestions.forEach { suggestion ->
+                            key(suggestion.id) {
+                                PendingSuggestionRow(
+                                    suggestion = suggestion,
+                                    enabled = authenticated,
+                                    onApprove = { manager.approveSuggestion(suggestion.id) },
+                                    onReject = { manager.rejectSuggestion(suggestion.id) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Pengaturan room dari tombol gear di header: kode room, salin kode,
+ * bagikan, privasi publik/privat, acc (persetujuan masuk), dan nama
+ * room. Yang mengubah privasi/acc/nama hanya host; member lain tetap
+ * bisa melihat dan menyalin/membagikan kode.
+ */
+@Composable
+private fun RoomSettingsDialog(
+    roomCode: String,
+    visibility: String,
+    requireApproval: Boolean,
+    roomName: String,
+    isHost: Boolean,
+    onCopyCode: () -> Unit,
+    onCopyLink: () -> Unit,
+    onPrivacyChange: (visibility: String, requireApproval: Boolean, roomName: String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var nameDraft by remember(roomName) { mutableStateOf(roomName) }
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .verticalScrollWithDrag(rememberScrollState())
+                        .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.listen_together_room_settings),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.tvFocusHighlight(CircleShape),
+                    ) {
+                        Icon(
+                            MetrolistIcons.Outlined.Close,
+                            contentDescription = stringResource(Res.string.close),
+                        )
+                    }
+                }
+                RoomCodeCard(
+                    roomCode = roomCode,
+                    onCopyCode = onCopyCode,
+                    onCopyLink = onCopyLink,
+                )
+                RoomPrivacyCard(
+                    visibility = visibility,
+                    requireApproval = requireApproval,
+                    roomName = nameDraft,
+                    isHost = isHost,
+                    onPrivacyChange = { newVisibility, newRequireApproval ->
+                        onPrivacyChange(newVisibility, newRequireApproval, nameDraft)
+                    },
+                    onRoomNameChange = if (isHost) ({ nameDraft = it }) else null,
+                )
+                if (isHost && nameDraft.trim() != roomName.trim()) {
+                    Button(
+                        onClick = { onPrivacyChange(visibility, requireApproval, nameDraft) },
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(Res.string.save), maxLines = 1, softWrap = false)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Durasi bergabung member, mis. bergabung 12 mnt lalu atau 1 j 5 mnt lalu. */
+@Composable
+private fun joinedAgoLabel(
+    joinedAtMs: Long,
+    nowMs: Long,
+): String? {
+    if (joinedAtMs <= 0L) return null
+    val elapsedMinutes = ((nowMs - joinedAtMs).coerceAtLeast(0L)) / 60_000L
+    return when {
+        elapsedMinutes < 1L -> stringResource(Res.string.listen_together_joined_just_now)
+        elapsedMinutes < 60L ->
+            stringResource(Res.string.listen_together_joined_minutes_ago, elapsedMinutes.toInt())
+        elapsedMinutes < 24L * 60L ->
+            stringResource(
+                Res.string.listen_together_joined_hours_minutes_ago,
+                (elapsedMinutes / 60L).toInt(),
+                (elapsedMinutes % 60L).toInt(),
+            )
+        else ->
+            stringResource(
+                Res.string.listen_together_joined_days_ago,
+                (elapsedMinutes / (24L * 60L)).toInt(),
+            )
+    }
+}
+
+/**
+ * Daftar member room: avatar inisial, nama, badge Host/Co-host, titik
  * online/offline, dan ikon mic bila mic member menyala. Menu titik tiga
  * tetap memuat keluarkan/blokir seperti sebelumnya.
  */
@@ -4012,8 +4325,10 @@ private fun ConnectedUsersCard(
     isHost: Boolean,
     currentUserId: String?,
     voiceMicByUser: Map<String, Boolean> = emptyMap(),
+    nowMs: Long = Clock.System.now().toEpochMilliseconds(),
     onKick: (String) -> Unit,
     onBlock: (UserInfo) -> Unit,
+    onSetCoHost: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -4039,10 +4354,15 @@ private fun ConnectedUsersCard(
                         user = user,
                         isHost = user.userId == hostId,
                         micEnabled = voiceMicByUser[user.userId] == true,
+                        nowMs = nowMs,
                         showKick = isHost && !isSelf,
                         showBlock = !isSelf,
+                        // Menu angkat/turunkan co-host hanya buat host,
+                        // bukan buat diri sendiri dan bukan buat host.
+                        showSetCoHost = isHost && !isSelf && user.userId != hostId,
                         onKick = { onKick(user.userId) },
                         onBlock = { onBlock(user) },
+                        onSetCoHost = { onSetCoHost(user.userId, !user.isCoHost) },
                     )
                 }
             }
@@ -4055,13 +4375,18 @@ private fun MemberRow(
     user: UserInfo,
     isHost: Boolean,
     micEnabled: Boolean = false,
+    nowMs: Long = Clock.System.now().toEpochMilliseconds(),
     showKick: Boolean,
     showBlock: Boolean,
+    showSetCoHost: Boolean = false,
     onKick: () -> Unit,
     onBlock: () -> Unit,
+    onSetCoHost: () -> Unit = {},
 ) {
     var menuExpanded by remember(user.userId) { mutableStateOf(false) }
-    val hasMenu = showKick || showBlock
+    val hasMenu = showKick || showBlock || showSetCoHost
+    val isCoHost = user.isCoHost && !isHost
+    val joinedLabel = joinedAgoLabel(user.joinedAtMs, nowMs)
     val containerColor =
         if (user.isConnected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
     val contentColor =
@@ -4144,6 +4469,22 @@ private fun MemberRow(
                             )
                         }
                     }
+                    if (isCoHost) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.listen_together_co_host),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
                 }
                 Text(
                     text =
@@ -4153,11 +4494,11 @@ private fun MemberRow(
                             } else {
                                 Res.string.listen_together_member_offline
                             },
-                        ),
+                        ) + (joinedLabel?.let { " · $it" } ?: ""),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (micEnabled) {
@@ -4205,6 +4546,37 @@ private fun MemberRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
+            if (showSetCoHost) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (user.isCoHost) {
+                                    Res.string.listen_together_remove_co_host
+                                } else {
+                                    Res.string.listen_together_make_co_host
+                                },
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            if (user.isCoHost) {
+                                MetrolistIcons.Filled.PersonRemove
+                            } else {
+                                MetrolistIcons.Filled.PersonAdd
+                            },
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onSetCoHost()
+                    },
+                )
+            }
             if (showKick) {
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.kick_user)) },

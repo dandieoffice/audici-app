@@ -7,6 +7,7 @@ package com.metrolist.listentogether.codec
 
 import com.google.protobuf.CodedInputStream
 import com.google.protobuf.CodedOutputStream
+import com.google.protobuf.UnknownFieldSet
 import com.google.protobuf.WireFormat
 import com.metrolist.music.listentogether.proto.Listentogether
 import com.metrolist.shared.listentogether.network.ApproveJoinPayload
@@ -42,6 +43,7 @@ import com.metrolist.shared.listentogether.network.RoomCreatedPayload
 import com.metrolist.shared.listentogether.network.RoomPrivacyPayload
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.ServerCapabilities
+import com.metrolist.shared.listentogether.network.SetCoHostPayload
 import com.metrolist.shared.listentogether.network.ServerRestartingPayload
 import com.metrolist.shared.listentogether.network.SuggestTrackPayload
 import com.metrolist.shared.listentogether.network.SuggestionApprovedPayload
@@ -107,7 +109,8 @@ class MessageCodec(
             // gains them, keeping the field numbers unchanged.
             payloadBytes =
                 toChatPayloadBytes(payload) ?: toVoicePayloadBytes(payload) ?: toReactionPayloadBytes(payload)
-                    ?: toPublicRoomPayloadBytes(payload) ?: toProtoMessage(payload).toByteArray()
+                    ?: toPublicRoomPayloadBytes(payload) ?: toCoHostPayloadBytes(payload)
+                    ?: toProtoMessage(payload).toByteArray()
             require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "AuDuo payload exceeds the size limit" }
 
             if (compressionEnabled && payloadBytes.size > COMPRESSION_THRESHOLD) {
@@ -783,6 +786,10 @@ class MessageCodec(
                 decodeRoomPrivacy(payloadBytes)
             }
 
+            MessageTypes.SET_CO_HOST, MessageTypes.CO_HOST_CHANGED -> {
+                decodeSetCoHost(payloadBytes)
+            }
+
             else -> {
                 throw IllegalArgumentException("Unsupported AuDuo message type: $msgType")
             }
@@ -936,6 +943,39 @@ class MessageCodec(
             }
         }
         return RoomPrivacyPayload(visibility, requireApproval, roomName)
+    }
+
+    // Hand-rolled protobuf wire encoding for the co-host payload, matching
+    // the PortableMessageCodec field-for-field: 1 user_id, 2 is_co_host.
+    private fun toCoHostPayloadBytes(payload: Any): ByteArray? =
+        when (payload) {
+            is SetCoHostPayload -> encodeSetCoHost(payload)
+            else -> null
+        }
+
+    private fun encodeSetCoHost(payload: SetCoHostPayload): ByteArray {
+        val output = ByteArrayOutputStream()
+        val coded = CodedOutputStream.newInstance(output)
+        if (payload.userId.isNotEmpty()) coded.writeString(1, payload.userId)
+        if (payload.isCoHost) coded.writeBool(2, true)
+        coded.flush()
+        return output.toByteArray()
+    }
+
+    private fun decodeSetCoHost(payloadBytes: ByteArray): SetCoHostPayload {
+        val input = CodedInputStream.newInstance(payloadBytes)
+        var userId = ""
+        var isCoHost = false
+        while (true) {
+            val tag = input.readTag()
+            if (tag == 0) break
+            when (WireFormat.getTagFieldNumber(tag)) {
+                1 -> userId = input.readStringRequireUtf8()
+                2 -> isCoHost = input.readBool()
+                else -> if (!input.skipField(tag)) break
+            }
+        }
+        return SetCoHostPayload(userId, isCoHost)
     }
 
     // Hand-rolled protobuf wire encoding for the voice payloads, matching the
@@ -1094,14 +1134,29 @@ class MessageCodec(
         return builder.build()
     }
 
-    private fun userInfoToProto(user: UserInfo): Listentogether.UserInfo =
-        Listentogether.UserInfo
-            .newBuilder()
-            .setUserId(user.userId)
-            .setUsername(user.username)
-            .setIsHost(user.isHost)
-            .setIsConnected(user.isConnected)
-            .build()
+    private fun userInfoToProto(user: UserInfo): Listentogether.UserInfo {
+        val builder =
+            Listentogether.UserInfo
+                .newBuilder()
+                .setUserId(user.userId)
+                .setUsername(user.username)
+                .setIsHost(user.isHost)
+                .setIsConnected(user.isConnected)
+        // Field 5 is_co_host dan 6 joined_at_ms belum ada di skema proto
+        // generated; ditulis sebagai unknown field varint, persis wire
+        // format PortableMessageCodec, dan dibaca balik di protoToUserInfo.
+        if (user.isCoHost || user.joinedAtMs != 0L) {
+            val unknown = UnknownFieldSet.newBuilder()
+            if (user.isCoHost) {
+                unknown.addField(5, UnknownFieldSet.Field.newBuilder().addVarint(1L).build())
+            }
+            if (user.joinedAtMs != 0L) {
+                unknown.addField(6, UnknownFieldSet.Field.newBuilder().addVarint(user.joinedAtMs).build())
+            }
+            builder.setUnknownFields(unknown.build())
+        }
+        return builder.build()
+    }
 
     private fun protoToTrackInfo(proto: Listentogether.TrackInfo): TrackInfo =
         TrackInfo(
@@ -1120,6 +1175,9 @@ class MessageCodec(
             username = proto.username,
             isHost = proto.isHost,
             isConnected = proto.isConnected,
+            // Field 5/6 datang sebagai unknown field (lihat userInfoToProto).
+            isCoHost = proto.unknownFields.getField(5).varintList.lastOrNull()?.let { it != 0L } ?: false,
+            joinedAtMs = proto.unknownFields.getField(6).varintList.lastOrNull() ?: 0L,
         )
 
     private fun protoToRoomState(proto: Listentogether.RoomState): RoomState =

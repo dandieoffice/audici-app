@@ -146,7 +146,8 @@ object AndroidListenTogetherManager {
         AndroidDeviceConnect.manager.remote.transferBlocked = { manager.hasActiveOrPendingRoom }
         if (
             replacedPlayer &&
-            manager.role.value == ListenTogetherRoomRole.GUEST &&
+            manager.role.value in
+            setOf(ListenTogetherRoomRole.GUEST, ListenTogetherRoomRole.CO_HOST) &&
             manager.isInRoom.value
         ) {
             scope.launch {

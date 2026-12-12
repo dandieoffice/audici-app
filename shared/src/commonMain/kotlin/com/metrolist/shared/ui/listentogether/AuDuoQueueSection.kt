@@ -84,7 +84,7 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.Playlist
 import com.metrolist.shared.db.entities.toSongItem
 import com.metrolist.shared.listentogether.ListenTogetherManager
-import com.metrolist.shared.listentogether.ListenTogetherRoomRole
+import com.metrolist.shared.listentogether.canManageRoom
 import com.metrolist.shared.playlistimport.PlaylistImportManager
 import com.metrolist.shared.playlistimport.UnifiedPlaylistImporter
 import com.metrolist.shared.listentogether.network.RoomState
@@ -127,7 +127,9 @@ fun AuDuoQueueSection(
     var markedIndexes by remember { mutableStateOf(emptySet<Int>()) }
     var confirmClearAll by remember { mutableStateOf(false) }
     val role by manager.role.collectAsState()
-    val isHost = role == ListenTogetherRoomRole.HOST
+    // Co-host mengelola antrean sama seperti host: tandai, hapus,
+    // kosongkan, dan putar langsung dari antrean.
+    val isHost = role.canManageRoom
     val queue = roomState.queue
     val waiting = submittedSuggestions.values.filter { track -> queue.none { it.id == track.id } }
     Column(
@@ -159,7 +161,7 @@ fun AuDuoQueueSection(
                 )
             }
         }
-        // Tandai dan hapus semua hanya host. Tamu hanya menyarankan lagu
+        // Tandai dan hapus semua hanya host/co-host. Tamu hanya menyarankan lagu
         // dan menaikkan urutan antrean.
         if (queue.isNotEmpty() && isHost) {
             Row(

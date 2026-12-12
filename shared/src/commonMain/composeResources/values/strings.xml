@@ -10,7 +10,7 @@
     <!-- Translators: Label for app name in the multiple app screens. -->
     <string name="app_name" translatable="false">Audici</string>
     <string name="intro_tagline">Dengerin Bareng, Karaoke Bareng</string>
-    <string name="account_menu_license" translatable="false">Audici (fork Metrolist) - GPL-3.0</string>
+    <string name="account_menu_license" translatable="false">Audici, fork from Metrolist - GPL-3.0</string>
     <!-- Translators: Apple mobile platform name displayed in application information. -->
     <!-- Translators: Navigation label for home in the multiple app screens. -->
     <string name="home">Home</string>
@@ -803,7 +803,7 @@
     <!-- Translators: Label for credits license name in the About screen. -->
     <string name="credits_license_name">License</string>
     <!-- Translators: Supporting text beneath the credits license option in the About screen. -->
-    <string name="credits_license_desc">Audici is licensed under GPL-3.0</string>
+    <string name="credits_license_desc">Audici, fork from Metrolist - GPL-3.0</string>
     <!-- Translators: Confirmation prompt for wanna play favorite song; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Message explaining yeah; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for credits collaborators section in the About screen. -->
@@ -1035,7 +1035,7 @@
     <!-- Translators: Switch label in the desktop Appearance settings. Matugen is the name of a program and should not be translated. -->
     <string name="matugen_colors">Matugen colors</string>
     <!-- Translators: Supporting text beneath the Matugen colors switch. Keep the file path unchanged. -->
-    <string name="matugen_colors_description">Use the wallpaper palette Matugen writes to ~/.config/metrolist/matugen.properties</string>
+    <string name="matugen_colors_description">Use the wallpaper palette written by Matugen</string>
     <!-- Translators: Option or section label for palette style in the Appearance settings. -->
     <string name="theme_palette_content">Content</string>
     <string name="theme_palette_dynamic">Dynamic</string>
@@ -1827,6 +1827,15 @@
         <item quantity="other">%1$d members</item>
     </plurals>
     <string name="listen_together_members">Members</string>
+    <string name="listen_together_member_capacity">%1$d/%2$d</string>
+    <string name="listen_together_co_host">Co-host</string>
+    <string name="listen_together_make_co_host">Make co-host</string>
+    <string name="listen_together_remove_co_host">Remove co-host</string>
+    <string name="listen_together_joined_just_now">Joined just now</string>
+    <string name="listen_together_joined_minutes_ago">Joined %1$d min ago</string>
+    <string name="listen_together_joined_hours_minutes_ago">Joined %1$dh %2$dmin ago</string>
+    <string name="listen_together_joined_days_ago">Joined %1$dd ago</string>
+    <string name="listen_together_room_settings">Room settings</string>
     <string name="listen_together_member_online">Online</string>
     <string name="listen_together_member_offline">Offline</string>
     <string name="listen_together_chat_joined">%1$s joined</string>

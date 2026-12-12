@@ -33,6 +33,7 @@ import com.metrolist.shared.listentogether.network.RoomReactionPayload
 import com.metrolist.shared.listentogether.network.RoomReactions
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.ServerCapabilities
+import com.metrolist.shared.listentogether.network.SetCoHostPayload
 import com.metrolist.shared.listentogether.network.ServerRestartingPayload
 import com.metrolist.shared.listentogether.network.SuggestTrackPayload
 import com.metrolist.shared.listentogether.network.SuggestionApprovedPayload
@@ -58,6 +59,38 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class MessageCodecTest {
+    @Test
+    fun coHostPayloadAndUserFieldsRoundTrip() {
+        val codec = MessageCodec()
+        val payload = SetCoHostPayload("member-1", true)
+        val (type, bytes) = codec.decode(codec.encode(MessageTypes.SET_CO_HOST, payload))
+        assertEquals(MessageTypes.SET_CO_HOST, type)
+        assertEquals(payload, codec.decodePayload(type, bytes))
+        assertEquals(payload, codec.decodePayload(MessageTypes.CO_HOST_CHANGED, bytes))
+
+        val user =
+            UserInfo(
+                userId = "member-1",
+                username = "Member",
+                isHost = false,
+                isConnected = true,
+                isCoHost = true,
+                joinedAtMs = 1_700_000_000_000L,
+            )
+        val state =
+            RoomState(
+                roomCode = "ROOM",
+                hostId = "host-1",
+                users = listOf(user),
+                isPlaying = false,
+                position = 0L,
+                lastUpdate = 1_700_000_000_000L,
+            )
+        val joined = JoinApprovedPayload("ROOM", "member-1", "token", state)
+        val (joinedType, joinedBytes) = codec.decode(codec.encode(MessageTypes.JOIN_APPROVED, joined))
+        assertEquals(joined, codec.decodePayload(joinedType, joinedBytes))
+    }
+
     @Test
     fun roomEntryRequiresStateAndMatchingIdentifiersOnBothCodecs() {
         val missing =

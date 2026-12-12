@@ -26,6 +26,9 @@ internal fun validatePlaybackPayload(payload: Any?) {
                 "Invalid public room summary"
             }
         }
+        is SetCoHostPayload -> {
+            require(payload.userId.isNotBlank()) { "Co-host update has no user" }
+        }
         is RoomPrivacyPayload -> {
             require(payload.visibility in RoomVisibility.all) { "Unknown room visibility" }
             require((payload.roomName?.length ?: 0) <= 200) { "Room name is too long" }
@@ -57,6 +60,7 @@ internal fun payloadMatchesMessageType(
         MessageTypes.LEAVE_ROOM, MessageTypes.REQUEST_SYNC, MessageTypes.LIST_PUBLIC_ROOMS -> payload == null
         MessageTypes.PUBLIC_ROOMS -> payload is PublicRoomsPayload
         MessageTypes.SET_ROOM_PRIVACY, MessageTypes.ROOM_PRIVACY_CHANGED -> payload is RoomPrivacyPayload
+        MessageTypes.SET_CO_HOST, MessageTypes.CO_HOST_CHANGED -> payload is SetCoHostPayload
         MessageTypes.CREATE_ROOM -> payload is CreateRoomPayload
         MessageTypes.JOIN_ROOM -> payload is JoinRoomPayload
         MessageTypes.APPROVE_JOIN -> payload is ApproveJoinPayload
@@ -153,6 +157,8 @@ internal val knownMessageTypes =
         MessageTypes.PUBLIC_ROOMS,
         MessageTypes.SET_ROOM_PRIVACY,
         MessageTypes.ROOM_PRIVACY_CHANGED,
+        MessageTypes.SET_CO_HOST,
+        MessageTypes.CO_HOST_CHANGED,
     )
 
 internal val payloadlessMessageTypes =

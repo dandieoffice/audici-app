@@ -41,10 +41,6 @@ internal object WindowsAppIdentity {
                 Advapi32Util.registryCreateKey(WinReg.HKEY_CURRENT_USER, key)
                 Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, key, name, value)
             }
-            registerWindowsUriHandler(launcher?.let(::File), displayName) { key, name, value ->
-                Advapi32Util.registryCreateKey(WinReg.HKEY_CURRENT_USER, key)
-                Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, key, name, value)
-            }
         }.onFailure { AppLogger.warning("WindowsAppIdentity", "Unable to register Windows URI handler", it) }
     }
 }
@@ -55,7 +51,7 @@ internal fun resolveWindowsIdentityIcon(resources: File): File? =
 internal fun registerWindowsUriHandler(
     launcher: File?,
     displayName: String,
-    scheme: String = "metrolist",
+    scheme: String = "audici",
     writeString: (key: String, name: String, value: String) -> Unit,
 ): Boolean {
     if (launcher == null || !launcher.isAbsolute || !launcher.isFile || !launcher.extension.equals("exe", ignoreCase = true) ||

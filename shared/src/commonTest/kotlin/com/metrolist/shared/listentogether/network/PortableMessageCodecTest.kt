@@ -27,6 +27,37 @@ class PortableMessageCodecTest {
     private val codec = PortableMessageCodec()
 
     @Test
+    fun coHostPayloadAndUserFieldsRoundTrip() {
+        val payload = SetCoHostPayload("member-1", true)
+        val (type, bytes) = codec.decode(codec.encode(MessageTypes.SET_CO_HOST, payload))
+        assertEquals(MessageTypes.SET_CO_HOST, type)
+        assertEquals(payload, codec.decodePayload(type, bytes))
+        assertEquals(payload, codec.decodePayload(MessageTypes.CO_HOST_CHANGED, bytes))
+
+        val user =
+            UserInfo(
+                userId = "member-1",
+                username = "Member",
+                isHost = false,
+                isConnected = true,
+                isCoHost = true,
+                joinedAtMs = 1_700_000_000_000L,
+            )
+        val state =
+            RoomState(
+                roomCode = "ROOM",
+                hostId = "host-1",
+                users = listOf(user),
+                isPlaying = false,
+                position = 0L,
+                lastUpdate = 1_700_000_000_000L,
+            )
+        val joined = JoinApprovedPayload("ROOM", "member-1", "token", state)
+        val (joinedType, joinedBytes) = codec.decode(codec.encode(MessageTypes.JOIN_APPROVED, joined))
+        assertEquals(joined, codec.decodePayload(joinedType, joinedBytes))
+    }
+
+    @Test
     fun readsKnownWireAndIgnoresFutureFields() {
         val ping = "0a0470696e671204087b1007".hexToByteArray()
         assertContentEquals(ping, codec.encode(MessageTypes.PING, PingPayload(123, 7)))

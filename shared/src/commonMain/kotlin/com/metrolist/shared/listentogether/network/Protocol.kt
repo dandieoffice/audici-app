@@ -29,6 +29,7 @@ object MessageTypes {
     const val CLIENT_CAPABILITIES = "client_capabilities"
     const val LIST_PUBLIC_ROOMS = "list_public_rooms"
     const val SET_ROOM_PRIVACY = "set_room_privacy"
+    const val SET_CO_HOST = "set_co_host"
 
     const val ROOM_CREATED = "room_created"
     const val JOIN_REQUEST = "join_request"
@@ -60,6 +61,7 @@ object MessageTypes {
     const val VOICE_STATE = "voice_state"
     const val PUBLIC_ROOMS = "public_rooms"
     const val ROOM_PRIVACY_CHANGED = "room_privacy_changed"
+    const val CO_HOST_CHANGED = "co_host_changed"
 }
 
 object ProtocolFeatures {
@@ -77,6 +79,7 @@ object ProtocolFeatures {
     const val FAST_RECONNECT = "fast_reconnect"
     const val ROOM_REACTIONS = "room_reactions"
     const val PUBLIC_ROOMS = "public_rooms"
+    const val CO_HOST = "co_host"
 
     val supported =
         listOf(
@@ -94,6 +97,7 @@ object ProtocolFeatures {
             FAST_RECONNECT,
             ROOM_REACTIONS,
             PUBLIC_ROOMS,
+            CO_HOST,
         )
 }
 
@@ -127,12 +131,32 @@ data class TrackInfo(
     @SerialName("suggested_by") val suggestedBy: String? = null,
 )
 
+/** Batas member satu room AuDuo, ditampilkan sebagai x/15 di sidebar member. */
+const val MAX_ROOM_MEMBERS = 15
+
 @Serializable
 data class UserInfo(
     @SerialName("user_id") val userId: String,
     val username: String,
     @SerialName("is_host") val isHost: Boolean,
     @SerialName("is_connected") val isConnected: Boolean = true,
+    // Field 5 di kedua codec: member ini co-host, hak kelola antrean dan
+    // acc member/saran sama seperti host, tapi bukan host room.
+    @SerialName("is_co_host") val isCoHost: Boolean = false,
+    // Field 6 di kedua codec: waktu member bergabung (epoch ms, jam relay).
+    // Nol berarti relay lama tidak mengirimnya; UI menyembunyikan durasi.
+    @SerialName("joined_at_ms") val joinedAtMs: Long = 0L,
+)
+
+/**
+ * Angkat/turunkan co-host. Host mengirimnya sebagai set_co_host, relay
+ * menyiarkan update state-nya ke semua member (set_co_host atau
+ * co_host_changed, payload sama). Field: 1 user_id, 2 is_co_host.
+ */
+@Serializable
+data class SetCoHostPayload(
+    @SerialName("user_id") val userId: String,
+    @SerialName("is_co_host") val isCoHost: Boolean,
 )
 
 @Serializable

@@ -264,6 +264,10 @@ class PortableMessageCodec(
                 RoomPrivacyPayload(f.string(1), f.bool(2), f.optionalString(3))
             }
 
+            MessageTypes.SET_CO_HOST, MessageTypes.CO_HOST_CHANGED -> {
+                SetCoHostPayload(f.string(1), f.bool(2))
+            }
+
             MessageTypes.VOICE_OFFER, MessageTypes.VOICE_ANSWER, MessageTypes.VOICE_ICE -> {
                 VoiceSignalPayload(f.string(1), f.string(2), f.string(3))
             }
@@ -418,6 +422,11 @@ class PortableMessageCodec(
                     string(1, payload.visibility)
                     bool(2, payload.requireApproval)
                     string(3, payload.roomName)
+                }
+
+                is SetCoHostPayload -> {
+                    string(1, payload.userId)
+                    bool(2, payload.isCoHost)
                 }
 
                 is VoiceSignalPayload -> {
@@ -578,6 +587,8 @@ class PortableMessageCodec(
                         string(2, user.username)
                         bool(3, user.isHost)
                         bool(4, user.isConnected)
+                        bool(5, user.isCoHost)
+                        long(6, user.joinedAtMs)
                     },
                 )
             }
@@ -598,7 +609,9 @@ class PortableMessageCodec(
         RoomState(
             string(1),
             string(2),
-            repeated(3).map { UserInfo(it.string(1), it.string(2), it.bool(3), it.bool(4)) },
+            repeated(3).map {
+                UserInfo(it.string(1), it.string(2), it.bool(3), it.bool(4), it.bool(5), it.long(6))
+            },
             nested(4)?.track(),
             bool(5),
             long(6),

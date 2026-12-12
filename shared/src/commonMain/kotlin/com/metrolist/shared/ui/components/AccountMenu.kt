@@ -75,7 +75,7 @@ import com.metrolist.shared.generated.resources.account_sign_in
 import com.metrolist.shared.generated.resources.account_sign_in_hint
 import com.metrolist.shared.generated.resources.account_sign_in_title
 import com.metrolist.shared.generated.resources.audici_stands_with_palestine
-import com.metrolist.shared.generated.resources.audici_tagline
+import com.metrolist.shared.generated.resources.account_menu_license
 import com.metrolist.shared.generated.resources.recap
 import com.metrolist.shared.generated.resources.account_user_icon
 import com.metrolist.shared.generated.resources.action_logout
@@ -358,7 +358,7 @@ internal fun AccountMenuContent(
                 textAlign = TextAlign.Center,
             )
             Text(
-                stringResource(Res.string.audici_tagline),
+                stringResource(Res.string.account_menu_license),
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

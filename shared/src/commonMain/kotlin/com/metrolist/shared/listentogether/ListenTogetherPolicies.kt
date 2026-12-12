@@ -19,8 +19,9 @@ internal fun listenTogetherControls(
 ): ListenTogetherControls =
     ListenTogetherControls(
         settingsEnabled = enabled,
+        // Co-host tidak dikunci: hanya tamu biasa yang playback-nya terkunci.
         playbackLocked = inRoom && role == ListenTogetherRoomRole.GUEST,
-        canModerate = enabled && inRoom && role == ListenTogetherRoomRole.HOST,
+        canModerate = enabled && inRoom && role.canManageRoom,
     )
 
 class PlaybackRevisionFilter(
