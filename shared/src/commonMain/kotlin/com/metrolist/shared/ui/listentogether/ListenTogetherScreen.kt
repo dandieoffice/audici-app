@@ -3277,6 +3277,10 @@ private fun RoomChatMessage(
             horizontalArrangement = if (isOwn) Arrangement.End else Arrangement.Start,
         ) {
             val failed = isOwn && message.status == ListenTogetherChatStatus.FAILED
+            // Menu konteks harus berjangkar ke gelembung pesan ini, bukan ke
+            // Row selebar layar, supaya Balas/Ubah/Hapus muncul di sebelah
+            // pesan yang ditekan (bukan jauh di kiri).
+            Box {
             Surface(
                 shape =
                     RoundedCornerShape(
@@ -3456,6 +3460,7 @@ private fun RoomChatMessage(
                         },
                     )
                 }
+            }
             }
         }
     }
