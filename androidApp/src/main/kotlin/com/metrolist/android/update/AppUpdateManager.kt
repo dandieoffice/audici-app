@@ -86,6 +86,10 @@ data class GitHubRelease(
                 candidates.singleOrNull { it.name.equals(preferred, ignoreCase = true) }
             } ?: candidates.singleOrNull()
         }
+
+    // Rilis Windows saja (tanpa APK) bukan rilis Android: updater Android
+    // tidak boleh menampilkannya sebagai update.
+    val isAndroidRelease: Boolean get() = apk != null
 }
 
 @Serializable
@@ -312,7 +316,7 @@ object AppUpdateManager {
                         }
                     val publicReleases =
                         allReleases
-                            .filter { release -> !release.draft && ReleaseVersion.parse(release.tagName) != null }
+                            .filter { release -> !release.draft && release.isAndroidRelease && ReleaseVersion.parse(release.tagName) != null }
                             .sortedWith { left, right -> compareVersions(right.version, left.version) }
                     mutableReleases.value = publicReleases
                     if (!crashRecovery) Settings.shared.cachedUpdateReleasesJson = json.encodeToString(publicReleases)
@@ -322,7 +326,7 @@ object AppUpdateManager {
                         publicReleases.firstOrNull { release ->
                             (crashRecovery || release.isPublishedStable) &&
                                 compareVersions(release.version, currentVersion) > 0
-                        } ?: allReleases.firstOrNull(GitHubRelease::isNightly)?.takeIf { nightly ->
+                        } ?: allReleases.firstOrNull { it.isNightly && it.isAndroidRelease }?.takeIf { nightly ->
                             // A crash offers the nightly even on the stable channel, since it may already carry the fix.
                             (crashRecovery || followsNightlyUpdates(Settings.shared.updateChannel, currentVersion)) &&
                                 isNewNightly(nightly, confirm = !crashRecovery)
@@ -379,7 +383,7 @@ object AppUpdateManager {
             .use { response ->
                 check(response.isSuccessful) { "GitHub returned ${response.code}" }
                 json.decodeFromString<GitHubRelease>(checkNotNull(response.body).string())
-            }.takeIf(GitHubRelease::isNightly)
+            }.takeIf { it.isNightly && it.isAndroidRelease }
     }
 
     /** Returns true when the package did not match the release's size or digest. */
@@ -906,7 +910,7 @@ object AppUpdateManager {
     fun pendingReleaseForInstalledVersion(): GitHubRelease? =
         runCatching { json.decodeFromString<GitHubRelease>(Settings.shared.pendingUpdateReleaseJson) }
             .getOrNull()
-            ?.takeIf { it.version == BuildConfig.VERSION_NAME.removePrefix("v") }
+            ?.takeIf { it.isAndroidRelease && it.version == BuildConfig.VERSION_NAME.removePrefix("v") }
 
     fun clearPendingRelease() {
         Settings.shared.pendingUpdateReleaseJson = ""
@@ -916,7 +920,7 @@ object AppUpdateManager {
         runCatching { json.decodeFromString<GitHubRelease>(Settings.shared.cachedAvailableUpdateJson) }
             .getOrNull()
             ?.takeIf {
-                if (it.isNightly) {
+                it.isAndroidRelease && if (it.isNightly) {
                     followsNightlyUpdates(Settings.shared.updateChannel, currentVersion) && isNewNightly(it, confirm = true)
                 } else {
                     it.isPublishedStable && compareVersions(it.version, currentVersion) > 0
@@ -935,6 +939,7 @@ object AppUpdateManager {
     private fun cachedReleases(): List<GitHubRelease> =
         runCatching { json.decodeFromString<List<GitHubRelease>>(Settings.shared.cachedUpdateReleasesJson) }
             .getOrDefault(emptyList())
+            .filter { it.isAndroidRelease }
 
     fun releaseForInstalledVersion(): GitHubRelease? =
         mutableReleases.value.firstOrNull { it.version == BuildConfig.VERSION_NAME.removePrefix("v") }
@@ -1060,7 +1065,7 @@ object AppUpdateManager {
 }
 
 private const val CHECK_INTERVAL_MILLIS = 60 * 60 * 1_000L
-private const val CACHE_SOURCE = "github-releases-metrolist-v1"
+private const val CACHE_SOURCE = "github-releases-audici-android-v2"
 private val PREFERRED_APK_NAMES =
     listOf(
         "Audici.apk",
