@@ -4,6 +4,7 @@ import com.metrolist.shared.listentogether.network.PlaybackActionPayload
 import com.metrolist.shared.listentogether.network.PlaybackActions
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.TrackInfo
+import com.metrolist.shared.listentogether.network.UserInfo
 import kotlin.math.abs
 
 internal data class ListenTogetherControls(
@@ -23,6 +24,37 @@ internal fun listenTogetherControls(
         playbackLocked = inRoom && role == ListenTogetherRoomRole.GUEST,
         canModerate = enabled && inRoom && role.canManageRoom,
     )
+
+/**
+ * Satu orang yang putus lalu masuk lagi bisa muncul dua kali: entri lama
+ * offline dengan userId lama dan entri baru online dengan userId baru.
+ * Tampilkan satu member saja, yang online. Dua orang online bernama sama
+ * tetap dua member, dan member offline tanpa pasangan online tetap tampil.
+ */
+internal fun dedupeRoomUsers(users: List<UserInfo>): List<UserInfo> {
+    val byId = LinkedHashMap<String, UserInfo>()
+    for (user in users) {
+        val existing = byId[user.userId]
+        byId[user.userId] =
+            when {
+                existing == null -> user
+                user.isConnected && !existing.isConnected -> user
+                user.isHost && !existing.isHost -> user
+                user.isCoHost && !existing.isCoHost -> user
+                user.joinedAtMs > existing.joinedAtMs -> user
+                else -> existing
+            }
+    }
+    val unique = byId.values.toList()
+    val connectedNames =
+        unique.filter { it.isConnected }
+            .map { it.username.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+    return unique.filter { user ->
+        user.isConnected || user.username.trim().lowercase() !in connectedNames
+    }
+}
 
 class PlaybackRevisionFilter(
     initialRevision: Long = 0L,

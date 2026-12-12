@@ -469,6 +469,20 @@ class ListenTogetherManagerLifecycleTest {
     fun rejectedAutomaticApprovalsStayVisibleForRetry() = verifyAutoApprovalConfirmation(requestIds = true, rejectFirst = true)
 
     @Test
+    fun rejoinedMemberDoesNotAppearOfflineAndOnline() {
+        val users =
+            dedupeRoomUsers(
+                listOf(
+                    UserInfo("host", "Host", isHost = true, isConnected = true),
+                    UserInfo("old", "Suci", isHost = false, isConnected = false),
+                    UserInfo("new", " suci ", isHost = false, isConnected = true),
+                    UserInfo("away", "Rina", isHost = false, isConnected = false),
+                ),
+            )
+        assertEquals(listOf("host", "new", "away"), users.map { it.userId })
+    }
+
+    @Test
     fun redeliveredSuggestionIsProcessedOnce() =
         runBlocking {
             val caller = CoroutineScope(coroutineContext + SupervisorJob())

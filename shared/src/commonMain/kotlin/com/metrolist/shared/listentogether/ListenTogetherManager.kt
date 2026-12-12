@@ -3612,10 +3612,11 @@ class ListenTogetherManager(
         // Pas join duo antrean dikosongkan, biar bisa custom sendiri
         // berdua tanpa lagu lama yang numpuk.
         originalHostId = payload.state.hostId
-        val duoJoin = payload.state.users.size <= 2
+        val dedupedState = payload.state.copy(users = dedupeRoomUsers(payload.state.users))
+        val duoJoin = dedupedState.users.size <= 2
         duoQueueClearedOnJoin = duoJoin
         if (duoJoin) clearProtectedQueueTracks() else seedProtectedQueueTracks(payload.state.queue)
-        val joinedState = if (duoJoin) payload.state.copy(queue = emptyList()) else payload.state
+        val joinedState = if (duoJoin) dedupedState.copy(queue = emptyList()) else dedupedState
         _roomState.value = joinedState
         persistSession(isHost = false)
         markRoomActive()
@@ -3643,17 +3644,19 @@ class ListenTogetherManager(
                 val existing = state.users.firstOrNull { it.userId == payload.userId }
                 state.copy(
                     users =
-                        state.users.filterNot { it.userId == payload.userId } +
-                            UserInfo(
-                                payload.userId,
-                                payload.username,
-                                isHost = payload.userId == state.hostId,
-                                isCoHost = existing?.isCoHost == true && payload.userId != state.hostId,
-                                // Relay lama tidak mengirim joined_at_ms di
-                                // user_joined; cap waktu terima sebagai awal
-                                // durasi bergabung member itu.
-                                joinedAtMs = existing?.joinedAtMs?.takeIf { it > 0L } ?: wallClockMs(),
-                            ),
+                        dedupeRoomUsers(
+                            state.users.filterNot { it.userId == payload.userId } +
+                                UserInfo(
+                                    payload.userId,
+                                    payload.username,
+                                    isHost = payload.userId == state.hostId,
+                                    isCoHost = existing?.isCoHost == true && payload.userId != state.hostId,
+                                    // Relay lama tidak mengirim joined_at_ms di
+                                    // user_joined; cap waktu terima sebagai awal
+                                    // durasi bergabung member itu.
+                                    joinedAtMs = existing?.joinedAtMs?.takeIf { it > 0L } ?: wallClockMs(),
+                                ),
+                        ),
                 )
             }
         _pendingJoinRequests.value = _pendingJoinRequests.value.filterNot { it.userId == payload.userId }
@@ -4073,7 +4076,7 @@ class ListenTogetherManager(
             )
             payload.state.currentTrack?.let { track -> rememberSuggestedBy(track.id, track.suggestedBy) }
             seedProtectedQueueTracks(payload.state.queue)
-            _roomState.value = payload.state
+            _roomState.value = payload.state.copy(users = dedupeRoomUsers(payload.state.users))
             persistSession(payload.isHost)
             markRoomActive()
             reconnectAttempts = 0
