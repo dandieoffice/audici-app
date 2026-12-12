@@ -226,6 +226,9 @@ class ListenTogetherManager(
         const val BARRIER_TIMEOUT_MS = 8_000L
         const val KARAOKE_SYNC_COMPENSATION_MS = 250L
         const val MAX_TRACKED_REQUESTS = 128
+        const val MAX_DECIDED_SUGGESTIONS = 128
+        const val MAX_FAILED_ROOM_TRACK_ATTEMPTS = 3
+        const val FAILED_ROOM_TRACK_RETRY_DELAY_MS = 5_000L
         const val SYNC_RETRY_DELAY_MS = 1_100L
         val BACKGROUND_REQUEST_TYPES =
             setOf(
@@ -405,6 +408,13 @@ class ListenTogetherManager(
     private val _pendingJoinRequests = MutableStateFlow<List<ListenTogetherJoinRequest>>(emptyList())
     val pendingJoinRequests: StateFlow<List<ListenTogetherJoinRequest>> = _pendingJoinRequests.asStateFlow()
     private val autoApprovingSuggestions = mutableMapOf<String, ListenTogetherSuggestion>()
+
+    // Usulan yang sama bisa dikirim ulang relay sesudah reconnect atau ke
+    // host dan co-host sekaligus. Catat percobaan keputusan per koneksi dan
+    // usulan yang sudah diputuskan supaya satu usulan tidak di-approve
+    // berulang-ulang sampai relay membalas suggestion_not_found.
+    private val suggestionDecisionAttempts = mutableMapOf<String, Long>()
+    private val decidedSuggestionIds = LinkedHashSet<String>()
     private val _pendingSuggestions = MutableStateFlow<List<ListenTogetherSuggestion>>(emptyList())
     val pendingSuggestions: StateFlow<List<ListenTogetherSuggestion>> = _pendingSuggestions.asStateFlow()
     private val _pendingQueueImport = MutableStateFlow<PendingListenTogetherQueue?>(null)
@@ -527,6 +537,9 @@ class ListenTogetherManager(
     private var playbackGeneration = 0L
     private var loadingTrackId: String? = null
     private var loadingQueue: List<TrackInfo>? = null
+    private var failedRoomTrackId: String? = null
+    private var failedRoomTrackRevision = 0L
+    private var failedRoomTrackAttempts = 0
     private var sameTrackChangeGeneration = 0L
     private var pendingCanonicalQueue: List<TrackInfo>? = null
     private var pendingBarrier: PendingBarrier? = null
@@ -1139,6 +1152,31 @@ class ListenTogetherManager(
         return true
     }
 
+    private fun rememberDecidedSuggestion(suggestionId: String) {
+        synchronized(participationLock) {
+            suggestionDecisionAttempts.remove(suggestionId)
+            decidedSuggestionIds.remove(suggestionId)
+            decidedSuggestionIds.add(suggestionId)
+            while (decidedSuggestionIds.size > MAX_DECIDED_SUGGESTIONS) {
+                decidedSuggestionIds.remove(decidedSuggestionIds.first())
+            }
+        }
+    }
+
+    private fun claimSuggestionDecision(suggestionId: String): Boolean {
+        if (socket == null || authenticatedConnectionGeneration != connectionGeneration) return false
+        return synchronized(participationLock) {
+            if (suggestionId in decidedSuggestionIds) {
+                false
+            } else if (suggestionDecisionAttempts[suggestionId] == connectionGeneration) {
+                false
+            } else {
+                suggestionDecisionAttempts[suggestionId] = connectionGeneration
+                true
+            }
+        }
+    }
+
     fun approveSuggestion(suggestionId: String) {
         if (!_role.value.canManageRoom) return
         synchronized(participationLock) { autoApprovingSuggestions.remove(suggestionId) }
@@ -1146,8 +1184,16 @@ class ListenTogetherManager(
     }
 
     private fun sendSuggestionApproval(suggestionId: String) {
-        launchSend(MessageTypes.APPROVE_SUGGESTION, ApproveSuggestionPayload(suggestionId)) {
+        if (!claimSuggestionDecision(suggestionId)) return
+        launchSend(
+            MessageTypes.APPROVE_SUGGESTION,
+            ApproveSuggestionPayload(suggestionId),
+            onFailed = {
+                synchronized(participationLock) { suggestionDecisionAttempts.remove(suggestionId) }
+            },
+        ) {
             if (ProtocolFeatures.REQUEST_ID !in serverFeatures) {
+                rememberDecidedSuggestion(suggestionId)
                 _pendingSuggestions.value = _pendingSuggestions.value.filterNot { it.id == suggestionId }
             }
         }
@@ -1158,9 +1204,17 @@ class ListenTogetherManager(
         reason: String? = null,
     ) {
         if (!_role.value.canManageRoom) return
+        if (!claimSuggestionDecision(suggestionId)) return
         synchronized(participationLock) { autoApprovingSuggestions.remove(suggestionId) }
-        launchSend(MessageTypes.REJECT_SUGGESTION, RejectSuggestionPayload(suggestionId, reason)) {
+        launchSend(
+            MessageTypes.REJECT_SUGGESTION,
+            RejectSuggestionPayload(suggestionId, reason),
+            onFailed = {
+                synchronized(participationLock) { suggestionDecisionAttempts.remove(suggestionId) }
+            },
+        ) {
             if (ProtocolFeatures.REQUEST_ID !in serverFeatures) {
+                rememberDecidedSuggestion(suggestionId)
                 _pendingSuggestions.value = _pendingSuggestions.value.filterNot { it.id == suggestionId }
             }
         }
@@ -1172,6 +1226,7 @@ class ListenTogetherManager(
 
     fun suggestTrack(track: TrackInfo) {
         if (_role.value != ListenTogetherRoomRole.GUEST || !_isInRoom.value) return
+        if (_submittedSuggestions.value.values.any { it.id == track.id }) return
         rememberSuggestedBy(track.id, _username.value)
         // The server deduplicates pending suggestions and returns the existing ID, so a decision lost
         // in transit never blocks suggesting the track again.
@@ -2898,6 +2953,7 @@ class ListenTogetherManager(
         when (type) {
             MessageTypes.ACK -> {
                 if (decidedSuggestionId != null) {
+                    rememberDecidedSuggestion(decidedSuggestionId)
                     _pendingSuggestions.value = _pendingSuggestions.value.filterNot { it.id == decidedSuggestionId }
                     val automatic = synchronized(participationLock) { autoApprovingSuggestions.remove(decidedSuggestionId) }
                     if (automatic != null && requestType == MessageTypes.APPROVE_SUGGESTION &&
@@ -3018,6 +3074,7 @@ class ListenTogetherManager(
 
             MessageTypes.SUGGESTION_APPROVED -> {
                 if (payload is SuggestionApprovedPayload) {
+                    rememberDecidedSuggestion(payload.suggestionId)
                     rememberSuggestedBy(payload.trackInfo.id, payload.trackInfo.suggestedBy)
                     val autoApproved = synchronized(participationLock) { autoApprovingSuggestions.remove(payload.suggestionId) }
                     val approvedSuggestion =
@@ -3035,6 +3092,7 @@ class ListenTogetherManager(
 
             MessageTypes.SUGGESTION_REJECTED -> {
                 if (payload is SuggestionRejectedPayload) {
+                    rememberDecidedSuggestion(payload.suggestionId)
                     synchronized(participationLock) { autoApprovingSuggestions.remove(payload.suggestionId) }
                     if (payload.suggestionId in _submittedSuggestions.value) {
                         _submittedSuggestions.value -= payload.suggestionId
@@ -3053,9 +3111,22 @@ class ListenTogetherManager(
             MessageTypes.ERROR -> {
                 val error = payload as? ErrorPayload ?: return
                 if (decidedSuggestionId != null) {
-                    synchronized(participationLock) { autoApprovingSuggestions.remove(decidedSuggestionId) }
                     if (error.code == "suggestion_not_found") {
+                        // Pengelola lain sudah memutuskan usulan ini, atau
+                        // keputusan kita sebelumnya sudah sampai relay.
+                        // Ini bukan error server buat user dan tidak boleh
+                        // memicu reconnect yang mengirim usulan itu lagi.
+                        rememberDecidedSuggestion(decidedSuggestionId)
+                        synchronized(participationLock) { autoApprovingSuggestions.remove(decidedSuggestionId) }
                         _pendingSuggestions.value = _pendingSuggestions.value.filterNot { it.id == decidedSuggestionId }
+                        log(ListenTogetherLogLevel.WARNING, "$requestType already decided: ${error.code}")
+                        return
+                    }
+                    synchronized(participationLock) {
+                        // Error sementara: pertahankan niat auto-approve
+                        // supaya kiriman ulang relay bisa retry sekali,
+                        // bukan hilang atau berputar tanpa henti.
+                        suggestionDecisionAttempts.remove(decidedSuggestionId)
                     }
                 }
                 if (suggestedTrackId != null) {
@@ -3064,6 +3135,10 @@ class ListenTogetherManager(
                         emitNotice(ListenTogetherText.SUGGESTION_SUBMITTED)
                         return
                     }
+                }
+                if (error.code == "suggestion_not_found" || error.code == "duplicate_suggestion") {
+                    log(ListenTogetherLogLevel.WARNING, "$requestType ignored: ${error.code}")
+                    return
                 }
                 if (requestType == MessageTypes.ROOM_REACTION) {
                     // Relay lama belum kenal room_reaction: buang reaksi lokal
@@ -4106,6 +4181,25 @@ class ListenTogetherManager(
 
     private fun handleSuggestion(payload: SuggestionReceivedPayload) {
         if (!_role.value.canManageRoom) return
+        val duplicate =
+            synchronized(participationLock) {
+                payload.suggestionId in decidedSuggestionIds ||
+                    suggestionDecisionAttempts[payload.suggestionId] == connectionGeneration
+            } || _pendingSuggestions.value.any { it.id == payload.suggestionId }
+        if (duplicate) {
+            // Kiriman ulang relay sesudah reconnect atau ke beberapa
+            // pengelola: jangan log dan jangan approve lagi. Bila percobaan
+            // sebelumnya gagal dengan error selain suggestion_not_found,
+            // attempt sudah dibersihkan dan kiriman ulang ini boleh retry.
+            val retryAutoApproval =
+                synchronized(participationLock) {
+                    payload.suggestionId !in decidedSuggestionIds &&
+                        suggestionDecisionAttempts[payload.suggestionId] != connectionGeneration &&
+                        payload.suggestionId in autoApprovingSuggestions
+                }
+            if (retryAutoApproval) sendSuggestionApproval(payload.suggestionId)
+            return
+        }
         rememberSuggestedBy(payload.trackInfo.id, payload.trackInfo.suggestedBy ?: payload.fromUsername)
         val suggestion =
             ListenTogetherSuggestion(
@@ -4155,6 +4249,17 @@ class ListenTogetherManager(
         effectiveAtServerTime: Long?,
         barrier: Boolean,
     ) {
+        if (failedRoomTrackId == track.id &&
+            failedRoomTrackAttempts >= MAX_FAILED_ROOM_TRACK_ATTEMPTS &&
+            revisionFilter.revision <= failedRoomTrackRevision
+        ) {
+            // Sync berulang dengan revisi yang sama tidak boleh memuat
+            // lagu gagal yang sama terus-menerus. Aksi host berikutnya
+            // menaikkan revisi dan membuka percobaan baru.
+            if (queue != null) applyCanonicalQueue(queue)
+            playback.setPlayingFromRemote(false)
+            return
+        }
         remotePlaybackJob?.cancel()
         cancelSameTrackChange()
         readinessRecoveryJob?.cancel()
@@ -4188,6 +4293,9 @@ class ListenTogetherManager(
                         recoverFromLoadFailure(track.id)
                         return@launch
                     }
+                    failedRoomTrackId = null
+                    failedRoomTrackRevision = 0L
+                    failedRoomTrackAttempts = 0
                     val latest = _roomState.value?.takeIf { it.currentTrack?.id == track.id }
                     val latestPosition = latest?.position ?: position
                     val latestTime = latest?.lastUpdate ?: effectiveAtServerTime
@@ -4315,17 +4423,30 @@ class ListenTogetherManager(
     private suspend fun recoverFromLoadFailure(trackId: String) {
         if (loadingTrackId != trackId && pendingBarrier?.trackId != trackId) return
         playback.setPlayingFromRemote(false)
+        if (failedRoomTrackId != trackId || revisionFilter.revision > failedRoomTrackRevision) {
+            failedRoomTrackId = trackId
+            failedRoomTrackRevision = revisionFilter.revision
+            failedRoomTrackAttempts = 0
+        }
+        failedRoomTrackAttempts += 1
         _failedRoomTrack.value = _roomState.value?.currentTrack?.takeIf { it.id == trackId }
-        emitFailure(ListenTogetherText.TRACK_LOAD_FAILED)
+        if (failedRoomTrackAttempts == 1) {
+            emitFailure(ListenTogetherText.TRACK_LOAD_FAILED)
+        }
         pendingBarrier = null
         loadingTrackId = null
         loadingQueue = null
         pendingCanonicalQueue = null
         readinessRecoveryJob?.cancel()
+        if (failedRoomTrackAttempts >= MAX_FAILED_ROOM_TRACK_ATTEMPTS) return
         readinessRecoveryJob =
             scope.launch {
-                delay(1_000.milliseconds)
-                if (_role.value.isRoomFollower && _isInRoom.value) requestSync()
+                delay(FAILED_ROOM_TRACK_RETRY_DELAY_MS.milliseconds)
+                if (_role.value.isRoomFollower && _isInRoom.value &&
+                    _roomState.value?.currentTrack?.id == trackId
+                ) {
+                    requestSync()
+                }
             }
     }
 
@@ -4606,7 +4727,14 @@ class ListenTogetherManager(
         _joinRequestPending.value = false
         _joinRequestSubmitted.value = false
         _pendingJoinRequests.value = emptyList()
-        synchronized(participationLock) { autoApprovingSuggestions.clear() }
+        synchronized(participationLock) {
+            autoApprovingSuggestions.clear()
+            suggestionDecisionAttempts.clear()
+            decidedSuggestionIds.clear()
+        }
+        failedRoomTrackId = null
+        failedRoomTrackRevision = 0L
+        failedRoomTrackAttempts = 0
         _pendingSuggestions.value = emptyList()
         _submittedSuggestions.value = emptyMap()
         _chatMessages.value = emptyList()
@@ -4702,12 +4830,20 @@ class ListenTogetherManager(
     private fun launchSend(
         type: String,
         payload: Any? = null,
+        onFailed: () -> Unit = {},
         onDelivered: () -> Unit = {},
     ) {
-        if (socket == null || authenticatedConnectionGeneration != connectionGeneration) return
+        if (socket == null || authenticatedConnectionGeneration != connectionGeneration) {
+            onFailed()
+            return
+        }
         val generation = connectionGeneration
         scope.launch {
-            if (generation == connectionGeneration && send(type, payload) && generation == connectionGeneration) onDelivered()
+            if (generation == connectionGeneration && send(type, payload) && generation == connectionGeneration) {
+                onDelivered()
+            } else {
+                onFailed()
+            }
         }
     }
 

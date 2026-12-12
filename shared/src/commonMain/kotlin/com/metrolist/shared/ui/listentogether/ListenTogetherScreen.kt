@@ -2906,6 +2906,10 @@ private fun ListenTogetherRoomScreen(
                         ) {
                             bannerItems()
                             songItems()
+                            // Windows: akhiri/keluar sesi di bawah Simpan
+                            // playlist kolaborasi (akhir pane lagu), bukan
+                            // di bawah chat.
+                            leaveItems()
                         }
                     },
                     secondPane = {
@@ -2915,7 +2919,6 @@ private fun ListenTogetherRoomScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             chatItems()
-                            leaveItems()
                         }
                     },
                     modifier = Modifier.fillMaxSize(),

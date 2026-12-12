@@ -468,6 +468,47 @@ class ListenTogetherManagerLifecycleTest {
     @Test
     fun rejectedAutomaticApprovalsStayVisibleForRetry() = verifyAutoApprovalConfirmation(requestIds = true, rejectFirst = true)
 
+    @Test
+    fun redeliveredSuggestionIsProcessedOnce() =
+        runBlocking {
+            val caller = CoroutineScope(coroutineContext + SupervisorJob())
+            val client = HttpClient(MockEngine { error("No transport expected") })
+            val host = handoffManager(caller, client, sessionPersistenceEnabled = false)
+            val track = TrackInfo("song", "Song", "Artist", duration = 180_000L)
+            val codec = PortableMessageCodec()
+            try {
+                val state = RoomState("ROOM123", "host", emptyList(), isPlaying = false, position = 0, lastUpdate = 0)
+                host.handleReconnected(ReconnectedPayload("ROOM123", "host", state, true))
+                val received =
+                    codec.encode(
+                        MessageTypes.SUGGESTION_RECEIVED,
+                        SuggestionReceivedPayload("suggestion", "guest", "Guest", track),
+                    )
+                repeat(15) { host.handleBinary(received) }
+                assertEquals(1, host.pendingSuggestions.value.size)
+                assertEquals(
+                    1,
+                    host.logs.value.count { it.message.contains("suggestion", ignoreCase = true) },
+                )
+                host.handleBinary(
+                    codec.encode(
+                        MessageTypes.SUGGESTION_APPROVED,
+                        SuggestionApprovedPayload("suggestion", track),
+                    ),
+                )
+                repeat(15) { host.handleBinary(received) }
+                assertTrue(host.pendingSuggestions.value.isEmpty())
+                assertEquals(
+                    1,
+                    host.logs.value.count { it.message.contains("suggestion", ignoreCase = true) },
+                )
+            } finally {
+                host.close()
+                client.close()
+                caller.cancel()
+            }
+        }
+
     private fun verifyAutoApprovalConfirmation(
         requestIds: Boolean,
         rejectFirst: Boolean = false,
