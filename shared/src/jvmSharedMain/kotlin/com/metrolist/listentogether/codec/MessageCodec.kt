@@ -31,12 +31,15 @@ import com.metrolist.shared.listentogether.network.MessageTypes
 import com.metrolist.shared.listentogether.network.PingPayload
 import com.metrolist.shared.listentogether.network.PlaybackActionPayload
 import com.metrolist.shared.listentogether.network.PongPayload
+import com.metrolist.shared.listentogether.network.PublicRoomSummary
+import com.metrolist.shared.listentogether.network.PublicRoomsPayload
 import com.metrolist.shared.listentogether.network.ReconnectPayload
 import com.metrolist.shared.listentogether.network.ReconnectedPayload
 import com.metrolist.shared.listentogether.network.RejectJoinPayload
 import com.metrolist.shared.listentogether.network.RejectSuggestionPayload
 import com.metrolist.shared.listentogether.network.RoomReactionPayload
 import com.metrolist.shared.listentogether.network.RoomCreatedPayload
+import com.metrolist.shared.listentogether.network.RoomPrivacyPayload
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.ServerCapabilities
 import com.metrolist.shared.listentogether.network.ServerRestartingPayload
@@ -93,17 +96,18 @@ class MessageCodec(
         var compressed = false
 
         if (payload != null) {
-            // Chat, voice, and reaction payloads have no generated protobuf
-            // type yet: the pinned metroproto submodule revision does not
-            // include ChatMessagePayload, VoiceSignalPayload,
-            // VoiceStatePayload, or RoomReactionPayload.
+            // Chat, voice, reaction, and public-room payloads have no
+            // generated protobuf type yet: the pinned metroproto submodule
+            // revision does not include ChatMessagePayload,
+            // VoiceSignalPayload, VoiceStatePayload, RoomReactionPayload,
+            // PublicRoomsPayload, or RoomPrivacyPayload.
             // They are encoded by hand on the same wire format (see
             // docs/02-RELAY.md for the exact .proto additions). Replace these
             // branches with generated Listentogether types once the schema
             // gains them, keeping the field numbers unchanged.
             payloadBytes =
                 toChatPayloadBytes(payload) ?: toVoicePayloadBytes(payload) ?: toReactionPayloadBytes(payload)
-                    ?: toProtoMessage(payload).toByteArray()
+                    ?: toPublicRoomPayloadBytes(payload) ?: toProtoMessage(payload).toByteArray()
             require(payloadBytes.size <= MAX_PAYLOAD_BYTES) { "AuDuo payload exceeds the size limit" }
 
             if (compressionEnabled && payloadBytes.size > COMPRESSION_THRESHOLD) {
@@ -771,6 +775,14 @@ class MessageCodec(
                 decodeRoomReaction(payloadBytes)
             }
 
+            MessageTypes.PUBLIC_ROOMS -> {
+                decodePublicRooms(payloadBytes)
+            }
+
+            MessageTypes.SET_ROOM_PRIVACY, MessageTypes.ROOM_PRIVACY_CHANGED -> {
+                decodeRoomPrivacy(payloadBytes)
+            }
+
             else -> {
                 throw IllegalArgumentException("Unsupported AuDuo message type: $msgType")
             }
@@ -793,6 +805,11 @@ class MessageCodec(
         if (payload.fromUsername.isNotEmpty()) coded.writeString(3, payload.fromUsername)
         if (payload.text.isNotEmpty()) coded.writeString(4, payload.text)
         if (payload.sentAtMs != 0L) coded.writeInt64(5, payload.sentAtMs)
+        payload.mentions.forEach { mention ->
+            if (mention.isNotEmpty()) coded.writeString(6, mention)
+        }
+        if (payload.system) coded.writeBool(7, true)
+        if (!payload.systemKind.isNullOrEmpty()) coded.writeString(8, payload.systemKind)
         coded.flush()
         return output.toByteArray()
     }
@@ -804,6 +821,9 @@ class MessageCodec(
         var fromUsername = ""
         var text = ""
         var sentAtMs = 0L
+        val mentions = mutableListOf<String>()
+        var system = false
+        var systemKind: String? = null
         while (true) {
             val tag = input.readTag()
             if (tag == 0) break
@@ -813,10 +833,109 @@ class MessageCodec(
                 3 -> fromUsername = input.readStringRequireUtf8()
                 4 -> text = input.readStringRequireUtf8()
                 5 -> sentAtMs = input.readInt64()
+                6 -> mentions.add(input.readStringRequireUtf8())
+                7 -> system = input.readBool()
+                8 -> systemKind = input.readStringRequireUtf8().takeIf { it.isNotEmpty() }
                 else -> if (!input.skipField(tag)) break
             }
         }
-        return ChatMessagePayload(messageId, fromUserId, fromUsername, text, sentAtMs)
+        return ChatMessagePayload(messageId, fromUserId, fromUsername, text, sentAtMs, mentions, system, systemKind)
+    }
+
+    // Hand-rolled protobuf wire encoding for the public-room payloads,
+    // matching the PortableMessageCodec field-for-field: empty strings,
+    // zero counts, and false booleans are omitted, exactly like proto3
+    // defaults.
+    private fun toPublicRoomPayloadBytes(payload: Any): ByteArray? =
+        when (payload) {
+            is PublicRoomsPayload -> encodePublicRooms(payload)
+            is RoomPrivacyPayload -> encodeRoomPrivacy(payload)
+            else -> null
+        }
+
+    private fun encodePublicRooms(payload: PublicRoomsPayload): ByteArray {
+        val output = ByteArrayOutputStream()
+        val coded = CodedOutputStream.newInstance(output)
+        payload.rooms.forEach { room ->
+            val summaryOutput = ByteArrayOutputStream()
+            val summary = CodedOutputStream.newInstance(summaryOutput)
+            if (room.roomCode.isNotEmpty()) summary.writeString(1, room.roomCode)
+            if (room.hostName.isNotEmpty()) summary.writeString(2, room.hostName)
+            if (!room.roomName.isNullOrEmpty()) summary.writeString(3, room.roomName)
+            if (room.memberCount != 0) summary.writeInt32(4, room.memberCount)
+            if (!room.currentTrackTitle.isNullOrEmpty()) summary.writeString(5, room.currentTrackTitle)
+            if (room.requireApproval) summary.writeBool(6, true)
+            summary.flush()
+            coded.writeByteArray(1, summaryOutput.toByteArray())
+        }
+        coded.flush()
+        return output.toByteArray()
+    }
+
+    private fun decodePublicRooms(payloadBytes: ByteArray): PublicRoomsPayload {
+        val input = CodedInputStream.newInstance(payloadBytes)
+        val rooms = mutableListOf<PublicRoomSummary>()
+        while (true) {
+            val tag = input.readTag()
+            if (tag == 0) break
+            when (WireFormat.getTagFieldNumber(tag)) {
+                1 -> rooms.add(decodePublicRoomSummary(input.readByteArray()))
+                else -> if (!input.skipField(tag)) break
+            }
+        }
+        return PublicRoomsPayload(rooms)
+    }
+
+    private fun decodePublicRoomSummary(payloadBytes: ByteArray): PublicRoomSummary {
+        val input = CodedInputStream.newInstance(payloadBytes)
+        var roomCode = ""
+        var hostName = ""
+        var roomName: String? = null
+        var memberCount = 0
+        var currentTrackTitle: String? = null
+        var requireApproval = false
+        while (true) {
+            val tag = input.readTag()
+            if (tag == 0) break
+            when (WireFormat.getTagFieldNumber(tag)) {
+                1 -> roomCode = input.readStringRequireUtf8()
+                2 -> hostName = input.readStringRequireUtf8()
+                3 -> roomName = input.readStringRequireUtf8().takeIf { it.isNotEmpty() }
+                4 -> memberCount = input.readInt32()
+                5 -> currentTrackTitle = input.readStringRequireUtf8().takeIf { it.isNotEmpty() }
+                6 -> requireApproval = input.readBool()
+                else -> if (!input.skipField(tag)) break
+            }
+        }
+        return PublicRoomSummary(roomCode, hostName, roomName, memberCount, currentTrackTitle, requireApproval)
+    }
+
+    private fun encodeRoomPrivacy(payload: RoomPrivacyPayload): ByteArray {
+        val output = ByteArrayOutputStream()
+        val coded = CodedOutputStream.newInstance(output)
+        if (payload.visibility.isNotEmpty()) coded.writeString(1, payload.visibility)
+        if (payload.requireApproval) coded.writeBool(2, true)
+        if (!payload.roomName.isNullOrEmpty()) coded.writeString(3, payload.roomName)
+        coded.flush()
+        return output.toByteArray()
+    }
+
+    private fun decodeRoomPrivacy(payloadBytes: ByteArray): RoomPrivacyPayload {
+        val input = CodedInputStream.newInstance(payloadBytes)
+        var visibility = ""
+        var requireApproval = false
+        var roomName: String? = null
+        while (true) {
+            val tag = input.readTag()
+            if (tag == 0) break
+            when (WireFormat.getTagFieldNumber(tag)) {
+                1 -> visibility = input.readStringRequireUtf8()
+                2 -> requireApproval = input.readBool()
+                3 -> roomName = input.readStringRequireUtf8().takeIf { it.isNotEmpty() }
+                else -> if (!input.skipField(tag)) break
+            }
+        }
+        return RoomPrivacyPayload(visibility, requireApproval, roomName)
     }
 
     // Hand-rolled protobuf wire encoding for the voice payloads, matching the

@@ -233,7 +233,35 @@ class PortableMessageCodec(
             }
 
             MessageTypes.CHAT_MESSAGE -> {
-                ChatMessagePayload(f.string(1), f.string(2), f.string(3), f.string(4), f.long(5))
+                ChatMessagePayload(
+                    f.string(1),
+                    f.string(2),
+                    f.string(3),
+                    f.string(4),
+                    f.long(5),
+                    f.strings(6),
+                    f.bool(7),
+                    f.optionalString(8),
+                )
+            }
+
+            MessageTypes.PUBLIC_ROOMS -> {
+                PublicRoomsPayload(
+                    f.repeated(1).map { room ->
+                        PublicRoomSummary(
+                            roomCode = room.string(1),
+                            hostName = room.string(2),
+                            roomName = room.optionalString(3),
+                            memberCount = room.long(4).toInt(),
+                            currentTrackTitle = room.optionalString(5),
+                            requireApproval = room.bool(6),
+                        )
+                    },
+                )
+            }
+
+            MessageTypes.SET_ROOM_PRIVACY, MessageTypes.ROOM_PRIVACY_CHANGED -> {
+                RoomPrivacyPayload(f.string(1), f.bool(2), f.optionalString(3))
             }
 
             MessageTypes.VOICE_OFFER, MessageTypes.VOICE_ANSWER, MessageTypes.VOICE_ICE -> {
@@ -365,6 +393,31 @@ class PortableMessageCodec(
                     string(3, payload.fromUsername)
                     string(4, payload.text)
                     long(5, payload.sentAtMs)
+                    payload.mentions.forEach { string(6, it) }
+                    bool(7, payload.system)
+                    string(8, payload.systemKind)
+                }
+
+                is PublicRoomsPayload -> {
+                    payload.rooms.forEach { room ->
+                        nested(
+                            1,
+                            message {
+                                string(1, room.roomCode)
+                                string(2, room.hostName)
+                                string(3, room.roomName)
+                                long(4, room.memberCount.toLong())
+                                string(5, room.currentTrackTitle)
+                                bool(6, room.requireApproval)
+                            },
+                        )
+                    }
+                }
+
+                is RoomPrivacyPayload -> {
+                    string(1, payload.visibility)
+                    bool(2, payload.requireApproval)
+                    string(3, payload.roomName)
                 }
 
                 is VoiceSignalPayload -> {

@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -133,7 +134,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -145,6 +150,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.account
@@ -155,6 +161,7 @@ import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.block
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.clear
+import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.connect
 import com.metrolist.shared.generated.resources.copy_logs
 import com.metrolist.shared.generated.resources.edit
@@ -187,6 +194,10 @@ import com.metrolist.shared.generated.resources.listen_together_chat_send
 import com.metrolist.shared.generated.resources.listen_together_chat_sending
 import com.metrolist.shared.generated.resources.listen_together_chat_sent
 import com.metrolist.shared.generated.resources.duo_session_recap_view_last
+import com.metrolist.shared.generated.resources.listen_together_chat_expand
+import com.metrolist.shared.generated.resources.listen_together_chat_joined
+import com.metrolist.shared.generated.resources.listen_together_chat_left
+import com.metrolist.shared.generated.resources.listen_together_chat_mentions_you
 import com.metrolist.shared.generated.resources.listen_together_chat_title
 import com.metrolist.shared.generated.resources.listen_together_connected
 import com.metrolist.shared.generated.resources.listen_together_connection_lost_guest
@@ -215,7 +226,12 @@ import com.metrolist.shared.generated.resources.listen_together_insecure_server_
 import com.metrolist.shared.generated.resources.listen_together_insecure_server_title
 import com.metrolist.shared.generated.resources.listen_together_invalid_server_url
 import com.metrolist.shared.generated.resources.listen_together_invitation_leave_message
+import com.metrolist.shared.generated.resources.listen_together_join_short
 import com.metrolist.shared.generated.resources.listen_together_join_tab
+import com.metrolist.shared.generated.resources.listen_together_member_count
+import com.metrolist.shared.generated.resources.listen_together_member_offline
+import com.metrolist.shared.generated.resources.listen_together_member_online
+import com.metrolist.shared.generated.resources.listen_together_members
 import com.metrolist.shared.generated.resources.listen_together_leave
 import com.metrolist.shared.generated.resources.listen_together_lobby_code
 import com.metrolist.shared.generated.resources.listen_together_log_host_changed
@@ -234,9 +250,14 @@ import com.metrolist.shared.generated.resources.listen_together_no_blocked_users
 import com.metrolist.shared.generated.resources.listen_together_no_logs
 import com.metrolist.shared.generated.resources.listen_together_not_configured
 import com.metrolist.shared.generated.resources.listen_together_now_playing
-import com.metrolist.shared.generated.resources.listen_together_participants
 import com.metrolist.shared.generated.resources.listen_together_pending_suggestions
 import com.metrolist.shared.generated.resources.listen_together_pending_users
+import com.metrolist.shared.generated.resources.listen_together_public_room_approval
+import com.metrolist.shared.generated.resources.listen_together_public_room_host
+import com.metrolist.shared.generated.resources.listen_together_public_rooms
+import com.metrolist.shared.generated.resources.listen_together_public_rooms_empty
+import com.metrolist.shared.generated.resources.listen_together_require_approval
+import com.metrolist.shared.generated.resources.listen_together_require_approval_desc
 import com.metrolist.shared.generated.resources.listen_together_queue_added_by
 import com.metrolist.shared.generated.resources.listen_together_queue_too_large
 import com.metrolist.shared.generated.resources.listen_together_reconnect_hint
@@ -258,6 +279,9 @@ import com.metrolist.shared.generated.resources.listen_together_fallback_relay
 import com.metrolist.shared.generated.resources.listen_together_room
 import com.metrolist.shared.generated.resources.listen_together_room_code
 import com.metrolist.shared.generated.resources.listen_together_room_created
+import com.metrolist.shared.generated.resources.listen_together_room_name
+import com.metrolist.shared.generated.resources.listen_together_room_name_hint
+import com.metrolist.shared.generated.resources.listen_together_room_visibility
 import com.metrolist.shared.generated.resources.listen_together_server
 import com.metrolist.shared.generated.resources.listen_together_server_label
 import com.metrolist.shared.generated.resources.listen_together_server_maintainer
@@ -279,6 +303,8 @@ import com.metrolist.shared.generated.resources.listen_together_sync_volume_desc
 import com.metrolist.shared.generated.resources.listen_together_track_load_failed
 import com.metrolist.shared.generated.resources.listen_together_username_required
 import com.metrolist.shared.generated.resources.listen_together_users
+import com.metrolist.shared.generated.resources.listen_together_visibility_private
+import com.metrolist.shared.generated.resources.listen_together_visibility_public
 import com.metrolist.shared.generated.resources.listen_together_voice_headset_hint
 import com.metrolist.shared.generated.resources.listen_together_voice_mic_off
 import com.metrolist.shared.generated.resources.listen_together_voice_call_title
@@ -303,6 +329,7 @@ import com.metrolist.shared.generated.resources.ok
 import com.metrolist.shared.generated.resources.reject
 import com.metrolist.shared.generated.resources.remove_server
 import com.metrolist.shared.generated.resources.replace
+import com.metrolist.shared.generated.resources.refresh
 import com.metrolist.shared.generated.resources.required
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.save
@@ -343,6 +370,7 @@ import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServer
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.Dialog
+import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptivePanes
@@ -359,7 +387,6 @@ import com.metrolist.shared.ui.settings.integrationStatus
 import com.metrolist.shared.ui.settings.settingsPageSubtitle
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableColumn
-import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.toPolygonShape
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.ShareUrls
@@ -483,11 +510,18 @@ fun ListenTogetherScreen(
                 roomCodeError = null
                 roomCode = it.filter { char -> char.isLetterOrDigit() }.take(ROOM_CODE_LENGTH).uppercase()
             },
-            onCreateRoom = {
+            onCreateRoom = { visibility, requireApproval, roomName ->
                 if (username.isBlank()) {
                     usernameError = usernameRequired
                 } else {
-                    manager.createRoom()
+                    manager.createRoom(visibility, requireApproval, roomName)
+                }
+            },
+            onJoinPublicRoom = { code ->
+                if (username.isBlank()) {
+                    usernameError = usernameRequired
+                } else {
+                    manager.joinRoom(code)
                 }
             },
             onJoinRoom = {
@@ -1086,8 +1120,9 @@ private fun ListenTogetherCreateJoinScreen(
     roomCodeError: String?,
     onUsernameChange: (String) -> Unit,
     onRoomCodeChange: (String) -> Unit,
-    onCreateRoom: () -> Unit,
+    onCreateRoom: (visibility: String, requireApproval: Boolean, roomName: String?) -> Unit,
     onJoinRoom: () -> Unit,
+    onJoinPublicRoom: (String) -> Unit,
     onQuickJoinPartner: (AuDuoPartner) -> Unit,
     onCreateAndInvitePartner: () -> Unit,
     onNavigateBack: (() -> Unit)?,
@@ -1102,6 +1137,17 @@ private fun ListenTogetherCreateJoinScreen(
     val enabled = !joinRequestPending
     var joinMode by remember(initialJoinMode) { mutableStateOf(initialJoinMode) }
     var showUsernameDialog by remember { mutableStateOf(false) }
+    val publicRooms by manager.publicRooms.collectAsState()
+    // Room baru bawaan privat (persetujuan nyala); publik bawaan tanpa acc.
+    // Host bebas mengubah sakelarnya sesudah memilih visibilitas.
+    var createVisibility by remember { mutableStateOf("private") }
+    var createRequireApproval by remember { mutableStateOf(true) }
+    var createRoomName by remember { mutableStateOf("") }
+
+    // Daftar room publik dimuat otomatis begitu layar gabung tampil.
+    LaunchedEffect(joinMode) {
+        if (joinMode) manager.requestPublicRooms()
+    }
 
     PopupVisibility(visible = showUsernameDialog) {
         ListenTogetherTextDialog(
@@ -1218,6 +1264,56 @@ private fun ListenTogetherCreateJoinScreen(
                             Text(stringResource(Res.string.join_room), maxLines = 1, softWrap = false)
                         }
                     }
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SectionTitle(stringResource(Res.string.listen_together_public_rooms))
+                            TextButton(
+                                onClick = manager::requestPublicRooms,
+                                enabled = enabled,
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Icon(
+                                    imageVector = MetrolistIcons.Outlined.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                                Text(
+                                    stringResource(Res.string.refresh),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        }
+                    }
+                    if (publicRooms.isEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(Res.string.listen_together_public_rooms_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
+                    } else {
+                        publicRooms.forEach { room ->
+                            item {
+                                PublicRoomCard(
+                                    hostName = room.hostName,
+                                    roomName = room.roomName.orEmpty(),
+                                    memberCount = room.memberCount,
+                                    currentTrackTitle = room.currentTrackTitle.orEmpty(),
+                                    requireApproval = room.requireApproval,
+                                    enabled = enabled,
+                                    onJoin = { onJoinPublicRoom(room.roomCode) },
+                                )
+                            }
+                        }
+                    }
                 } else {
                     item {
                         TabHeading(
@@ -1233,8 +1329,30 @@ private fun ListenTogetherCreateJoinScreen(
                         )
                     }
                     item {
+                        RoomPrivacyControls(
+                            visibility = createVisibility,
+                            requireApproval = createRequireApproval,
+                            roomName = createRoomName,
+                            enabled = enabled,
+                            onVisibilityChange = { visibility ->
+                                createVisibility = visibility
+                                // Ikuti bawaan visibilitasnya; host tetap
+                                // bisa membalik sakelarnya sesudah ini.
+                                createRequireApproval = visibility == "private"
+                            },
+                            onRequireApprovalChange = { createRequireApproval = it },
+                            onRoomNameChange = { createRoomName = it },
+                        )
+                    }
+                    item {
                         ExpressiveButton(
-                            onClick = onCreateRoom,
+                            onClick = {
+                                onCreateRoom(
+                                    createVisibility,
+                                    createRequireApproval,
+                                    createRoomName.trim().ifBlank { null },
+                                )
+                            },
                             enabled = enabled,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -1814,6 +1932,409 @@ private fun SectionTitle(title: String) {
     )
 }
 
+/**
+ * Pilihan Publik/Privat + sakelar persetujuan host. Dipakai di layar buat
+ * room (dengan kolom nama room) dan di dalam room oleh host (tanpa nama).
+ */
+@Composable
+private fun RoomPrivacyControls(
+    visibility: String,
+    requireApproval: Boolean,
+    enabled: Boolean,
+    onVisibilityChange: (String) -> Unit,
+    onRequireApprovalChange: (Boolean) -> Unit,
+    roomName: String? = null,
+    onRoomNameChange: ((String) -> Unit)? = null,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.listen_together_room_visibility),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium,
+            )
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(32.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                RoomVisibilityOption(
+                    text = stringResource(Res.string.listen_together_visibility_public),
+                    icon = MetrolistIcons.Rounded.LockOpen,
+                    selected = visibility == "public",
+                    enabled = enabled,
+                    onClick = { onVisibilityChange("public") },
+                    modifier = Modifier.weight(1f),
+                )
+                RoomVisibilityOption(
+                    text = stringResource(Res.string.listen_together_visibility_private),
+                    icon = MetrolistIcons.Rounded.Lock,
+                    selected = visibility != "public",
+                    enabled = enabled,
+                    onClick = { onVisibilityChange("private") },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.listen_together_require_approval),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = stringResource(Res.string.listen_together_require_approval_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                ExpressiveSwitch(
+                    checked = requireApproval,
+                    onCheckedChange = onRequireApprovalChange,
+                    enabled = enabled,
+                )
+            }
+            if (roomName != null && onRoomNameChange != null) {
+                OutlinedTextField(
+                    value = roomName,
+                    onValueChange = { onRoomNameChange(it.take(48)) },
+                    enabled = enabled,
+                    singleLine = true,
+                    label = {
+                        Text(
+                            stringResource(Res.string.listen_together_room_name),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    },
+                    placeholder = {
+                        Text(
+                            stringResource(Res.string.listen_together_room_name_hint),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Done,
+                        ),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoomVisibilityOption(
+    text: String,
+    icon: ImageVector,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ToggleButton(
+        checked = selected,
+        onCheckedChange = { if (enabled) onClick() },
+        enabled = enabled,
+        shapes =
+            ToggleButtonShapes(
+                shape = ToggleButtonDefaults.shape,
+                pressedShape = ToggleButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight).pressedShape,
+                checkedShape = ToggleButtonDefaults.shape,
+            ),
+        colors =
+            ToggleButtonDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+        modifier =
+            modifier
+                .heightIn(min = 48.dp)
+                .tvFocusHighlight(CircleShape)
+                .clip(ToggleButtonDefaults.shape),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/** Kartu satu room publik di layar gabung; Gabung langsung tanpa kode manual. */
+@Composable
+private fun PublicRoomCard(
+    hostName: String,
+    roomName: String,
+    memberCount: Int,
+    currentTrackTitle: String,
+    requireApproval: Boolean,
+    enabled: Boolean,
+    onJoin: () -> Unit,
+) {
+    val title = roomName.ifBlank { hostName }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = title.firstOrNull()?.uppercaseChar()?.toString().orEmpty(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (roomName.isNotBlank()) {
+                    Text(
+                        text = stringResource(Res.string.listen_together_public_room_host, hostName),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.Group,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text =
+                                pluralStringResource(
+                                    Res.plurals.listen_together_member_count,
+                                    memberCount,
+                                    memberCount,
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    if (requireApproval) {
+                        Text(
+                            text = stringResource(Res.string.listen_together_public_room_approval),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+                if (currentTrackTitle.isNotBlank()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.MusicNote,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = currentTrackTitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            Button(
+                onClick = onJoin,
+                enabled = enabled,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.heightIn(min = 44.dp),
+            ) {
+                Text(
+                    stringResource(Res.string.listen_together_join_short),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Label Publik/Privat room yang sedang berjalan. Host sekalian dapat
+ * kontrolnya; perubahan langsung diteruskan ke manajer.
+ */
+@Composable
+private fun RoomPrivacyCard(
+    visibility: String,
+    requireApproval: Boolean,
+    roomName: String,
+    isHost: Boolean,
+    onPrivacyChange: (visibility: String, requireApproval: Boolean) -> Unit,
+) {
+    // Keadaan lokal supaya sakelar langsung bergerak walau balasan server
+    // belum datang; nilai dari manajer tetap yang menang saat berubah.
+    var localVisibility by remember(visibility) { mutableStateOf(visibility) }
+    var localRequireApproval by remember(requireApproval) { mutableStateOf(requireApproval) }
+    val isPublic = localVisibility == "public"
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector =
+                        if (isPublic) {
+                            MetrolistIcons.Rounded.LockOpen
+                        } else {
+                            MetrolistIcons.Rounded.Lock
+                        },
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text =
+                            roomName.ifBlank {
+                                stringResource(Res.string.listen_together_room_visibility)
+                            },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (localRequireApproval) {
+                        Text(
+                            text = stringResource(Res.string.listen_together_require_approval),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+                Surface(
+                    shape = CircleShape,
+                    color =
+                        if (isPublic) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                    contentColor =
+                        if (isPublic) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                ) {
+                    Text(
+                        text =
+                            stringResource(
+                                if (isPublic) {
+                                    Res.string.listen_together_visibility_public
+                                } else {
+                                    Res.string.listen_together_visibility_private
+                                },
+                            ),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+        if (isHost) {
+            RoomPrivacyControls(
+                visibility = localVisibility,
+                requireApproval = localRequireApproval,
+                enabled = true,
+                onVisibilityChange = { newVisibility ->
+                    localVisibility = newVisibility
+                    onPrivacyChange(newVisibility, localRequireApproval)
+                },
+                onRequireApprovalChange = { newRequireApproval ->
+                    localRequireApproval = newRequireApproval
+                    onPrivacyChange(localVisibility, newRequireApproval)
+                },
+            )
+        }
+    }
+}
+
 @Composable
 private fun RoomConnectionBanner(
     connectionState: ListenTogetherConnectionState,
@@ -1865,6 +2386,8 @@ private fun ListenTogetherRoomScreen(
     val failedTrack by manager.failedRoomTrack.collectAsState()
     val submittedSuggestions by manager.submittedSuggestions.collectAsState()
     val chatMessages by manager.chatMessages.collectAsState()
+    val roomPrivacy by manager.roomPrivacy.collectAsState()
+    val myUsername by manager.username.collectAsState()
     val currentUserId by manager.userId.collectAsState()
     val micEnabled by manager.voiceMicEnabled.collectAsState()
     val peerVoiceMic by manager.peerVoiceMic.collectAsState()
@@ -1973,10 +2496,15 @@ private fun ListenTogetherRoomScreen(
         var unreadChatCount by remember { mutableIntStateOf(0) }
         var replyingTo by remember { mutableStateOf<ListenTogetherChatMessage?>(null) }
         var editingMessage by remember { mutableStateOf<ListenTogetherChatMessage?>(null) }
+        var showChatFullscreen by remember { mutableStateOf(false) }
+        // Draf dibagi antara chat ringkas dan layar penuh supaya teks yang
+        // sedang diketik tidak hilang saat diperbesar.
+        var chatDraft by remember { mutableStateOf("") }
         val chatInputVisible =
             chatInputTop >= 0f && roomRootBottom > roomRootTop &&
                 chatInputBottom > roomRootTop && chatInputTop < roomRootBottom
         val chatListState = rememberLazyListState()
+        val fullscreenChatListState = rememberLazyListState()
         LaunchedEffect(chatInputVisible) {
             if (chatInputVisible) {
                 unreadChatCount = 0
@@ -2051,7 +2579,7 @@ private fun ListenTogetherRoomScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SectionTitle(stringResource(Res.string.listen_together_participants))
+                            SectionTitle(stringResource(Res.string.listen_together_members))
                             Text(
                                 status,
                                 style = MaterialTheme.typography.bodySmall,
@@ -2075,6 +2603,19 @@ private fun ListenTogetherRoomScreen(
                                 roomCode = roomState.roomCode,
                             )
                         }
+                        RoomPrivacyCard(
+                            visibility = roomPrivacy.visibility,
+                            requireApproval = roomPrivacy.requireApproval,
+                            roomName = roomPrivacy.roomName.orEmpty(),
+                            isHost = isHost,
+                            onPrivacyChange = { visibility, requireApproval ->
+                                manager.setRoomPrivacy(
+                                    visibility,
+                                    requireApproval,
+                                    roomPrivacy.roomName,
+                                )
+                            },
+                        )
                     }
                 }
                 if (isHost && pendingJoinRequests.isNotEmpty()) {
@@ -2150,147 +2691,185 @@ private fun ListenTogetherRoomScreen(
             val chatOffline =
                 connectionState == ListenTogetherConnectionState.ERROR ||
                     connectionState == ListenTogetherConnectionState.DISCONNECTED
+            val sendChatMessage: (String) -> Boolean = { text ->
+                val editing = editingMessage
+                val sent =
+                    if (editing != null) {
+                        manager.editChatMessage(editing.messageId, text)
+                    } else {
+                        manager.sendChatMessage(text, replyTo = replyingTo)
+                    }
+                if (sent) {
+                    editingMessage = null
+                    replyingTo = null
+                }
+                sent
+            }
+            val chatBannerText =
+                when {
+                    editingMessage != null ->
+                        stringResource(Res.string.listen_together_chat_editing)
+                    replyingTo != null ->
+                        stringResource(
+                            Res.string.listen_together_chat_replying_to,
+                            replyingTo!!.fromUsername,
+                        ) + ": " + replyingTo!!.text
+                    else -> null
+                }
+            val mentionCandidates =
+                users
+                    .filter { it.userId != currentUserId }
+                    .map { it.username }
+                    .filter { it.isNotBlank() }
+                    .distinct()
             val chatItems: LazyListScope.() -> Unit = {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionTitle(stringResource(Res.string.listen_together_chat_title))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SectionTitle(stringResource(Res.string.listen_together_chat_title))
+                            IconButton(
+                                onClick = { showChatFullscreen = true },
+                                shapes = IconButtonDefaults.shapes(),
+                                modifier = Modifier.tvFocusHighlight(CircleShape),
+                            ) {
+                                Icon(
+                                    imageVector = MetrolistIcons.Outlined.Fullscreen,
+                                    contentDescription =
+                                        stringResource(Res.string.listen_together_chat_expand),
+                                )
+                            }
+                        }
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(24.dp),
                             color = MaterialTheme.colorScheme.surfaceContainer,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                if (chatMessages.isEmpty()) {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Box(
-                                            modifier =
-                                                Modifier
-                                                    .size(48.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Color(0xFF22C55E).copy(alpha = 0.16f)),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(
-                                                imageVector = MetrolistIcons.Rounded.Mic,
-                                                contentDescription = null,
-                                                tint = Color(0xFF22C55E),
-                                                modifier = Modifier.size(24.dp),
-                                            )
-                                        }
-                                        Text(
-                                            stringResource(Res.string.listen_together_chat_empty),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            textAlign = TextAlign.Center,
-                                        )
-                                    }
-                                } else {
-                                    // Area chat bisa discroll sendiri: riwayat
-                                    // digulir ke atas, pesan lama tidak hilang.
-                                    LazyColumn(
-                                        state = chatListState,
-                                        modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        itemsIndexed(
-                                            chatMessages,
-                                            key = { _, message ->
-                                                message.messageId.ifBlank {
-                                                    message.text + message.sentAtMs.toString()
-                                                }
-                                            },
-                                        ) { index, message ->
-                                            RoomChatMessage(
-                                                message = message,
-                                                isOwn = message.fromUserId.isNotBlank() && message.fromUserId == currentUserId,
-                                                animateIn = index == chatMessages.lastIndex,
-                                                onRetry = { manager.resendChatMessage(message.messageId) },
-                                                onReply = {
-                                                    editingMessage = null
-                                                    replyingTo = message
-                                                },
-                                                onEdit = {
-                                                    replyingTo = null
-                                                    editingMessage = message
-                                                },
-                                                onDelete = { manager.deleteChatMessage(message.messageId) },
-                                            )
-                                        }
-                                    }
-                                }
-                                if (chatOffline) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .background(MaterialTheme.colorScheme.errorContainer)
-                                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    ) {
-                                        Text(
-                                            stringResource(Res.string.listen_together_chat_offline),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        TextButton(onClick = manager::reconnectRoom, shapes = ButtonDefaults.shapes()) {
-                                            Text(stringResource(Res.string.listen_together_reconnect))
-                                        }
-                                    }
-                                }
-                                RoomChatInput(
-                                    onSend = { text ->
-                                        val editing = editingMessage
-                                        val sent =
-                                            if (editing != null) {
-                                                manager.editChatMessage(editing.messageId, text)
-                                            } else {
-                                                manager.sendChatMessage(text, replyTo = replyingTo)
-                                            }
-                                        if (sent) {
-                                            editingMessage = null
-                                            replyingTo = null
-                                        }
-                                        sent
-                                    },
-                                    enabled = !chatOffline,
-                                    bannerText =
-                                        when {
-                                            editingMessage != null ->
-                                                stringResource(Res.string.listen_together_chat_editing)
-                                            replyingTo != null ->
-                                                stringResource(
-                                                    Res.string.listen_together_chat_replying_to,
-                                                    replyingTo!!.fromUsername,
-                                                ) + ": " + replyingTo!!.text
-                                            else -> null
+                            RoomChatPanel(
+                                messages = chatMessages,
+                                currentUserId = currentUserId,
+                                myUsername = myUsername,
+                                mentionCandidates = mentionCandidates,
+                                chatOffline = chatOffline,
+                                listState = chatListState,
+                                listModifier = Modifier.heightIn(max = 340.dp),
+                                onRetry = { manager.resendChatMessage(it.messageId) },
+                                onReply = {
+                                    editingMessage = null
+                                    replyingTo = it
+                                },
+                                onEdit = {
+                                    replyingTo = null
+                                    editingMessage = it
+                                    chatDraft = it.text
+                                },
+                                onDelete = { manager.deleteChatMessage(it.messageId) },
+                                onReconnect = manager::reconnectRoom,
+                                onSend = sendChatMessage,
+                                bannerText = chatBannerText,
+                                onCancelBanner = {
+                                    if (editingMessage != null) chatDraft = ""
+                                    editingMessage = null
+                                    replyingTo = null
+                                },
+                                draft = chatDraft,
+                                onDraftChange = { chatDraft = it },
+                                inputModifier =
+                                    Modifier
+                                        .bringIntoViewRequester(chatBringIntoView)
+                                        .onGloballyPositioned { coordinates ->
+                                            val bounds = coordinates.boundsInWindow()
+                                            chatInputTop = bounds.top
+                                            chatInputBottom = bounds.bottom
                                         },
-                                    onCancelBanner = {
-                                        editingMessage = null
-                                        replyingTo = null
-                                    },
-                                    initialText = editingMessage?.text.orEmpty(),
-                                    inputKey = editingMessage?.messageId ?: "chat-input",
-                                    modifier =
-                                        Modifier
-                                            .bringIntoViewRequester(chatBringIntoView)
-                                            .onGloballyPositioned { coordinates ->
-                                                val bounds = coordinates.boundsInWindow()
-                                                chatInputTop = bounds.top
-                                                chatInputBottom = bounds.bottom
-                                            },
+                                modifier = Modifier.padding(12.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            if (showChatFullscreen) {
+                LaunchedEffect(chatMessages.size) {
+                    if (chatMessages.isNotEmpty()) {
+                        fullscreenChatListState.scrollToItem(chatMessages.lastIndex)
+                    }
+                }
+                Dialog(
+                    onDismissRequest = { showChatFullscreen = false },
+                    properties = DialogProperties(usePlatformDefaultWidth = false),
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
+                        Column(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                                    .imePadding()
+                                    .padding(horizontal = ListenTogetherScreenPadding, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.listen_together_chat_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false,
                                 )
+                                IconButton(
+                                    onClick = { showChatFullscreen = false },
+                                    shapes = IconButtonDefaults.shapes(),
+                                    modifier = Modifier.tvFocusHighlight(CircleShape),
+                                ) {
+                                    Icon(
+                                        imageVector = MetrolistIcons.Outlined.FullscreenExit,
+                                        contentDescription = stringResource(Res.string.close),
+                                    )
+                                }
                             }
+                            RoomChatPanel(
+                                messages = chatMessages,
+                                currentUserId = currentUserId,
+                                myUsername = myUsername,
+                                mentionCandidates = mentionCandidates,
+                                chatOffline = chatOffline,
+                                listState = fullscreenChatListState,
+                                listModifier = Modifier.weight(1f),
+                                fillHeight = true,
+                                onRetry = { manager.resendChatMessage(it.messageId) },
+                                onReply = {
+                                    editingMessage = null
+                                    replyingTo = it
+                                },
+                                onEdit = {
+                                    replyingTo = null
+                                    editingMessage = it
+                                    chatDraft = it.text
+                                },
+                                onDelete = { manager.deleteChatMessage(it.messageId) },
+                                onReconnect = manager::reconnectRoom,
+                                onSend = sendChatMessage,
+                                bannerText = chatBannerText,
+                                onCancelBanner = {
+                                    if (editingMessage != null) chatDraft = ""
+                                    editingMessage = null
+                                    replyingTo = null
+                                },
+                                draft = chatDraft,
+                                onDraftChange = { chatDraft = it },
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }
@@ -2508,16 +3087,181 @@ private fun NowPlayingCard(
     }
 }
 
+/**
+ * Isi obrolan room: daftar pesan + input. Dipakai chat ringkas di layar
+ * room dan chat layar penuh, jadi keduanya selalu sama persis.
+ */
+@Composable
+private fun RoomChatPanel(
+    messages: List<ListenTogetherChatMessage>,
+    currentUserId: String?,
+    myUsername: String,
+    mentionCandidates: List<String>,
+    chatOffline: Boolean,
+    listState: LazyListState,
+    listModifier: Modifier,
+    onRetry: (ListenTogetherChatMessage) -> Unit,
+    onReply: (ListenTogetherChatMessage) -> Unit,
+    onEdit: (ListenTogetherChatMessage) -> Unit,
+    onDelete: (ListenTogetherChatMessage) -> Unit,
+    onReconnect: () -> Unit,
+    onSend: (String) -> Boolean,
+    bannerText: String?,
+    onCancelBanner: () -> Unit,
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    inputModifier: Modifier = Modifier,
+    fillHeight: Boolean = false,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (messages.isEmpty()) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (fillHeight) Modifier.weight(1f) else Modifier)
+                        .padding(vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF22C55E).copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Rounded.Mic,
+                        contentDescription = null,
+                        tint = Color(0xFF22C55E),
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Text(
+                    stringResource(Res.string.listen_together_chat_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        } else {
+            // Area chat bisa discroll sendiri: riwayat digulir ke atas,
+            // pesan lama tidak hilang.
+            LazyColumn(
+                state = listState,
+                modifier = listModifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                itemsIndexed(
+                    messages,
+                    key = { _, message ->
+                        message.messageId.ifBlank {
+                            message.text + message.sentAtMs.toString()
+                        }
+                    },
+                ) { index, message ->
+                    RoomChatMessage(
+                        message = message,
+                        isOwn = message.fromUserId.isNotBlank() && message.fromUserId == currentUserId,
+                        myUsername = myUsername,
+                        animateIn = index == messages.lastIndex,
+                        onRetry = { onRetry(message) },
+                        onReply = { onReply(message) },
+                        onEdit = { onEdit(message) },
+                        onDelete = { onDelete(message) },
+                    )
+                }
+            }
+        }
+        if (chatOffline) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    stringResource(Res.string.listen_together_chat_offline),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onReconnect, shapes = ButtonDefaults.shapes()) {
+                    Text(
+                        stringResource(Res.string.listen_together_reconnect),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
+        RoomChatInput(
+            draft = draft,
+            onDraftChange = onDraftChange,
+            onSend = onSend,
+            enabled = !chatOffline,
+            bannerText = bannerText,
+            onCancelBanner = onCancelBanner,
+            mentionCandidates = mentionCandidates,
+            modifier = inputModifier,
+        )
+    }
+}
+
 @Composable
 private fun RoomChatMessage(
     message: ListenTogetherChatMessage,
     isOwn: Boolean,
+    myUsername: String = "",
     animateIn: Boolean = false,
     onRetry: () -> Unit = {},
     onReply: () -> Unit = {},
     onEdit: () -> Unit = {},
     onDelete: () -> Unit = {},
 ) {
+    // Pesan system (gabung/keluar) tampil sebagai baris tengah kecil,
+    // bukan bubble, dan tidak bisa dibalas/diedit.
+    if (message.system) {
+        val systemText =
+            when (message.systemKind) {
+                "joined" -> stringResource(Res.string.listen_together_chat_joined, message.fromUsername)
+                "left" -> stringResource(Res.string.listen_together_chat_left, message.fromUsername)
+                else -> message.text.ifBlank { message.fromUsername }
+            }
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Text(
+                    text = systemText,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+        }
+        return
+    }
+    val mentionsMe =
+        !isOwn && myUsername.isNotBlank() &&
+            message.mentions.any { it.equals(myUsername, ignoreCase = true) }
     var menuExpanded by remember(message.messageId) { mutableStateOf(false) }
     var shown by remember(message.messageId) { mutableStateOf(!animateIn) }
     val swipeOffset = remember(message.messageId) { Animatable(0f) }
@@ -2545,19 +3289,22 @@ private fun RoomChatMessage(
                     when {
                         failed -> MaterialTheme.colorScheme.errorContainer
                         isOwn -> Color(0xFF22C55E)
+                        mentionsMe -> MaterialTheme.colorScheme.primaryContainer
                         else -> Color(0xFF1A1F1A)
                     },
                 contentColor =
                     when {
                         failed -> MaterialTheme.colorScheme.onErrorContainer
                         isOwn -> Color.Black
+                        mentionsMe -> MaterialTheme.colorScheme.onPrimaryContainer
                         else -> Color(0xFFF2F5F2)
                     },
                 border =
-                    if (isOwn) {
-                        null
-                    } else {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    when {
+                        mentionsMe ->
+                            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                        isOwn -> null
+                        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     },
                 modifier =
                     Modifier
@@ -2626,7 +3373,20 @@ private fun RoomChatMessage(
                             }
                         }
                     }
-                    Text(message.text, style = MaterialTheme.typography.bodyMedium)
+                    if (mentionsMe) {
+                        Text(
+                            text = "@ " + stringResource(Res.string.listen_together_chat_mentions_you),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    Text(
+                        text = mentionAnnotatedText(message.text, message.mentions),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -2701,6 +3461,44 @@ private fun RoomChatMessage(
     }
 }
 
+/**
+ * Teks pesan dengan @nama yang ditag ditegaskan (bobot medium + warna
+ * utama) supaya tag gampang terlihat di bubble.
+ */
+@Composable
+private fun mentionAnnotatedText(
+    text: String,
+    mentions: List<String>,
+): AnnotatedString {
+    if (mentions.isEmpty() || text.isBlank()) return AnnotatedString(text)
+    val mentionColor = MaterialTheme.colorScheme.primary
+    return remember(text, mentions, mentionColor) {
+        buildAnnotatedString {
+            var index = 0
+            while (index < text.length) {
+                val match =
+                    mentions
+                        .mapNotNull { name ->
+                            val tag = "@" + name
+                            val at = text.indexOf(tag, index, ignoreCase = true)
+                            if (at >= 0) at to tag.length else null
+                        }.minByOrNull { it.first }
+                if (match == null) {
+                    append(text.substring(index))
+                    break
+                }
+                if (match.first > index) append(text.substring(index, match.first))
+                withStyle(
+                    SpanStyle(color = mentionColor, fontWeight = FontWeight.Medium),
+                ) {
+                    append(text.substring(match.first, match.first + match.second))
+                }
+                index = match.first + match.second
+            }
+        }
+    }
+}
+
 private fun chatTimeLabel(sentAtMs: Long): String {
     if (sentAtMs <= 0L) return ""
     val time = Instant.fromEpochMilliseconds(sentAtMs).toLocalDateTime(TimeZone.currentSystemDefault()).time
@@ -2709,19 +3507,38 @@ private fun chatTimeLabel(sentAtMs: Long): String {
 
 @Composable
 private fun RoomChatInput(
+    draft: String,
+    onDraftChange: (String) -> Unit,
     onSend: (String) -> Boolean,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
     bannerText: String? = null,
     onCancelBanner: () -> Unit = {},
-    initialText: String = "",
-    inputKey: String = "chat-input",
+    mentionCandidates: List<String> = emptyList(),
 ) {
-    var draft by remember(inputKey) { mutableStateOf(initialText) }
     val sendLabel = stringResource(Res.string.listen_together_chat_send)
     val send: () -> Unit = {
-        if (enabled && draft.isNotBlank() && onSend(draft)) draft = ""
+        if (enabled && draft.isNotBlank() && onSend(draft)) onDraftChange("")
     }
+    // Tag member: "@" terakhir yang belum diikuti spasi membuka saran
+    // member; ketuk saran menyisipkan "@nama " menggantikan ketikan itu.
+    val mentionAt = draft.lastIndexOf('@')
+    val mentionQuery =
+        if (mentionAt >= 0 && (mentionAt == 0 || draft[mentionAt - 1].isWhitespace())) {
+            draft.substring(mentionAt + 1).takeIf { query ->
+                query.none { it.isWhitespace() }
+            }
+        } else {
+            null
+        }
+    val mentionSuggestions =
+        if (mentionQuery == null) {
+            emptyList()
+        } else {
+            mentionCandidates
+                .filter { it.contains(mentionQuery, ignoreCase = true) }
+                .take(6)
+        }
     Column(modifier = modifier.fillMaxWidth().imePadding()) {
         if (bannerText != null) {
             Row(
@@ -2742,52 +3559,106 @@ private fun RoomChatInput(
                 }
             }
         }
+        if (mentionSuggestions.isNotEmpty()) {
+            val suggestionsScroll = rememberScrollState()
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(suggestionsScroll)
+                        .padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                mentionSuggestions.forEach { name ->
+                    Surface(
+                        onClick = {
+                            onDraftChange(
+                                draft.substring(0, mentionAt) + "@" + name + " ",
+                            )
+                        },
+                        enabled = enabled,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = name.firstOrNull()?.uppercaseChar()?.toString().orEmpty(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                            Text(
+                                text = "@" + name,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
+                }
+            }
+        }
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             OutlinedTextField(
-            value = draft,
-            onValueChange = { draft = it },
-            enabled = enabled,
-            // Windows: Enter kirim, Shift+Enter baris baru.
-            modifier =
-                Modifier.weight(1f).onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown &&
-                        (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
-                        !event.isShiftPressed
-                    ) {
-                        send()
-                        true
-                    } else {
-                        false
-                    }
-                },
-            placeholder = { Text(stringResource(Res.string.listen_together_chat_placeholder)) },
-            maxLines = 4,
-            keyboardOptions =
-                KeyboardOptions(imeAction = ImeAction.Send, capitalization = KeyboardCapitalization.Sentences),
-            keyboardActions = KeyboardActions(onSend = { send() }),
-            shape = RoundedCornerShape(24.dp),
-        )
-        FilledIconButton(
-            onClick = send,
-            enabled = enabled && draft.isNotBlank(),
-            modifier = Modifier.size(48.dp),
-            shape = CircleShape,
-            colors =
-                IconButtonDefaults.filledIconButtonColors(
-                    containerColor = Color(0xFF22C55E),
-                    contentColor = Color.Black,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-        ) {
-            Icon(
-                imageVector = MetrolistIcons.AutoMirrored.Filled.Send,
-                contentDescription = sendLabel,
-                modifier = Modifier.size(22.dp),
+                value = draft,
+                onValueChange = onDraftChange,
+                enabled = enabled,
+                // Windows: Enter kirim, Shift+Enter baris baru.
+                modifier =
+                    Modifier.weight(1f).onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown &&
+                            (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                            !event.isShiftPressed
+                        ) {
+                            send()
+                            true
+                        } else {
+                            false
+                        }
+                    },
+                placeholder = { Text(stringResource(Res.string.listen_together_chat_placeholder)) },
+                maxLines = 4,
+                keyboardOptions =
+                    KeyboardOptions(imeAction = ImeAction.Send, capitalization = KeyboardCapitalization.Sentences),
+                keyboardActions = KeyboardActions(onSend = { send() }),
+                shape = RoundedCornerShape(24.dp),
             )
+            FilledIconButton(
+                onClick = send,
+                enabled = enabled && draft.isNotBlank(),
+                modifier = Modifier.size(48.dp),
+                shape = CircleShape,
+                colors =
+                    IconButtonDefaults.filledIconButtonColors(
+                        containerColor = Color(0xFF22C55E),
+                        contentColor = Color.Black,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+            ) {
+                Icon(
+                    imageVector = MetrolistIcons.AutoMirrored.Filled.Send,
+                    contentDescription = sendLabel,
+                    modifier = Modifier.size(22.dp),
+                )
             }
         }
     }
@@ -3124,6 +3995,11 @@ private fun RoomCodeCard(
     }
 }
 
+/**
+ * Daftar member room: avatar inisial, nama, badge Host, titik
+ * online/offline, dan ikon mic bila mic member menyala. Menu titik tiga
+ * tetap memuat keluarkan/blokir seperti sebelumnya.
+ */
 @Composable
 private fun ConnectedUsersCard(
     users: List<UserInfo>,
@@ -3134,24 +4010,27 @@ private fun ConnectedUsersCard(
     onKick: (String) -> Unit,
     onBlock: (UserInfo) -> Unit,
 ) {
-    val scrollState = rememberScrollState()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .carouselScroll(scrollState)
-                    .horizontalScroll(scrollState)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            users.forEach { user ->
+        Column(modifier = Modifier.padding(vertical = 6.dp)) {
+            users.forEachIndexed { index, user ->
                 key(user.userId) {
+                    if (index > 0) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 72.dp, end = 16.dp)
+                                    .height(1.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                        )
+                    }
                     val isSelf = user.userId == currentUserId
-                    ConnectedUserAvatar(
+                    MemberRow(
                         user = user,
                         isHost = user.userId == hostId,
                         micEnabled = voiceMicByUser[user.userId] == true,
@@ -3167,7 +4046,7 @@ private fun ConnectedUsersCard(
 }
 
 @Composable
-private fun ConnectedUserAvatar(
+private fun MemberRow(
     user: UserInfo,
     isHost: Boolean,
     micEnabled: Boolean = false,
@@ -3176,23 +4055,23 @@ private fun ConnectedUserAvatar(
     onKick: () -> Unit,
     onBlock: () -> Unit,
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
+    var menuExpanded by remember(user.userId) { mutableStateOf(false) }
     val hasMenu = showKick || showBlock
     val containerColor =
         if (user.isConnected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
     val contentColor =
         if (user.isConnected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Box {
-        Column(
+        Row(
             modifier =
                 Modifier
-                    .widthIn(min = 64.dp, max = 80.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(enabled = hasMenu) { menuExpanded = true },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .fillMaxWidth()
+                    .clickable(enabled = hasMenu) { menuExpanded = true }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(modifier = Modifier.size(56.dp)) {
+            Box(modifier = Modifier.size(44.dp)) {
                 Box(
                     modifier = Modifier.fillMaxSize().clip(CircleShape).background(containerColor),
                     contentAlignment = Alignment.Center,
@@ -3204,53 +4083,105 @@ private fun ConnectedUserAvatar(
                                 ?.uppercaseChar()
                                 ?.toString()
                                 .orEmpty(),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Medium,
                         color = contentColor,
                     )
                 }
+                // Titik online/offline di pojok avatar.
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(13.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                            .padding(2.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (user.isConnected) {
+                                    Color(0xFF22C55E)
+                                } else {
+                                    MaterialTheme.colorScheme.outline
+                                },
+                            ),
+                )
                 if (isHost) {
-                    HostCrownBadge(modifier = Modifier.align(Alignment.BottomEnd))
-                }
-                if (micEnabled) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomStart)
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = MetrolistIcons.Rounded.Mic,
-                            contentDescription = stringResource(Res.string.listen_together_voice_peer_mic_on, user.username),
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
+                    HostCrownBadge(modifier = Modifier.align(Alignment.TopEnd))
                 }
             }
-            Text(
-                text = user.username,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
-            when {
-                isHost && user.isConnected -> {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Text(
-                        text = stringResource(Res.string.listen_together_host),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        text = user.username,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (isHost) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.listen_together_host),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text =
+                        stringResource(
+                            if (user.isConnected) {
+                                Res.string.listen_together_member_online
+                            } else {
+                                Res.string.listen_together_member_offline
+                            },
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+            if (micEnabled) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Rounded.Mic,
+                        contentDescription =
+                            stringResource(Res.string.listen_together_voice_peer_mic_on, user.username),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
-
-                !user.isConnected -> {
-                    Text(
-                        text = stringResource(Res.string.listen_together_disconnected),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            }
+            if (hasMenu) {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.tvFocusHighlight(CircleShape),
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.MoreVert,
+                        contentDescription = user.username,
                     )
                 }
             }

@@ -27,6 +27,8 @@ object MessageTypes {
     const val APPROVE_SUGGESTION = "approve_suggestion"
     const val REJECT_SUGGESTION = "reject_suggestion"
     const val CLIENT_CAPABILITIES = "client_capabilities"
+    const val LIST_PUBLIC_ROOMS = "list_public_rooms"
+    const val SET_ROOM_PRIVACY = "set_room_privacy"
 
     const val ROOM_CREATED = "room_created"
     const val JOIN_REQUEST = "join_request"
@@ -56,6 +58,8 @@ object MessageTypes {
     const val VOICE_ANSWER = "voice_answer"
     const val VOICE_ICE = "voice_ice"
     const val VOICE_STATE = "voice_state"
+    const val PUBLIC_ROOMS = "public_rooms"
+    const val ROOM_PRIVACY_CHANGED = "room_privacy_changed"
 }
 
 object ProtocolFeatures {
@@ -72,6 +76,7 @@ object ProtocolFeatures {
     const val VOICE_SIGNALING = "voice_signaling"
     const val FAST_RECONNECT = "fast_reconnect"
     const val ROOM_REACTIONS = "room_reactions"
+    const val PUBLIC_ROOMS = "public_rooms"
 
     val supported =
         listOf(
@@ -88,6 +93,7 @@ object ProtocolFeatures {
             VOICE_SIGNALING,
             FAST_RECONNECT,
             ROOM_REACTIONS,
+            PUBLIC_ROOMS,
         )
 }
 
@@ -396,6 +402,55 @@ data class ChatMessagePayload(
     @SerialName("from_username") val fromUsername: String = "",
     val text: String,
     @SerialName("sent_at_ms") val sentAtMs: Long = 0L,
+    // Field 6: usernames mentioned with @name, matched against room members.
+    val mentions: List<String> = emptyList(),
+    // Field 7: relay-generated system notice, never a user bubble with
+    // reply/edit/delete markers.
+    val system: Boolean = false,
+    // Field 8: machine-readable system notice kind, e.g. "user_joined".
+    @SerialName("system_kind") val systemKind: String? = null,
+)
+
+/** Room visibility values carried by [RoomPrivacyPayload.visibility]. */
+object RoomVisibility {
+    const val PUBLIC = "public"
+    const val PRIVATE = "private"
+
+    val all = setOf(PUBLIC, PRIVATE)
+}
+
+/**
+ * One public room as listed for browsing. Field numbers match the nested
+ * summary inside the public_rooms payload in both hand-rolled codecs:
+ * 1 room_code, 2 host_name, 3 room_name, 4 member_count,
+ * 5 current_track_title, 6 require_approval.
+ */
+@Serializable
+data class PublicRoomSummary(
+    @SerialName("room_code") val roomCode: String,
+    @SerialName("host_name") val hostName: String,
+    @SerialName("room_name") val roomName: String? = null,
+    @SerialName("member_count") val memberCount: Int = 0,
+    @SerialName("current_track_title") val currentTrackTitle: String? = null,
+    @SerialName("require_approval") val requireApproval: Boolean = true,
+)
+
+/** Reply to list_public_rooms. Field 1 is the repeated room summary. */
+@Serializable
+data class PublicRoomsPayload(
+    val rooms: List<PublicRoomSummary> = emptyList(),
+)
+
+/**
+ * Room privacy, both directions: the host sends it as set_room_privacy and
+ * the relay broadcasts it back as room_privacy_changed. Field numbers:
+ * 1 visibility, 2 require_approval, 3 room_name.
+ */
+@Serializable
+data class RoomPrivacyPayload(
+    val visibility: String,
+    @SerialName("require_approval") val requireApproval: Boolean,
+    @SerialName("room_name") val roomName: String? = null,
 )
 
 @Serializable

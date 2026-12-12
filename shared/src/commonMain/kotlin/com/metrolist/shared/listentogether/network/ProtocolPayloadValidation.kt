@@ -16,6 +16,19 @@ internal fun validatePlaybackPayload(payload: Any?) {
             require(payload.text.isNotBlank()) { "Chat message text is blank" }
             require(payload.text.length <= MAX_CHAT_TEXT_LENGTH) { "Chat message text is too long" }
             require(payload.sentAtMs >= 0L) { "Invalid chat message timestamp" }
+            require(payload.mentions.size <= 100) { "Too many chat mentions" }
+            require(payload.mentions.all { it.isNotBlank() && it.length <= 200 }) { "Invalid chat mention" }
+            require((payload.systemKind?.length ?: 0) <= 100) { "Invalid chat system kind" }
+        }
+        is PublicRoomsPayload -> {
+            require(payload.rooms.size <= 1_000) { "Too many public rooms" }
+            require(payload.rooms.all { it.roomCode.isNotBlank() && it.memberCount >= 0 }) {
+                "Invalid public room summary"
+            }
+        }
+        is RoomPrivacyPayload -> {
+            require(payload.visibility in RoomVisibility.all) { "Unknown room visibility" }
+            require((payload.roomName?.length ?: 0) <= 200) { "Room name is too long" }
         }
         is PlaybackActionPayload -> validateNumbers(payload.position, payload.volume, payload.revision)
         is SyncStatePayload -> validateNumbers(payload.position, payload.volume, payload.revision)
@@ -41,7 +54,9 @@ internal fun payloadMatchesMessageType(
     payload: Any?,
 ): Boolean =
     when (msgType) {
-        MessageTypes.LEAVE_ROOM, MessageTypes.REQUEST_SYNC -> payload == null
+        MessageTypes.LEAVE_ROOM, MessageTypes.REQUEST_SYNC, MessageTypes.LIST_PUBLIC_ROOMS -> payload == null
+        MessageTypes.PUBLIC_ROOMS -> payload is PublicRoomsPayload
+        MessageTypes.SET_ROOM_PRIVACY, MessageTypes.ROOM_PRIVACY_CHANGED -> payload is RoomPrivacyPayload
         MessageTypes.CREATE_ROOM -> payload is CreateRoomPayload
         MessageTypes.JOIN_ROOM -> payload is JoinRoomPayload
         MessageTypes.APPROVE_JOIN -> payload is ApproveJoinPayload
@@ -134,6 +149,11 @@ internal val knownMessageTypes =
         MessageTypes.VOICE_ICE,
         MessageTypes.VOICE_STATE,
         MessageTypes.ROOM_REACTION,
+        MessageTypes.LIST_PUBLIC_ROOMS,
+        MessageTypes.PUBLIC_ROOMS,
+        MessageTypes.SET_ROOM_PRIVACY,
+        MessageTypes.ROOM_PRIVACY_CHANGED,
     )
 
-internal val payloadlessMessageTypes = setOf(MessageTypes.LEAVE_ROOM, MessageTypes.REQUEST_SYNC, MessageTypes.ACK)
+internal val payloadlessMessageTypes =
+    setOf(MessageTypes.LEAVE_ROOM, MessageTypes.REQUEST_SYNC, MessageTypes.ACK, MessageTypes.LIST_PUBLIC_ROOMS)

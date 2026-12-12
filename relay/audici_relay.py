@@ -37,6 +37,23 @@ terbatas (heart/star/music/headphones, ikon vektor di klien, tanpa
 emoji); relay memberi stempel pengirim + waktu server lalu menyebar ke
 anggota yang mendukung reaksi, termasuk pengirim sebagai konfirmasi.
 Klien lama tidak pernah dikirimi reaksi.
+Room global ("public_rooms"): host mengatur visibilitas room
+(public/private), perlu persetujuan gabung atau tidak, dan nama room
+("set_room_privacy" -> "room_privacy_changed"). Bawaan room private +
+perlu persetujuan. Room public, atau room yang tidak perlu persetujuan,
+bisa dimasuki langsung tanpa acc host. "list_public_rooms" (boleh di
+luar room) membalas "public_rooms" berisi ringkasan room public saja
+(maks 50, anggota terbanyak dulu); room private tidak pernah bocor di
+daftar itu. Pesan privasi hanya dikirim ke anggota yang mengiklankan
+fitur "public_rooms", pola yang sama dengan chat/reaksi, supaya klien
+lama tidak menerima tipe pesan yang tidak dikenalnya.
+Chat membawa mentions (field 6, hanya username anggota room, maks 10)
+dan penanda system (field 7/8). Penanda system dari klien selalu
+dipaksa mati; hanya relay yang membuat pesan system saat anggota
+bergabung ("joined", join langsung maupun yang disetujui host) atau
+keluar permanen ("left", leave/kick/masa tenggang habis), disiarkan ke
+anggota berfitur "room_chat" dan disimpan di riwayat chat. Putus
+sambungan dan sambung ulang bukan joined/left.
 Endpoint rencana: wss://mysika.my.id/audici/relay
 """
 import asyncio
@@ -67,10 +84,14 @@ CHAT_HISTORY_MAX = int(os.getenv("AUDICI_CHAT_HISTORY_MAX", "50"))
 JOIN_TIMEOUT_S = 120.0
 BUFFER_TIMEOUT_S = 15.0
 RATE_LIMIT = (60, 10.0)              # 60 pesan / 10 detik per koneksi
-SERVER_VERSION = "audici-relay/1.4"  # 1.1: chat, 1.2: voice, 1.3: sambung ulang cepat, 1.4: reaksi + antrean bareng
+SERVER_VERSION = "audici-relay/1.5"  # 1.1: chat, 1.2: voice, 1.3: sambung ulang cepat, 1.4: reaksi + antrean bareng, 1.5: room global
 FEATURES = ["request_id", "origin_tag", "drift_report", "desync_canary",
             "suggestion_ack", "replace_queue", "host_sequence", "track_revision",
-            "room_chat", "voice_signaling", "fast_reconnect", "room_reactions"]
+            "room_chat", "voice_signaling", "fast_reconnect", "room_reactions",
+            "public_rooms"]
+MAX_PUBLIC_ROOMS = 50
+MAX_ROOM_NAME = 60
+MAX_MENTIONS = 10
 MAX_VOICE_SIGNAL_BYTES = 32 * 1024   # sama dengan MAX_VOICE_SIGNAL_BYTES klien
 ROOM_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # tanpa I,L,O,0,1
 REACTION_KINDS = {"heart", "star", "music", "headphones"}  # sama dengan RoomReactions klien
@@ -275,7 +296,21 @@ def _enc_playback(p):
             .string(13, p.get("origin_user_id")).long(14, p.get("host_sequence", 0)).done())
 
 
-# skema sederhana: field -> (nama, jenis); jenis: s=str o=opt-str l=long b=bool f=float t=track r=room ss=[str] tt=[track]
+def decode_public_room_summary(f):
+    return {"room_code": f_str(f, 1), "host_name": f_str(f, 2),
+            "room_name": f_opt_str(f, 3), "member_count": f_long(f, 4),
+            "current_track_title": f_opt_str(f, 5),
+            "require_approval": f_bool(f, 6)}
+
+
+def encode_public_room_summary(s):
+    return (Writer().string(1, s.get("room_code")).string(2, s.get("host_name"))
+            .string(3, s.get("room_name")).long(4, s.get("member_count", 0))
+            .string(5, s.get("current_track_title"))
+            .bool(6, s.get("require_approval", False)).done())
+
+
+# skema sederhana: field -> (nama, jenis); jenis: s=str o=opt-str l=long b=bool f=float t=track r=room ss=[str] tt=[track] ps=[ringkasan room public]
 SCHEMAS = {
     "create_room": {1: ("username", "s")},
     "join_room": {1: ("room_code", "s"), 2: ("username", "s")},
@@ -321,7 +356,13 @@ SCHEMAS = {
     "server_restarting": {1: ("eta_ms", "l"), 2: ("reason", "o")},
     "suggestion_submitted": {1: ("suggestion_id", "s"), 2: ("track_info", "t")},
     "chat_message": {1: ("message_id", "s"), 2: ("from_user_id", "s"),
-                     3: ("from_username", "s"), 4: ("text", "s"), 5: ("sent_at_ms", "l")},
+                     3: ("from_username", "s"), 4: ("text", "s"), 5: ("sent_at_ms", "l"),
+                     6: ("mentions", "ss"), 7: ("system", "b"), 8: ("system_kind", "o")},
+    "public_rooms": {1: ("rooms", "ps")},
+    "set_room_privacy": {1: ("visibility", "s"), 2: ("require_approval", "b"),
+                         3: ("room_name", "o")},
+    "room_privacy_changed": {1: ("visibility", "s"), 2: ("require_approval", "b"),
+                             3: ("room_name", "o")},
     "voice_offer": {1: ("from_user_id", "s"), 2: ("target_user_id", "s"), 3: ("data", "s")},
     "voice_answer": {1: ("from_user_id", "s"), 2: ("target_user_id", "s"), 3: ("data", "s")},
     "voice_ice": {1: ("from_user_id", "s"), 2: ("target_user_id", "s"), 3: ("data", "s")},
@@ -329,7 +370,7 @@ SCHEMAS = {
     "room_reaction": {1: ("reaction_id", "s"), 2: ("from_user_id", "s"),
                       3: ("from_username", "s"), 4: ("kind", "s"), 5: ("sent_at_ms", "l")},
 }
-PAYLOADLESS = {"leave_room", "request_sync", "ack"}
+PAYLOADLESS = {"leave_room", "request_sync", "ack", "list_public_rooms"}
 KNOWN_TYPES = set(SCHEMAS) | PAYLOADLESS | {"playback_action", "sync_playback"}
 
 
@@ -355,6 +396,8 @@ def decode_payload(msg_type, data: bytes):
             out[name] = f_strs(f, num)
         elif kind == "tt":
             out[name] = [decode_track(t) for t in f_repeated(f, num)]
+        elif kind == "ps":
+            out[name] = [decode_public_room_summary(s) for s in f_repeated(f, num)]
         elif kind == "t":
             nested = f_nested(f, num)
             out[name] = decode_track(nested) if nested else None
@@ -388,6 +431,9 @@ def encode_payload(msg_type, p) -> bytes:
         elif kind == "tt":
             for t in v or []:
                 w.bytes(num, encode_track(t))
+        elif kind == "ps":
+            for s in v or []:
+                w.bytes(num, encode_public_room_summary(s))
         elif kind == "t":
             if v:
                 w.bytes(num, encode_track(v))
@@ -466,6 +512,9 @@ class Room:
         self.chat_history = deque(maxlen=CHAT_HISTORY_MAX)  # untuk putar ulang saat reconnect
         self.former_host_id = None  # host lama yang putus; berhak ambil alih saat reconnect
         self.host_disconnected_at = None
+        self.visibility = "private"   # "public" tampil di daftar room global
+        self.require_approval = True  # gabung perlu acc host (room public tetap langsung)
+        self.room_name = None
         self.promote_task = None
         self.lock = asyncio.Lock()
 
@@ -536,6 +585,39 @@ async def broadcast(room: Room, msg_type, payload, exclude_user_id=None, only_fe
                 pass
 
 
+def room_privacy_payload(room: Room):
+    return {"visibility": room.visibility,
+            "require_approval": room.require_approval,
+            "room_name": room.room_name}
+
+
+async def broadcast_room_privacy(room: Room):
+    # Hanya ke anggota yang mengiklankan public_rooms: klien lama tidak
+    # kenal tipe ini dan tidak boleh menerimanya (pola chat/reaksi).
+    await broadcast(room, "room_privacy_changed", room_privacy_payload(room),
+                    only_feature="public_rooms")
+
+
+def public_room_summary(room: Room):
+    host = room.members.get(room.host_id)
+    return {"room_code": room.code,
+            "host_name": host.username if host else "",
+            "room_name": room.room_name,
+            "member_count": len(room.members),
+            "current_track_title": (room.current_track or {}).get("title") or None,
+            "require_approval": room.require_approval}
+
+
+async def emit_system_chat(room: Room, user_id, username, kind):
+    """Pesan system joined/left buatan relay saja, bukan dari klien."""
+    chat = {"message_id": uuid.uuid4().hex, "from_user_id": user_id,
+            "from_username": username, "text": username,
+            "sent_at_ms": now_ms(), "mentions": [],
+            "system": True, "system_kind": kind}
+    room.chat_history.append(chat)
+    await broadcast(room, "chat_message", chat, only_feature="room_chat")
+
+
 def valid_username(name):
     return isinstance(name, str) and 1 <= len(name.strip()) <= 64
 
@@ -594,6 +676,7 @@ async def remove_member(room: Room, user_id, notify=True):
         return
     if notify:
         await broadcast(room, "user_left", {"user_id": user_id, "username": member.username})
+        await emit_system_chat(room, user_id, member.username, "left")
     if room.host_id == user_id:
         # Utamakan anggota yang sedang tersambung supaya room tetap bisa jalan.
         connected = [m for m in room.members.values() if m.conn is not None]
@@ -860,6 +943,37 @@ def apply_playback(room: Room, p, origin_user_id):
     return out
 
 
+async def admit_member(room: Room, conn: Conn, user_id, username):
+    """Masukkan anggota baru: join langsung (public/tanpa acc) dan yang
+    disetujui host lewat jalur yang sama persis."""
+    member = Member(user_id, username, secrets.token_urlsafe(32))
+    member.conn = conn
+    room.members[member.user_id] = member
+    TOKENS[member.token] = (room.code, member.user_id)
+    conn.room, conn.user_id = room, member.user_id
+    await conn.send("join_approved",
+                    {"room_code": room.code, "user_id": member.user_id,
+                     "session_token": member.token, "state": room.state()})
+    await broadcast(room, "user_joined", {"user_id": member.user_id, "username": username},
+                    exclude_user_id=member.user_id)
+    if "public_rooms" in conn.features:
+        try:
+            await conn.send("room_privacy_changed", room_privacy_payload(room))
+        except Exception:
+            pass
+    await emit_system_chat(room, member.user_id, username, "joined")
+    if "voice_signaling" in conn.features:
+        for other in list(room.members.values()):
+            if other.user_id != member.user_id and other.conn is not None:
+                try:
+                    await conn.send("voice_state",
+                                    {"user_id": other.user_id,
+                                     "mic_enabled": other.mic_enabled})
+                except Exception:
+                    break
+    return member
+
+
 # --- handler per pesan ---
 
 async def handle(conn: Conn, msg_type, payload, request_id):
@@ -893,6 +1007,17 @@ async def handle(conn: Conn, msg_type, payload, request_id):
                          "state_mismatch": mismatch}, request_id)
         return
 
+    if msg_type == "list_public_rooms":
+        # Boleh di luar maupun di dalam room. Hanya room public yang
+        # tampil; room private tidak bocor sama sekali.
+        public = [r for r in ROOMS.values() if r.visibility == "public"]
+        public.sort(key=lambda r: (-len(r.members), r.code))
+        await conn.send("public_rooms",
+                        {"rooms": [public_room_summary(r)
+                                   for r in public[:MAX_PUBLIC_ROOMS]]},
+                        request_id)
+        return
+
     if msg_type == "create_room":
         if room is not None:
             return await conn.error("already_in_room", "You are already in a room", request_id)
@@ -923,6 +1048,12 @@ async def handle(conn: Conn, msg_type, payload, request_id):
             return await conn.error("room_not_found", "Room not found", request_id)
         if len(room.members) + len(room.pending) >= MAX_MEMBERS:
             return await conn.error("room_full", "Room is full", request_id)
+        if room.visibility == "public" or not room.require_approval:
+            # Room global / tanpa acc: langsung masuk, tanpa join_request
+            # ke host, walau host sedang putus.
+            await admit_member(room, conn, uuid.uuid4().hex,
+                               payload["username"].strip())
+            return
         # Host sedang putus: permintaan tetap diantrekan (batas JOIN_TIMEOUT_S)
         # dan diteruskan begitu host kembali atau host sementara terpilih.
         pending_id = uuid.uuid4().hex
@@ -1028,6 +1159,20 @@ async def handle(conn: Conn, msg_type, payload, request_id):
         await remove_member(room, user_id)
         return
 
+    if msg_type == "set_room_privacy":
+        if not is_host:
+            return await conn.error("not_host", "Only the host can do that", request_id)
+        visibility = (payload.get("visibility") or "").strip()
+        room_name = (payload.get("room_name") or "").strip() or None
+        if visibility not in ("public", "private") or \
+                (room_name is not None and len(room_name) > MAX_ROOM_NAME):
+            return await conn.error("invalid_payload", "Invalid room privacy", request_id)
+        room.visibility = visibility
+        room.require_approval = bool(payload.get("require_approval"))
+        room.room_name = room_name
+        await broadcast_room_privacy(room)
+        return
+
     if msg_type in ("approve_join", "reject_join"):
         if not is_host:
             return await conn.error("not_host", "Only the host can do that", request_id)
@@ -1040,25 +1185,7 @@ async def handle(conn: Conn, msg_type, payload, request_id):
         if msg_type == "reject_join":
             await guest_conn.send("join_rejected", {"reason": payload.get("reason") or "Rejected by host"})
             return
-        member = Member(payload["user_id"], username, secrets.token_urlsafe(32))
-        member.conn = guest_conn
-        room.members[member.user_id] = member
-        TOKENS[member.token] = (room.code, member.user_id)
-        guest_conn.room, guest_conn.user_id = room, member.user_id
-        await guest_conn.send("join_approved",
-                              {"room_code": room.code, "user_id": member.user_id,
-                               "session_token": member.token, "state": room.state()})
-        await broadcast(room, "user_joined", {"user_id": member.user_id, "username": username},
-                        exclude_user_id=member.user_id)
-        if "voice_signaling" in guest_conn.features:
-            for other in list(room.members.values()):
-                if other.user_id != member.user_id and other.conn is not None:
-                    try:
-                        await guest_conn.send("voice_state",
-                                              {"user_id": other.user_id,
-                                               "mic_enabled": other.mic_enabled})
-                    except Exception:
-                        break
+        await admit_member(room, guest_conn, payload["user_id"], username)
         return
 
     if msg_type == "playback_action":
@@ -1137,9 +1264,19 @@ async def handle(conn: Conn, msg_type, payload, request_id):
         if any(c["message_id"] == message_id and c["from_user_id"] == user_id
                for c in room.chat_history):
             return  # kiriman ulang sesudah reconnect; sudah tersimpan dan tersebar
+        # Mentions hanya username anggota room (unik, maks 10); penanda
+        # system dari klien dipaksa mati supaya tidak bisa memalsukan
+        # pesan joined/left buatan relay.
+        member_names = {m.username for m in room.members.values()}
+        mentions = []
+        for name in payload.get("mentions") or []:
+            if isinstance(name, str) and name in member_names \
+                    and name not in mentions and len(mentions) < MAX_MENTIONS:
+                mentions.append(name)
         chat = {"message_id": message_id,
                 "from_user_id": user_id, "from_username": member.username,
-                "text": text, "sent_at_ms": now_ms()}
+                "text": text, "sent_at_ms": now_ms(), "mentions": mentions,
+                "system": False, "system_kind": None}
         room.chat_history.append(chat)
         await broadcast(room, "chat_message", chat, only_feature="room_chat")
         return

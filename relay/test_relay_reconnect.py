@@ -116,10 +116,12 @@ def simple(payload, spec):
             out[num] = f[num][0] if num in f else 0
         elif kind == "b":
             out[num] = bool(f[num][0]) if num in f else False
+        elif kind == "ss":
+            out[num] = [v.decode() for v in f.get(num, [])]
     return out
 
 
-CHAT = {1: "s", 2: "s", 3: "s", 4: "s", 5: "l"}
+CHAT = {1: "s", 2: "s", 3: "s", 4: "s", 5: "l", 6: "ss", 7: "b", 8: "s"}
 
 
 class Client:
@@ -261,8 +263,13 @@ async def main():
     for mid in ("m1", "m2"):
         raw = await guest.wait("chat_message", pred=lambda p, m=mid: simple(p, CHAT)[1] == m)
         seen.append(simple(raw, CHAT)[1])
+    # pesan system joined ikut tersimpan di riwayat dan diputar ulang
+    raw = await guest.wait(
+        "chat_message", pred=lambda p: simple(p, CHAT)[8] == "joined")
+    joined = simple(raw, CHAT)
+    assert joined[7] is True and joined[4] == "Guest", joined
     await guest.assert_none("chat_message", timeout=0.6)
-    print(f"PASS chat terakhir diputar ulang sekali saja: {seen}")
+    print(f"PASS chat terakhir diputar ulang sekali saja: {seen} + system joined")
     raw = await guest.wait("voice_state", pred=lambda p: simple(p, {1: "s"})[1] == host_id)
     assert simple(raw, {2: "b"})[2] is True
     print("PASS status mic host pulih di guest sesudah reconnect")

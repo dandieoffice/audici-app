@@ -135,8 +135,13 @@ fun playbackCrossfadeDurationMs(
 fun playbackCrossfadeGains(progress: Float): Pair<Float, Float> {
     if (!progress.isFinite() || progress <= 0f) return 1f to 0f
     if (progress >= 1f) return 0f to 1f
-    // Equal-power gains keep the summed loudness of two unrelated songs constant; amplitude-linear gains dip 3 dB mid-fade.
-    val angle = progress * (PI.toFloat() / 2f)
+    // Smootherstep (quintic) easing on the progress first: the fade eases in
+    // and out with zero slope at both ends, so neither song audibly jumps in
+    // or drops off, while the middle of the fade moves a little faster.
+    // Equal-power gains on the eased progress keep the summed loudness of two
+    // unrelated songs constant; amplitude-linear gains dip 3 dB mid-fade.
+    val eased = progress * progress * progress * (progress * (progress * 6f - 15f) + 10f)
+    val angle = eased * (PI.toFloat() / 2f)
     return cos(angle).coerceIn(0f, 1f) to sin(angle).coerceIn(0f, 1f.nextDown())
 }
 

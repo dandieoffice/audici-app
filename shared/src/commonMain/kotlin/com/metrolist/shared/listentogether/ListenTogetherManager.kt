@@ -31,15 +31,19 @@ import com.metrolist.shared.listentogether.network.PlaybackActionPayload
 import com.metrolist.shared.listentogether.network.PlaybackActions
 import com.metrolist.shared.listentogether.network.PongPayload
 import com.metrolist.shared.listentogether.network.ProtocolFeatures
+import com.metrolist.shared.listentogether.network.PublicRoomSummary
+import com.metrolist.shared.listentogether.network.PublicRoomsPayload
 import com.metrolist.shared.listentogether.network.ReconnectPayload
 import com.metrolist.shared.listentogether.network.ReconnectedPayload
 import com.metrolist.shared.listentogether.network.RejectJoinPayload
 import com.metrolist.shared.listentogether.network.RejectSuggestionPayload
 import com.metrolist.shared.listentogether.network.RejectionReasons
 import com.metrolist.shared.listentogether.network.RoomCreatedPayload
+import com.metrolist.shared.listentogether.network.RoomPrivacyPayload
 import com.metrolist.shared.listentogether.network.RoomReactionPayload
 import com.metrolist.shared.listentogether.network.RoomReactions
 import com.metrolist.shared.listentogether.network.RoomState
+import com.metrolist.shared.listentogether.network.RoomVisibility
 import com.metrolist.shared.listentogether.network.ServerCapabilities
 import com.metrolist.shared.listentogether.network.ServerClock
 import com.metrolist.shared.listentogether.network.ServerRestartingPayload
@@ -222,7 +226,17 @@ class ListenTogetherManager(
         const val MAX_TRACKED_REQUESTS = 128
         const val SYNC_RETRY_DELAY_MS = 1_100L
         val BACKGROUND_REQUEST_TYPES =
-            setOf(MessageTypes.PLAYBACK_ACTION, MessageTypes.BUFFER_READY, MessageTypes.REQUEST_SYNC, MessageTypes.PING)
+            setOf(
+                MessageTypes.PLAYBACK_ACTION,
+                MessageTypes.BUFFER_READY,
+                MessageTypes.REQUEST_SYNC,
+                MessageTypes.PING,
+                // Relay lama yang belum kenal room publik menolak dua
+                // permintaan ini; penolakannya dicatat saja, room dan
+                // sambungan yang lagi jalan tidak boleh ikut putus.
+                MessageTypes.LIST_PUBLIC_ROOMS,
+                MessageTypes.SET_ROOM_PRIVACY,
+            )
         const val SESSION_SEPARATOR = "\n---\n"
         const val LIST_SEPARATOR = "\n"
     }
@@ -360,6 +374,19 @@ class ListenTogetherManager(
 
     private val _chatMessages = MutableStateFlow<List<ListenTogetherChatMessage>>(emptyList())
     val chatMessages: StateFlow<List<ListenTogetherChatMessage>> = _chatMessages.asStateFlow()
+    private val _publicRooms = MutableStateFlow<List<PublicRoomSummary>>(emptyList())
+
+    /** Public rooms from the last list_public_rooms reply, newest reply wins. */
+    val publicRooms: StateFlow<List<PublicRoomSummary>> = _publicRooms.asStateFlow()
+    private val _roomPrivacy =
+        MutableStateFlow(RoomPrivacyPayload(RoomVisibility.PRIVATE, requireApproval = true))
+
+    /**
+     * Privacy of the current room. Defaults to private with approval and
+     * resets to that when leaving; the relay's room_privacy_changed
+     * broadcast is the confirmed value.
+     */
+    val roomPrivacy: StateFlow<RoomPrivacyPayload> = _roomPrivacy.asStateFlow()
     private val _reactions = MutableStateFlow<List<AuDuoReaction>>(emptyList())
 
     /** Floating room reactions, newest last; each prunes itself after its animation. */
@@ -457,6 +484,17 @@ class ListenTogetherManager(
 
     @Volatile
     private var pendingAction: PendingAction? = null
+
+    // list_public_rooms diminta tapi sambungan belum siap; dikirim begitu
+    // transport tersambung, boleh dari luar room.
+    @Volatile
+    private var pendingPublicRoomsRequest = false
+
+    // Pilihan privasi host buat room yang lagi dibuat / lagi jalan.
+    // Dikirim sesudah room_created dan diulang pas host tersambung ulang
+    // atau room dibuat ulang di relay cadangan; dibuang pas keluar room.
+    @Volatile
+    private var pendingRoomPrivacy: RoomPrivacyPayload? = null
 
     @Volatile
     private var awaitingRoomResponse = false
@@ -623,9 +661,14 @@ class ListenTogetherManager(
     }
 
     fun connect() {
-        if (sessionReconnectSuppressed && !hasPendingRoomRequest && !_isInRoom.value) return
+        if (sessionReconnectSuppressed && !hasPendingRoomRequest && !_isInRoom.value &&
+            !pendingPublicRoomsRequest
+        ) {
+            return
+        }
         if (!Settings.shared.listenTogetherEnabled || !playbackParticipationAllowed || closed || connectJob?.isActive == true ||
-            socket != null || (!hasPendingRoomRequest && !hasPersistedSession && !_isInRoom.value)
+            socket != null ||
+            (!hasPendingRoomRequest && !hasPersistedSession && !_isInRoom.value && !pendingPublicRoomsRequest)
         ) {
             return
         }
@@ -730,8 +773,35 @@ class ListenTogetherManager(
             }
     }
 
-    fun createRoom(overrideUsername: String? = null): Boolean {
-        val username = overrideUsername?.trim() ?: _username.value
+    /**
+     * Creates a room. [visibility] is [RoomVisibility.PUBLIC] or
+     * [RoomVisibility.PRIVATE]; the chosen privacy is sent as
+     * set_room_privacy right after room_created. Compatibility: the old
+     * createRoom(overrideUsername) call shape still works, so a lone first
+     * argument that is not a visibility value (and no other argument set)
+     * is read as the username override, exactly like before.
+     */
+    fun createRoom(
+        visibility: String = RoomVisibility.PRIVATE,
+        requireApproval: Boolean = true,
+        roomName: String? = null,
+        overrideUsername: String? = null,
+    ): Boolean {
+        val normalizedVisibility = visibility.trim().lowercase()
+        val legacyUsername =
+            visibility.trim().takeIf {
+                normalizedVisibility !in RoomVisibility.all && requireApproval && roomName == null &&
+                    overrideUsername == null
+            }
+        if (legacyUsername == null && normalizedVisibility !in RoomVisibility.all) return false
+        val effectiveUsername = overrideUsername ?: legacyUsername
+        val username = effectiveUsername?.trim() ?: _username.value
+        val privacy =
+            RoomPrivacyPayload(
+                visibility = if (legacyUsername != null) RoomVisibility.PRIVATE else normalizedVisibility,
+                requireApproval = requireApproval,
+                roomName = roomName?.trim()?.takeIf { it.isNotBlank() },
+            )
         val requestGeneration =
             synchronized(participationLock) {
                 if (!Settings.shared.listenTogetherEnabled) return false
@@ -740,8 +810,9 @@ class ListenTogetherManager(
                 // ulang: sesi lama dibuang, sambungan lama dihentikan.
                 if (_isInRoom.value || hasPendingRoomRequest) return false
                 discardOldSessionLocked()
-                if (overrideUsername != null) setUsername(username)
+                if (effectiveUsername != null) setUsername(username)
                 pendingAction = PendingAction.Create
+                pendingRoomPrivacy = privacy
                 relayOverrideUrl = null
                 fallbackRelayTried = false
                 crossRelayJoinTried = false
@@ -751,6 +822,51 @@ class ListenTogetherManager(
             }
         startRoomRequestTimeout(requestGeneration)
         if (socket != null) scope.launch { sendPendingAction() } else connect()
+        return true
+    }
+
+    /**
+     * Asks the relay for the public room list; the reply lands in
+     * [publicRooms]. Works outside a room and connects first when needed.
+     * Returns false only when Listen Together is off or closed.
+     */
+    fun requestPublicRooms(): Boolean {
+        if (!Settings.shared.listenTogetherEnabled || !playbackParticipationAllowed || closed) return false
+        pendingPublicRoomsRequest = true
+        if (socket != null) {
+            scope.launch {
+                if (send(MessageTypes.LIST_PUBLIC_ROOMS)) pendingPublicRoomsRequest = false
+            }
+        } else if (connectJob?.isActive != true) {
+            connect()
+        }
+        return true
+    }
+
+    /**
+     * Changes the current room's privacy. Host only, inside a room.
+     * [roomPrivacy] updates right away; the relay's room_privacy_changed
+     * broadcast confirms it for every member.
+     */
+    fun setRoomPrivacy(
+        visibility: String,
+        requireApproval: Boolean,
+        roomName: String? = null,
+    ): Boolean {
+        val normalizedVisibility = visibility.trim().lowercase()
+        if (normalizedVisibility !in RoomVisibility.all) return false
+        if (!_isInRoom.value || !_roomAuthenticated.value || _role.value != ListenTogetherRoomRole.HOST) {
+            return false
+        }
+        val privacy =
+            RoomPrivacyPayload(
+                visibility = normalizedVisibility,
+                requireApproval = requireApproval,
+                roomName = roomName?.trim()?.takeIf { it.isNotBlank() },
+            )
+        pendingRoomPrivacy = privacy
+        _roomPrivacy.value = privacy
+        launchSend(MessageTypes.SET_ROOM_PRIVACY, privacy)
         return true
     }
 
@@ -1475,6 +1591,40 @@ class ListenTogetherManager(
     }
 
     /**
+     * Usernames mentioned as @name in [text] that match a current room
+     * member, in order of appearance, without duplicates and never the
+     * sender themself. Matching is case-insensitive and the name must end
+     * at a word boundary, so @dandie2 does not mention dandie and an email
+     * address does not mention anyone.
+     */
+    private fun parseChatMentions(text: String): List<String> {
+        val members =
+            _roomState.value?.users.orEmpty()
+                .filter { it.userId != _userId.value && it.username.isNotBlank() }
+                .sortedByDescending { it.username.length }
+        if (members.isEmpty() || '@' !in text) return emptyList()
+        val found = mutableListOf<Pair<Int, String>>()
+        for (member in members) {
+            val needle = "@" + member.username
+            var from = 0
+            while (true) {
+                val index = text.indexOf(needle, from, ignoreCase = true)
+                if (index < 0) break
+                val before = text.getOrNull(index - 1)
+                val after = text.getOrNull(index + needle.length)
+                val boundaryBefore = before == null || !(before.isLetterOrDigit() || before == '_')
+                val boundaryAfter = after == null || !(after.isLetterOrDigit() || after == '_')
+                if (boundaryBefore && boundaryAfter) {
+                    found.add(index to member.username)
+                    break
+                }
+                from = index + 1
+            }
+        }
+        return found.sortedBy { it.first }.map { it.second }.distinctBy { it.lowercase() }
+    }
+
+    /**
      * Sends a room chat message. Returns false when not in a room or the text is blank or
      * over [MAX_CHAT_TEXT_LENGTH]. The relay echoes the message back to the whole room,
      * including the sender, so the local list is only updated when the echo arrives.
@@ -1489,19 +1639,22 @@ class ListenTogetherManager(
         ) {
             return false
         }
+        // Pesan system tidak bisa dibalas; perlakukan seperti tanpa reply.
+        val effectiveReplyTo = replyTo?.takeIf { !it.system }
         // Reply/edit/hapus dikirim sebagai penanda di teks chat yang
         // diteruskan relay apa adanya, jadi tidak perlu restart relay
         // yang lagi dipakai room aktif. Klien baru menerjemahkannya.
         val wireText =
-            if (replyTo == null) {
+            if (effectiveReplyTo == null) {
                 trimmed
             } else {
-                CHAT_REPLY_MARKER + replyTo.messageId + CHAT_MARKER_SEP +
-                    replyTo.fromUsername.replace(CHAT_MARKER_SEP, " ").replace("\n", " ") +
+                CHAT_REPLY_MARKER + effectiveReplyTo.messageId + CHAT_MARKER_SEP +
+                    effectiveReplyTo.fromUsername.replace(CHAT_MARKER_SEP, " ").replace("\n", " ") +
                     CHAT_MARKER_SEP +
-                    replyTo.text.replace(CHAT_MARKER_SEP, " ").replace("\n", " ").take(120) +
+                    effectiveReplyTo.text.replace(CHAT_MARKER_SEP, " ").replace("\n", " ").take(120) +
                     "\n" + trimmed
             }
+        val mentions = parseChatMentions(trimmed)
         if (wireText.length > MAX_CHAT_TEXT_LENGTH) return false
         val messageId = "${wallClockMs()}-${Random.nextLong().toString(radix = 16)}"
         // Show the bubble right away as SENDING. It only becomes SENT when the
@@ -1516,13 +1669,17 @@ class ListenTogetherManager(
                         text = trimmed,
                         sentAtMs = wallClockMs(),
                         status = ListenTogetherChatStatus.SENDING,
-                        replyToId = replyTo?.messageId,
-                        replyToUsername = replyTo?.fromUsername,
-                        replyToText = replyTo?.text?.take(120),
+                        replyToId = effectiveReplyTo?.messageId,
+                        replyToUsername = effectiveReplyTo?.fromUsername,
+                        replyToText = effectiveReplyTo?.text?.take(120),
+                        mentions = mentions,
                     )
             ).takeLast(MAX_CHAT_MESSAGES_KEPT)
         }
-        launchSend(MessageTypes.CHAT_MESSAGE, ChatMessagePayload(messageId = messageId, text = wireText))
+        launchSend(
+            MessageTypes.CHAT_MESSAGE,
+            ChatMessagePayload(messageId = messageId, text = wireText, mentions = mentions),
+        )
         scope.launch {
             delay(CHAT_CONFIRM_TIMEOUT_MS.milliseconds)
             failPendingChatMessage(messageId, notify = true)
@@ -1564,12 +1721,17 @@ class ListenTogetherManager(
         }
         val own =
             _chatMessages.value.firstOrNull {
-                it.messageId == messageId && it.fromUserId == _userId.value
+                it.messageId == messageId && it.fromUserId == _userId.value && !it.system
             } ?: return false
         if (own.text == trimmed) return false
+        val mentions = parseChatMentions(trimmed)
         _chatMessages.update { current ->
             current.map {
-                if (it.messageId == messageId) it.copy(text = trimmed, edited = true) else it
+                if (it.messageId == messageId) {
+                    it.copy(text = trimmed, edited = true, mentions = mentions)
+                } else {
+                    it
+                }
             }
         }
         val markerId = "${wallClockMs()}-${Random.nextLong().toString(radix = 16)}"
@@ -1578,6 +1740,7 @@ class ListenTogetherManager(
             ChatMessagePayload(
                 messageId = markerId,
                 text = CHAT_EDIT_MARKER + messageId + "\n" + trimmed,
+                mentions = mentions,
             ),
         )
         return true
@@ -1588,7 +1751,7 @@ class ListenTogetherManager(
         if (!_isInRoom.value || !_roomAuthenticated.value) return false
         val own =
             _chatMessages.value.firstOrNull {
-                it.messageId == messageId && it.fromUserId == _userId.value
+                it.messageId == messageId && it.fromUserId == _userId.value && !it.system
             } ?: return false
         _chatMessages.update { current -> current.filterNot { it.messageId == own.messageId } }
         val markerId = "${wallClockMs()}-${Random.nextLong().toString(radix = 16)}"
@@ -2386,7 +2549,11 @@ class ListenTogetherManager(
             when {
                 action is PendingAction.Create -> send(MessageTypes.CREATE_ROOM, CreateRoomPayload(_username.value))
                 action is PendingAction.Join -> send(MessageTypes.JOIN_ROOM, JoinRoomPayload(action.roomCode, _username.value))
-                sessionToken != null -> send(MessageTypes.RECONNECT, ReconnectPayload(sessionToken!!))
+                // Sesi yang sengaja diputus user tidak dihidupkan lagi cuma
+                // buat melihat daftar room publik.
+                sessionToken != null && !sessionReconnectSuppressed ->
+                    send(MessageTypes.RECONNECT, ReconnectPayload(sessionToken!!))
+
                 else -> true
             }
         if (delivered && pendingAction == action) {
@@ -2397,6 +2564,11 @@ class ListenTogetherManager(
                     _joinRequestSubmitted.value = action is PendingAction.Join
                 }
             }
+        }
+        if (pendingPublicRoomsRequest && socket != null &&
+            send(MessageTypes.LIST_PUBLIC_ROOMS)
+        ) {
+            pendingPublicRoomsRequest = false
         }
     }
 
@@ -2454,11 +2626,20 @@ class ListenTogetherManager(
                 awaitingRoomResponse = false
                 _joinRequestSubmitted.value = false
             }
-            val shouldReconnect = sessionToken != null || _isInRoom.value || pendingAction != null
+            val shouldReconnect =
+                (sessionToken != null && !sessionReconnectSuppressed) || _isInRoom.value || pendingAction != null
             if (!shouldReconnect) {
+                val publicRoomsOnly = pendingPublicRoomsRequest && !_isInRoom.value && pendingAction == null
+                pendingPublicRoomsRequest = false
                 clearRoomRequest()
-                _connectionState.value = ListenTogetherConnectionState.ERROR
-                emitFailure(ListenTogetherText.CONNECTION_FAILED)
+                if (publicRoomsOnly) {
+                    // Gagal memuat daftar room publik bukan kegagalan room:
+                    // diam saja, UI bisa meminta lagi.
+                    _connectionState.value = ListenTogetherConnectionState.DISCONNECTED
+                } else {
+                    _connectionState.value = ListenTogetherConnectionState.ERROR
+                    emitFailure(ListenTogetherText.CONNECTION_FAILED)
+                }
                 return
             }
             if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
@@ -2589,6 +2770,14 @@ class ListenTogetherManager(
 
             MessageTypes.ROOM_REACTION -> {
                 handleRoomReaction(payload as? RoomReactionPayload ?: return)
+            }
+
+            MessageTypes.PUBLIC_ROOMS -> {
+                _publicRooms.value = (payload as? PublicRoomsPayload ?: return).rooms
+            }
+
+            MessageTypes.ROOM_PRIVACY_CHANGED -> {
+                _roomPrivacy.value = payload as? RoomPrivacyPayload ?: return
             }
 
             MessageTypes.ROOM_CREATED -> {
@@ -2879,6 +3068,31 @@ class ListenTogetherManager(
     private fun handleChatMessage(payload: ChatMessagePayload) {
         if (!_isInRoom.value) return
         if (payload.text.isBlank() || payload.text.length > MAX_CHAT_TEXT_LENGTH) return
+        // Pesan system dari relay tampil apa adanya: tidak pernah kena
+        // penanda reply/edit/hapus maupun penanda internal lain.
+        if (payload.system) {
+            val systemMessage =
+                ListenTogetherChatMessage(
+                    messageId = payload.messageId,
+                    fromUserId = payload.fromUserId,
+                    fromUsername = payload.fromUsername,
+                    text = payload.text,
+                    sentAtMs = payload.sentAtMs,
+                    mentions = payload.mentions,
+                    system = true,
+                    systemKind = payload.systemKind,
+                )
+            _chatMessages.update { current ->
+                if (systemMessage.messageId.isNotBlank() &&
+                    current.any { it.messageId == systemMessage.messageId }
+                ) {
+                    current
+                } else {
+                    (current + systemMessage).takeLast(MAX_CHAT_MESSAGES_KEPT)
+                }
+            }
+            return
+        }
         // Penanda putar antrean dari tamu versi lama diabaikan: putar dari
         // antrean hanya host, jangan tampilkan sebagai gelembung.
         if (payload.text.startsWith(CHAT_PLAY_QUEUE_MARKER)) return
@@ -2930,13 +3144,13 @@ class ListenTogetherManager(
             _chatMessages.update { current ->
                 val target = current.firstOrNull { it.messageId == targetId }
                 when {
-                    target == null || target.fromUserId != payload.fromUserId -> current
+                    target == null || target.system || target.fromUserId != payload.fromUserId -> current
                     deleting -> current.filterNot { it.messageId == targetId }
                     newText.isBlank() -> current
                     else ->
                         current.map {
                             if (it.messageId == targetId) {
-                                it.copy(text = newText, edited = true)
+                                it.copy(text = newText, edited = true, mentions = payload.mentions)
                             } else {
                                 it
                             }
@@ -2970,6 +3184,9 @@ class ListenTogetherManager(
                 replyToId = replyToId,
                 replyToUsername = replyToUsername,
                 replyToText = replyToText,
+                mentions = payload.mentions,
+                system = payload.system,
+                systemKind = payload.systemKind,
             )
         _chatMessages.update { current ->
             val pendingIndex =
@@ -2987,6 +3204,9 @@ class ListenTogetherManager(
                                 status = ListenTogetherChatStatus.SENT,
                                 edited = existing.edited,
                                 text = if (existing.edited) existing.text else message.text,
+                                // Relay lama bisa membuang mentions pas echo;
+                                // mention lokal jangan ikut hilang.
+                                mentions = message.mentions.ifEmpty { existing.mentions },
                             )
                         } else {
                             existing
@@ -3032,6 +3252,12 @@ class ListenTogetherManager(
             )
         persistSession(isHost = true)
         markRoomActive()
+        // Privasi pilihan host dikirim begitu room jadi; room_privacy_changed
+        // dari relay mengonfirmasinya ke semua member.
+        pendingRoomPrivacy?.let { privacy ->
+            _roomPrivacy.value = privacy
+            launchSend(MessageTypes.SET_ROOM_PRIVACY, privacy)
+        }
         // Duo mulai dari antrean kosong, lagu lama host tidak ikut numpuk.
         publishRoomQueue(emptyList())
         emitNotice(ListenTogetherText.ROOM_CREATED)
@@ -3081,6 +3307,8 @@ class ListenTogetherManager(
         _roomAuthenticated.value = true
         revisionFilter.reset(payload.state.revision)
         _chatMessages.value = emptyList()
+        pendingRoomPrivacy = null
+        _roomPrivacy.value = RoomPrivacyPayload(RoomVisibility.PRIVATE, requireApproval = true)
         rememberQueueAttribution(
             payload.state.queue,
             fallbackUsername = payload.state.users.firstOrNull { it.userId == payload.state.hostId }?.username,
@@ -3535,6 +3763,12 @@ class ListenTogetherManager(
         if (payload.isHost) {
             originalHostId = payload.userId
             persistSession(isHost = true)
+            // Pilihan privasi yang belum sempat terkirim sebelum putus
+            // (atau room dibuat ulang) diterapkan lagi di sini.
+            pendingRoomPrivacy?.let { privacy ->
+                _roomPrivacy.value = privacy
+                launchSend(MessageTypes.SET_ROOM_PRIVACY, privacy)
+            }
             syncHostReconnectedPlayback(payload.state)
         } else {
             applyRoomState(payload.state, barrier = false)
@@ -4127,6 +4361,8 @@ class ListenTogetherManager(
         _submittedSuggestions.value = emptyMap()
         _chatMessages.value = emptyList()
         _reactions.value = emptyList()
+        pendingRoomPrivacy = null
+        _roomPrivacy.value = RoomPrivacyPayload(RoomVisibility.PRIVATE, requireApproval = true)
         duoQueueClearedOnJoin = false
         clearProtectedQueueTracks()
         synchronized(participationLock) {

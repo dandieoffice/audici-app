@@ -138,7 +138,7 @@ def decode_simple(payload, spec):
 
 
 CAPS = {1: "b", 2: "b", 3: "s", 4: "ss", 5: "b"}
-CHAT = {1: "s", 2: "s", 3: "s", 4: "s", 5: "l"}
+CHAT = {1: "s", 2: "s", 3: "s", 4: "s", 5: "l", 6: "ss", 7: "b", 8: "s"}
 
 
 async def recv_type(ws, want, timeout=5.0):
@@ -203,6 +203,14 @@ async def main():
             guest_id = decode_simple(raw, {1: "s", 2: "s"})[2]
             assert guest_id, "guest_id kosong"
             print("PASS guest join disetujui host")
+
+            # relay menyiarkan pesan system joined ke host dan guest
+            for ws in (host, guest):
+                raw, _ = await recv_type(ws, "chat_message")
+                joined = decode_simple(raw, CHAT)
+                assert joined[3] == "Guest" and joined[4] == "Guest", joined
+                assert joined[7] is True and joined[8] == "joined", joined
+            print("PASS system chat joined sampai ke host dan guest")
 
             # guest kirim chat, host dan guest (echo) harus terima
             await guest.send(envelope("chat_message", encode_payload("", [
@@ -317,8 +325,14 @@ async def main():
                 await recv_type(old, "join_approved")
                 await guest.send(envelope("chat_message", encode_payload("", [
                     (1, "s", "m5"), (4, "s", "pesan untuk yang baru saja")])))
-                # host (punya fitur) harus terima; old tidak boleh terima apa-apa
+                # host (punya fitur) terima system joined Old lalu m5;
+                # old tidak boleh terima apa-apa
                 raw, _ = await recv_type(host, "chat_message")
+                joined = decode_simple(raw, CHAT)
+                assert joined[7] is True and joined[8] == "joined" \
+                    and joined[4] == "Old", joined
+                raw, _ = await recv_type(host, "chat_message")
+                assert decode_simple(raw, CHAT)[1] == "m5"
                 try:
                     raw_old = await asyncio.wait_for(old.recv(), 1.0)
                     t, _, _ = decode_envelope(raw_old)
@@ -339,11 +353,12 @@ async def main():
 
     with urllib.request.urlopen(HTTP_STATUS, timeout=5) as resp:
         status = json.loads(resp.read())
-    assert status["version"] == "audici-relay/1.4", status
+    assert status["version"] == "audici-relay/1.5", status
     assert "fast_reconnect" in status["features"], status
     assert "room_chat" in status["features"], status
     assert "voice_signaling" in status["features"], status
     assert "room_reactions" in status["features"], status
+    assert "public_rooms" in status["features"], status
     print(f"PASS relay-status: {status}")
     print("SEMUA UJI RELAY LULUS")
 

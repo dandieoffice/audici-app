@@ -161,6 +161,11 @@ data class ListenTogetherChatMessage(
     val replyToUsername: String? = null,
     val replyToText: String? = null,
     val edited: Boolean = false,
+    // Usernames mentioned with @name in [text], matched against room members.
+    val mentions: List<String> = emptyList(),
+    // Relay-generated system notice; reply/edit/delete never apply to it.
+    val system: Boolean = false,
+    val systemKind: String? = null,
 )
 
 /**

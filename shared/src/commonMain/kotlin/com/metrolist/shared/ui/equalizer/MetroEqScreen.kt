@@ -130,8 +130,10 @@ import com.metrolist.shared.generated.resources.metroeq_peak_reduction
 import com.metrolist.shared.generated.resources.metroeq_preset_acoustic
 import com.metrolist.shared.generated.resources.metroeq_preset_bass
 import com.metrolist.shared.generated.resources.metroeq_preset_commute
+import com.metrolist.shared.generated.resources.metroeq_preset_dangdut
 import com.metrolist.shared.generated.resources.metroeq_preset_electronic
 import com.metrolist.shared.generated.resources.metroeq_preset_flat
+import com.metrolist.shared.generated.resources.metroeq_preset_karaoke
 import com.metrolist.shared.generated.resources.metroeq_preset_loudness
 import com.metrolist.shared.generated.resources.metroeq_preset_pop
 import com.metrolist.shared.generated.resources.metroeq_preset_rock
@@ -585,6 +587,8 @@ private fun presetName(preset: EqualizerPreset): String =
             EqualizerPreset.ACOUSTIC -> Res.string.metroeq_preset_acoustic
             EqualizerPreset.LOUDNESS -> Res.string.metroeq_preset_loudness
             EqualizerPreset.V_SHAPE -> Res.string.metroeq_preset_v_shape
+            EqualizerPreset.KARAOKE -> Res.string.metroeq_preset_karaoke
+            EqualizerPreset.DANGDUT -> Res.string.metroeq_preset_dangdut
         },
     )
 

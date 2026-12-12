@@ -332,6 +332,15 @@ fun AuDuoQueueSection(
                 }
             }
         }
+        AuDuoMixSection(
+            manager = manager,
+            roomState = roomState,
+            database = database,
+        )
+        AuDuoCollabPlaylistSection(
+            roomState = roomState,
+            database = database,
+        )
     }
     if (confirmClearAll && isHost) {
         AlertDialog(

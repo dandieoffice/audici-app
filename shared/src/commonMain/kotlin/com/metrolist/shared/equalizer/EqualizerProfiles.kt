@@ -119,6 +119,12 @@ enum class EqualizerPreset(
     ACOUSTIC(listOf(2.0, 2.5, 1.5, 0.0, 1.0, 2.0, 2.5, 2.5, 2.0, 1.5)),
     LOUDNESS(listOf(4.5, 3.5, 1.5, 0.0, -0.5, 0.0, 1.0, 2.0, 3.5, 4.5)),
     V_SHAPE(listOf(5.0, 4.0, 2.0, 0.0, -2.0, -2.0, 0.0, 2.0, 4.0, 5.0)),
+    // Karaoke: bass dan lumpur low-mid dipotong, presence vokal diangkat
+    // biar lirik jernih dan gampang diikuti pas nyanyi bareng.
+    KARAOKE(listOf(-4.0, -3.0, -1.5, 0.0, 1.5, 2.5, 3.5, 3.0, 1.0, 0.5)),
+    // Dangdut: pukulan kendang di bass, vokal tetap menonjol di presence,
+    // treble secukupnya buat suling dan kecrek tanpa jadi kasar.
+    DANGDUT(listOf(4.5, 5.0, 3.5, 1.0, 0.0, 1.0, 2.5, 2.0, 1.5, 1.0)),
     ;
 
     val profileId: String get() = "preset_${name.lowercase()}"
