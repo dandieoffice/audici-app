@@ -121,6 +121,7 @@ internal fun PlayerBottomControls(
     touchTarget: Dp = 40.dp,
     showQueueHandle: Boolean = true,
     audiciLayout: Boolean = false,
+    showMoreButton: Boolean = true,
     onShareClick: (() -> Unit)? = null,
     onAltShareClick: ((onCopied: () -> Unit) -> Unit)? = null,
 ) {
@@ -345,7 +346,7 @@ internal fun PlayerBottomControls(
                     }
                 }
 
-                FilledTonalIconButton(
+                if (showMoreButton) FilledTonalIconButton(
                     onClick = {
                         hapticManager.perform(HapticEvent.PRESS)
                         onShowPlayerMenu()

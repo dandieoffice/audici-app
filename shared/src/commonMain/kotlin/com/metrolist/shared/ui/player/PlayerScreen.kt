@@ -1401,6 +1401,18 @@ fun PlayerScreen(
                             onClick = { viewModel.toggleKaraoke() },
                         ),
                     )
+                    if (uiState.isLyricsVisible) {
+                        add(
+                            PlayerMenuAction(
+                                icon = MetrolistIcons.Default.MoreHoriz,
+                                title = stringResource(Res.string.more_lyrics_options),
+                                onClick = {
+                                    showPlayerMenu = false
+                                    showLyricsMenu = true
+                                },
+                            ),
+                        )
+                    }
                     if (shareLyricsCard != null) {
                         add(
                             PlayerMenuAction(
@@ -2857,7 +2869,8 @@ fun PlayerScreen(
                                                     hapticManager.perform(HapticEvent.PRESS)
                                                     viewModel.setLyricsExpanded(!uiState.isLyricsExpanded)
                                                 },
-                                                onShowLyricsMenu = { showLyricsMenu = true },
+                                                onShowLyricsMenu = { showPlayerMenu = true },
+                                                onShowPlayerMenu = { showPlayerMenu = true },
                                                 isLiked = isLiked,
                                                 onLikeClick = {
                                                     Logger.d("Haptics", "Trigger PlayerScreen like click liked=$isLiked")
@@ -2913,7 +2926,12 @@ fun PlayerScreen(
                                     exit = lyricsControlsExit,
                                 ) {
                                     Column {
-                                        if (!isListenTogetherGuest) {
+                                        if (isListenTogetherGuest) {
+                                            // Jarak pemutar guest sama persis host:
+                                            // ruang kontrol tetap dicadangkan walau
+                                            // tombol putar tidak ditampilkan.
+                                            Spacer(modifier = Modifier.height(8.dp + primaryControlSize))
+                                        } else {
                                             Spacer(modifier = Modifier.height(8.dp))
 
                                             when (playerType) {
@@ -3092,7 +3110,13 @@ fun PlayerScreen(
                                                 // Ruang bawah cukup biar kartu Tentang
                                                 // artis dan Kredit bisa digulir utuh
                                                 // di atas menu bawah, tidak ketimpa.
-                                                if (usesCompactQueuePeek) {
+                                                if (uiState.isLyricsVisible) {
+                                                    // Layout lirik dipasin ke bawah:
+                                                    // judul, posisi, dan kontrol nempel
+                                                    // di atas bar bawah yang tetap
+                                                    // terpisah, tanpa ruang kosong besar.
+                                                    QueuePeekHeight + 28.dp + auDuoMicPillHeight + navigationBarBottomPadding
+                                                } else if (usesCompactQueuePeek) {
                                                     QueuePeekHeight + 104.dp + auDuoMicPillHeight + navigationBarBottomPadding
                                                 } else {
                                                     QueuePeekHeight + 136.dp + auDuoMicPillHeight + navigationBarBottomPadding
@@ -3234,6 +3258,7 @@ fun PlayerScreen(
                                                 showSleepTimerButton = !playerActionsAtBottom,
                                                 compactHandleSpace = usesCompactQueuePeek,
                                                 audiciLayout = playerType == PlayerType.MODERN,
+                                                showMoreButton = playerType != PlayerType.MODERN,
                                                 onShareClick =
                                                     if (playerType == PlayerType.MODERN) {
                                                         {

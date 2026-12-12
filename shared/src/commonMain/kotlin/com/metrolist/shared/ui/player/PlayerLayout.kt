@@ -1774,6 +1774,7 @@ internal fun PlayerActionRow(
     modifier: Modifier = Modifier,
     onAltShareClick: ((onCopied: () -> Unit) -> Unit)? = null,
     audiciHeartOnly: Boolean = false,
+    onShowPlayerMenu: (() -> Unit)? = null,
 ) {
     if (isLyricsVisible) {
         val colors =
@@ -1790,7 +1791,7 @@ internal fun PlayerActionRow(
             }
         val expandDescription = stringResource(Res.string.expand)
         val collapseDescription = stringResource(Res.string.collapse)
-        val moreLyricsOptionsDescription = stringResource(Res.string.more_lyrics_options)
+        val moreLyricsOptionsDescription = stringResource(Res.string.more_options)
         val expandInteractionSource = remember { MutableInteractionSource() }
         val menuInteractionSource = remember { MutableInteractionSource() }
 
@@ -1878,17 +1879,46 @@ internal fun PlayerActionRow(
             )
         }
     } else {
-        PlayerLikeShareButtons(
-            isLiked = isLiked,
-            onLikeClick = onLikeClick,
-            onShareClick = onShareClick,
-            onAltShareClick = onAltShareClick,
-            groupHeight = 40.dp,
-            buttonWidth = 48.dp,
-            iconSize = 20.dp,
+        Row(
             modifier = modifier,
-            audiciHeartOnly = audiciHeartOnly,
-        )
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlayerLikeShareButtons(
+                isLiked = isLiked,
+                onLikeClick = onLikeClick,
+                onShareClick = onShareClick,
+                onAltShareClick = onAltShareClick,
+                groupHeight = 40.dp,
+                buttonWidth = 48.dp,
+                iconSize = 20.dp,
+                audiciHeartOnly = audiciHeartOnly,
+            )
+            // Satu titik tiga saja, di kanan atas samping tombol lain.
+            // Bar bawah tetap terpisah tanpa titik tiga sendiri.
+            if (onShowPlayerMenu != null) {
+                FilledIconButton(
+                    onClick = onShowPlayerMenu,
+                    shapes = IconButtonDefaults.shapes(shape = CircleShape),
+                    colors =
+                        IconButtonDefaults.filledIconButtonColors(
+                            containerColor = playerInactiveControlContainerColor(),
+                            contentColor = playerControlContentColor(),
+                        ),
+                    modifier =
+                        Modifier
+                            .size(40.dp)
+                            .navigationPopupSource()
+                            .playerControlBlend(),
+                ) {
+                    Icon(
+                        MetrolistIcons.Default.MoreHoriz,
+                        contentDescription = stringResource(Res.string.more_options),
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
