@@ -557,6 +557,9 @@
     </plurals>
     <string name="listen_together_members">Member</string>
     <string name="listen_together_member_capacity">%1$d/%2$d</string>
+    <string name="listen_together_room_of_host">Ruangan %1$s</string>
+    <string name="listen_together_no_approval">Tanpa persetujuan</string>
+    <string name="listen_together_queue_count">Antrean %1$d lagu</string>
     <string name="listen_together_co_host">Co-host</string>
     <string name="listen_together_make_co_host">Angkat jadi co-host</string>
     <string name="listen_together_remove_co_host">Turunkan co-host</string>
