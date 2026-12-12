@@ -243,6 +243,9 @@ import com.metrolist.shared.generated.resources.listen_together_member_offline
 import com.metrolist.shared.generated.resources.listen_together_member_online
 import com.metrolist.shared.generated.resources.listen_together_members
 import com.metrolist.shared.generated.resources.listen_together_member_capacity
+import com.metrolist.shared.generated.resources.listen_together_no_approval
+import com.metrolist.shared.generated.resources.listen_together_queue_count
+import com.metrolist.shared.generated.resources.listen_together_room_host_title
 import com.metrolist.shared.generated.resources.listen_together_co_host
 import com.metrolist.shared.generated.resources.listen_together_make_co_host
 import com.metrolist.shared.generated.resources.listen_together_remove_co_host
@@ -4099,7 +4102,7 @@ private fun RoomInfoCard(
                         text =
                             roomName.ifBlank {
                                 if (hostName.isNotBlank()) {
-                                    stringResource(Res.string.listen_together_room) + " " + hostName
+                                    stringResource(Res.string.listen_together_room_host_title, hostName)
                                 } else {
                                     stringResource(Res.string.listen_together_room)
                                 }
@@ -4237,15 +4240,18 @@ private fun RoomInfoCard(
                                 MAX_ROOM_MEMBERS,
                             ),
                 )
-                if (requireApproval) {
-                    RoomInfoChip(
-                        text = stringResource(Res.string.listen_together_public_room_approval),
-                    )
-                }
                 RoomInfoChip(
                     text =
-                        stringResource(Res.string.queue) + " " + queueCount + " " +
-                            stringResource(Res.string.songs).lowercase(),
+                        stringResource(
+                            if (requireApproval) {
+                                Res.string.listen_together_public_room_approval
+                            } else {
+                                Res.string.listen_together_no_approval
+                            },
+                        ),
+                )
+                RoomInfoChip(
+                    text = stringResource(Res.string.listen_together_queue_count, queueCount),
                 )
             }
         }
