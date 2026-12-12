@@ -581,7 +581,9 @@ compose.resources {
 }
 
 tasks.matching { it.name == "generateResourceAccessorsForCommonMain" }.configureEach {
-    outputs.cacheIf { true }
+    // Jangan cache: accessor string baru pernah tidak ter-generate dari
+    // cache basi, build gagal unresolved reference (14.1.29).
+    outputs.cacheIf { false }
 }
 
 val localPropertiesFile = rootProject.file("local.properties")
