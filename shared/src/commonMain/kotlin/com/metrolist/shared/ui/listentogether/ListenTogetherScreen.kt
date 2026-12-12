@@ -272,6 +272,7 @@ import com.metrolist.shared.generated.resources.listen_together_no_blocked_users
 import com.metrolist.shared.generated.resources.listen_together_no_logs
 import com.metrolist.shared.generated.resources.listen_together_not_configured
 import com.metrolist.shared.generated.resources.listen_together_now_playing
+import com.metrolist.shared.generated.resources.listen_together_approve_all_suggestions
 import com.metrolist.shared.generated.resources.listen_together_pending_suggestions
 import com.metrolist.shared.generated.resources.listen_together_pending_users
 import com.metrolist.shared.generated.resources.listen_together_public_room_approval
@@ -2921,6 +2922,22 @@ private fun ListenTogetherRoomScreen(
                             SectionTitle(
                                 stringResource(Res.string.listen_together_pending_suggestions),
                             )
+                            Button(
+                                onClick = { manager.approveAllSuggestions() },
+                                enabled = authenticated,
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text =
+                                        stringResource(
+                                            Res.string.listen_together_approve_all_suggestions,
+                                            pendingSuggestions.size,
+                                        ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
                             Spacer(modifier = Modifier.height(2.dp))
                             pendingSuggestions.forEach { suggestion ->
                                 key(suggestion.id) {
@@ -4612,6 +4629,22 @@ private fun MemberSidebar(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         SectionTitle(stringResource(Res.string.listen_together_pending_suggestions))
+                        Button(
+                            onClick = { manager.approveAllSuggestions() },
+                            enabled = authenticated,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text =
+                                    stringResource(
+                                        Res.string.listen_together_approve_all_suggestions,
+                                        pendingSuggestions.size,
+                                    ),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
                         Spacer(modifier = Modifier.height(2.dp))
                         pendingSuggestions.forEach { suggestion ->
                             key(suggestion.id) {

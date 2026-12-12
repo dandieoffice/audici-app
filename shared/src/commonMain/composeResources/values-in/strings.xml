@@ -475,6 +475,7 @@
     <string name="listen_together_copy_link">Salin tautan</string>
     <string name="listen_together_copy_code">Salin kode</string>
     <string name="listen_together_pending_users">Pengguna yang menunggu persetujuan</string>
+    <string name="listen_together_approve_all_suggestions">Setujui semua (%1$d)</string>
     <string name="listen_together_pending_suggestions">Saran yang menunggu persetujuan</string>
     <string name="listen_together_end_session">Akhiri sesi</string>
     <string name="listen_together_leave">Keluar</string>

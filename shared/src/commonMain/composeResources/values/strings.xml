@@ -1742,6 +1742,7 @@
     <!-- Translators: Progress or status message for pending users in the AuDuo. -->
     <string name="listen_together_pending_users">Pending users</string>
     <!-- Translators: Progress or status message for pending suggestions in the AuDuo. -->
+    <string name="listen_together_approve_all_suggestions">Approve all (%1$d)</string>
     <string name="listen_together_pending_suggestions">Pending suggestions</string>
     <!-- Translators: Label for end session in the AuDuo. -->
     <string name="listen_together_end_session">End session</string>

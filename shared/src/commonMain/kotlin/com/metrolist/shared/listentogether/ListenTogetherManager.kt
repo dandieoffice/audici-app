@@ -1183,6 +1183,12 @@ class ListenTogetherManager(
         sendSuggestionApproval(suggestionId)
     }
 
+    /** Setujui semua saran yang menunggu sekaligus. */
+    fun approveAllSuggestions() {
+        if (!_role.value.canManageRoom) return
+        _pendingSuggestions.value.forEach { approveSuggestion(it.id) }
+    }
+
     private fun sendSuggestionApproval(suggestionId: String) {
         if (!claimSuggestionDecision(suggestionId)) return
         launchSend(
