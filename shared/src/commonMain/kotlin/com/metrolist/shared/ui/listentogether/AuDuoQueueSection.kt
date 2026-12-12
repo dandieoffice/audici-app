@@ -376,8 +376,10 @@ fun AuDuoQueueSection(
                 database = database,
                 onDismiss = { showAddSong = false },
                 onAddSong = { song ->
+                    // Habis pilih lagu dari hasil cari, sheet dan hasil
+                    // carinya tetap tampil biar bisa nambah lagu lain
+                    // tanpa cari ulang.
                     manager.addTrackToRoomQueue(song)
-                    showAddSong = false
                 },
                 onAddSongs = { songs ->
                     songs.forEach { manager.addTrackToRoomQueue(it) }
@@ -632,6 +634,7 @@ private fun AuDuoQueueSearch(onAddSong: (SongItem) -> Unit) {
     var isSearching by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<SongItem>>(emptyList()) }
+    var addedIds by remember { mutableStateOf(emptySet<String>()) }
     var searchJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -700,11 +703,35 @@ private fun AuDuoQueueSearch(onAddSong: (SongItem) -> Unit) {
     } else if (results.isNotEmpty()) {
         LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
             itemsIndexed(results, key = { index, song -> "auduo-add-${song.id}-$index" }) { _, song ->
+                val added = song.id in addedIds
                 SongListItem(
                     song = song,
-                    onClick = { onAddSong(song) },
-                    onShowMenu = { onAddSong(song) },
+                    onClick = {
+                        if (!added) {
+                            addedIds = addedIds + song.id
+                            onAddSong(song)
+                        }
+                    },
+                    onShowMenu = {
+                        if (!added) {
+                            addedIds = addedIds + song.id
+                            onAddSong(song)
+                        }
+                    },
                     showThumbnail = true,
+                    trailingContent =
+                        if (added) {
+                            {
+                                Icon(
+                                    imageVector = MetrolistIcons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        } else {
+                            null
+                        },
                 )
             }
         }
