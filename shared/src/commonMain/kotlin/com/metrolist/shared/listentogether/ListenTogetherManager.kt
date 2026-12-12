@@ -4256,7 +4256,6 @@ class ListenTogetherManager(
             // Sync berulang dengan revisi yang sama tidak boleh memuat
             // lagu gagal yang sama terus-menerus. Aksi host berikutnya
             // menaikkan revisi dan membuka percobaan baru.
-            if (queue != null) applyCanonicalQueue(queue)
             playback.setPlayingFromRemote(false)
             return
         }
