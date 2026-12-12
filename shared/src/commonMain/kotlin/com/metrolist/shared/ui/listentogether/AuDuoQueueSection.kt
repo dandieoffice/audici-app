@@ -129,6 +129,7 @@ fun AuDuoQueueSection(
     var markedIndexes by remember { mutableStateOf(emptySet<Int>()) }
     var confirmClearAll by remember { mutableStateOf(false) }
     val role by manager.role.collectAsState()
+    val myUsername by manager.username.collectAsState()
     // Co-host mengelola antrean sama seperti host: tandai, hapus,
     // kosongkan, dan putar langsung dari antrean.
     val isHost = role.canManageRoom
@@ -163,8 +164,8 @@ fun AuDuoQueueSection(
                 )
             }
         }
-        // Tandai dan hapus semua hanya host/co-host. Tamu hanya menyarankan lagu
-        // dan menaikkan urutan antrean.
+        // Tandai dan hapus semua hanya host/co-host. Tamu menyarankan lagu,
+        // menaikkan urutan antrean, dan menghapus lagu tambahannya sendiri.
         if (queue.isNotEmpty() && isHost) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -299,7 +300,16 @@ fun AuDuoQueueSection(
                             onMove = { target ->
                                 manager.moveRoomQueueItem(index, target.coerceIn(0, queue.lastIndex))
                             },
-                            onRemove = if (isHost) ({ manager.removeRoomQueueItem(index) }) else null,
+                            onRemove =
+                                if (
+                                    isHost ||
+                                    track.suggestedBy?.trim()
+                                        ?.equals(myUsername.trim(), ignoreCase = true) == true
+                                ) {
+                                    ({ manager.removeRoomQueueItem(index) })
+                                } else {
+                                    null
+                                },
                             onPlay = if (isHost) ({ manager.playRoomQueueItem(index) }) else null,
                         )
                     }

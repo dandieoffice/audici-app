@@ -212,6 +212,7 @@ class ListenTogetherManager(
         const val CHAT_DELETE_MARKER = "\u0001A1D\u0001"
         const val CHAT_PLAY_QUEUE_MARKER = "\u0001A1P\u0001"
         const val CHAT_MOVE_QUEUE_MARKER = "\u0001A1M\u0001"
+        const val CHAT_REMOVE_QUEUE_MARKER = "\u0001A1X\u0001"
         const val CHAT_RECLAIM_HOST_MARKER = "\u0001A1H\u0001"
         // Host asli diberi waktu 5 menit buat masuk lagi. Selama itu tamu
         // stay menunggu, tidak langsung jadi host; lewat 5 menit host
@@ -1293,13 +1294,30 @@ class ListenTogetherManager(
         )
     }
 
-    /** Hapus lagu dari antrean bareng, tersinkron ke partner lewat relay. */
+    /**
+     * Hapus lagu dari antrean bareng, tersinkron ke partner lewat relay.
+     * Host/co-host boleh hapus lagu mana pun. Guest hanya boleh hapus
+     * lagu yang dia tambahkan sendiri, dikirim sebagai penanda ke host
+     * dan host memverifikasi penambahnya sebelum menerapkan.
+     */
     fun removeRoomQueueItem(index: Int): Boolean {
-        if (!_isInRoom.value || !_role.value.canManageRoom) return false
+        if (!_isInRoom.value || _role.value == ListenTogetherRoomRole.NONE) return false
         val queue = _roomState.value?.queue.orEmpty().toMutableList()
         if (index !in queue.indices) return false
+        val track = queue[index]
+        val ownTrack =
+            track.suggestedBy?.trim()?.equals(_username.value.trim(), ignoreCase = true) == true
+        if (!_role.value.canManageRoom && !ownTrack) return false
         queue.removeAt(index)
-        return publishRoomQueue(queue, action = PlaybackActions.QUEUE_REMOVE)
+        return if (_role.value == ListenTogetherRoomRole.GUEST) {
+            publishRoomQueue(
+                queue,
+                action = PlaybackActions.QUEUE_REMOVE,
+                guestQueueRemove = GuestQueueRemove(index, track.id),
+            )
+        } else {
+            publishRoomQueue(queue, action = PlaybackActions.QUEUE_REMOVE)
+        }
     }
 
     /** Hapus beberapa lagu yang ditandai sekaligus, tersinkron ke partner. */
@@ -1418,11 +1436,17 @@ class ListenTogetherManager(
         val trackId: String,
     )
 
+    private data class GuestQueueRemove(
+        val index: Int,
+        val trackId: String,
+    )
+
     private fun publishRoomQueue(
         queue: List<TrackInfo>,
         preserveProtectedTracks: Boolean = false,
         action: String = PlaybackActions.SYNC_QUEUE,
         guestQueueMove: GuestQueueMove? = null,
+        guestQueueRemove: GuestQueueRemove? = null,
     ): Boolean {
         val effectiveQueue = if (preserveProtectedTracks) mergeProtectedQueueTracks(queue) else queue
         retainProtectedQueueTracks(effectiveQueue)
@@ -1436,16 +1460,21 @@ class ListenTogetherManager(
                     // Relay menolak aksi pemutaran dari tamu. Satu-satunya
                     // perubahan antrean tamu yang boleh adalah menaikkan
                     // urutan lagu, dikirim sebagai penanda chat ke host.
-                    if (guestQueueMove != null) {
+                    if (guestQueueMove != null || guestQueueRemove != null) {
                         val markerId = "${wallClockMs()}-${Random.nextLong().toString(radix = 16)}"
                         send(
                             MessageTypes.CHAT_MESSAGE,
                             ChatMessagePayload(
                                 messageId = markerId,
                                 text =
-                                    CHAT_MOVE_QUEUE_MARKER + guestQueueMove.fromIndex +
-                                        CHAT_MARKER_SEP + guestQueueMove.toIndex +
-                                        CHAT_MARKER_SEP + guestQueueMove.trackId,
+                                    if (guestQueueMove != null) {
+                                        CHAT_MOVE_QUEUE_MARKER + guestQueueMove.fromIndex +
+                                            CHAT_MARKER_SEP + guestQueueMove.toIndex +
+                                            CHAT_MARKER_SEP + guestQueueMove.trackId
+                                    } else {
+                                        CHAT_REMOVE_QUEUE_MARKER + guestQueueRemove!!.index +
+                                            CHAT_MARKER_SEP + guestQueueRemove.trackId
+                                    },
                             ),
                         )
                     }
@@ -3414,6 +3443,33 @@ class ListenTogetherManager(
                 } else {
                     publishRoomQueue(queue, preserveProtectedTracks = true)
                 }
+            }
+            return
+        }
+        // Penanda guest hapus lagu antrean tambahannya sendiri: host
+        // verifikasi indeks, id lagu, dan penambahnya memang pengirim
+        // penanda, baru hapus dan siarkan antrean final. Kalau tidak
+        // cocok, terbitkan ulang antrean sekarang buat meluruskan guest.
+        if (payload.text.startsWith(CHAT_REMOVE_QUEUE_MARKER)) {
+            if (_role.value == ListenTogetherRoomRole.HOST &&
+                payload.fromUserId != _userId.value &&
+                synchronized(participationLock) { processedGuestQueueMoveIds.add(payload.messageId) }
+            ) {
+                val parts =
+                    payload.text.removePrefix(CHAT_REMOVE_QUEUE_MARKER).split(CHAT_MARKER_SEP)
+                val index = parts.getOrNull(0)?.toIntOrNull()
+                val trackId = parts.getOrNull(1)
+                val queue = _roomState.value?.queue.orEmpty().toMutableList()
+                val track = index?.let { queue.getOrNull(it) }
+                if (
+                    index != null && track != null && track.id == trackId &&
+                    track.suggestedBy?.trim()
+                        ?.equals(payload.fromUsername.trim(), ignoreCase = true) == true
+                ) {
+                    queue.removeAt(index)
+                    dropProtectedQueueTracks(listOf(track))
+                }
+                publishRoomQueue(queue, preserveProtectedTracks = true)
             }
             return
         }
