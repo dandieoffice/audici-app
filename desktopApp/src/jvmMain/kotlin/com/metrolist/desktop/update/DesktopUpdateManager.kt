@@ -42,7 +42,7 @@ object DesktopUpdateManager {
     private const val API_BASE = "https://api.github.com/repos/dandieoffice/audici-app"
     internal const val RELEASES_URL = "$API_BASE/releases?per_page=50"
     private const val REGISTRY_PATH = "Software\\Audici\\Desktop"
-    private const val MAX_MANAGER_BYTES = 128L * 1024 * 1024
+    private const val MAX_MANAGER_BYTES = 512L * 1024 * 1024
 
     private val client = sharedOkHttpClient
     private val json = Json { ignoreUnknownKeys = true }
@@ -88,11 +88,11 @@ object DesktopUpdateManager {
     suspend fun cachedReleases(): List<GitHubDesktopRelease> =
         withContext(Dispatchers.IO) {
             runCatching {
-                if (Settings.shared.updateCacheSource != "desktop-github-releases-metrolist-v1") {
+                if (Settings.shared.updateCacheSource != "desktop-github-releases-audici-windows-v2") {
                     Settings.shared.cachedUpdateReleasesJson = ""
                     Settings.shared.lastUpdateCheckTimestamp = 0L
                     Settings.shared.lastUpdateCheckAttemptTimestamp = 0L
-                    Settings.shared.updateCacheSource = "desktop-github-releases-metrolist-v1"
+                    Settings.shared.updateCacheSource = "desktop-github-releases-audici-windows-v2"
                 }
                 parseReleases(Settings.shared.cachedUpdateReleasesJson)
             }.getOrDefault(emptyList())
@@ -101,7 +101,9 @@ object DesktopUpdateManager {
     internal fun parseReleases(releasesJson: String): List<GitHubDesktopRelease> =
         json
             .decodeFromString<List<GitHubDesktopRelease>>(releasesJson)
-            .filter { !it.draft && (ReleaseVersion.parse(it.version) != null || it.isNightly) }
+            .filter {
+                !it.draft && (it.isNightly || (ReleaseVersion.parse(it.version) != null && it.installer != null))
+            }
             .sortedByDescending { ReleaseVersion.parse(it.version) }
 
     /** The nightly when it differs from the installed package and this platform has a build. */
@@ -118,7 +120,7 @@ object DesktopUpdateManager {
     }
 
     internal fun availableUpdate(releases: List<GitHubDesktopRelease>): GitHubDesktopRelease? =
-        releases.firstOrNull { isNewerDesktopVersion(it.version, BuildConfig.APP_VERSION) }
+        releases.firstOrNull { it.installer != null && isNewerDesktopVersion(it.version, BuildConfig.APP_VERSION) }
             ?: newNightly(releases, confirm = true)
                 ?.takeIf { followsNightlyUpdates(Settings.shared.updateChannel, BuildConfig.APP_VERSION) }
 
@@ -128,7 +130,10 @@ object DesktopUpdateManager {
         includePrereleases: Boolean = true,
     ): GitHubDesktopRelease? =
         parseReleases(releasesJson)
-            .firstOrNull { (includePrereleases || !it.prerelease) && isNewerDesktopVersion(it.version, currentVersion) }
+            .firstOrNull {
+                it.installer != null && (includePrereleases || !it.prerelease) &&
+                    isNewerDesktopVersion(it.version, currentVersion)
+            }
 
     suspend fun canInstall(release: GitHubDesktopRelease): Boolean =
         withContext(Dispatchers.IO) { release.canInstall(installationRoot() != null) }
@@ -145,13 +150,17 @@ object DesktopUpdateManager {
             mutableDownloadProgress.value = null
             runCatching {
                 val root = checkNotNull(installationRoot()) { "Audici installation was not found" }.root
-                val release = getRelease("$API_BASE/releases/tags/v$version")
+                val release =
+                    runCatching { getRelease("$API_BASE/releases/tags/windows-v$version") }
+                        .getOrElse { getRelease("$API_BASE/releases/tags/v$version") }
                 val errorMsg = getString(Res.string.update_not_published_stable)
-                check(release.tagName == "v$version" && release.canInstall(registeredInstallation = true)) { errorMsg }
-                val expectedName = "audici-installer-windows-x64-$version.exe"
+                check(
+                    release.tagName in setOf("windows-v$version", "v$version") &&
+                        release.canInstall(registeredInstallation = true),
+                ) { errorMsg }
                 val asset =
                     checkNotNull(release.installer) {
-                        "Release v$version does not contain $expectedName"
+                        "Release ${release.tagName} does not contain a Windows installer"
                     }
                 check(asset.state == "uploaded") { "The update manager is not ready" }
                 check(asset.size in 1..MAX_MANAGER_BYTES) { "The update manager has an invalid size" }
@@ -292,7 +301,7 @@ data class GitHubDesktopRelease(
     val assets: List<GitHubDesktopAsset>,
     @SerialName("target_commitish") val targetCommit: String? = null,
 ) {
-    val version: String get() = tagName.removePrefix("v")
+    val version: String get() = tagName.removePrefix("windows-").removePrefix("v")
     val isNightly: Boolean get() = tagName == NIGHTLY_TAG
 
     /** Nightlies share one tag, so their package digest tells them apart. */
@@ -310,7 +319,11 @@ data class GitHubDesktopRelease(
                     }
             }
     val installer: GitHubDesktopAsset?
-        get() = assets.singleOrNull { it.name == "audici-installer-windows-x64-$version.exe" }
+        get() =
+            assets.singleOrNull {
+                it.state == "uploaded" &&
+                    it.name in setOf("Audici-Windows-$version.exe", "audici-installer-windows-x64-$version.exe")
+            }
     val url: String get() =
         nightlyAsset?.takeIf { isNightly }?.downloadUrl
             ?: "https://github.com/dandieoffice/audici-app/releases/tag/$tagName"

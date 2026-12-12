@@ -87,9 +87,10 @@ data class GitHubRelease(
             } ?: candidates.singleOrNull()
         }
 
-    // Rilis Windows saja (tanpa APK) bukan rilis Android: updater Android
-    // tidak boleh menampilkannya sebagai update.
-    val isAndroidRelease: Boolean get() = apk != null
+    // Rilis Windows saja bukan rilis Android: tag windows-v* dan rilis
+    // tanpa APK tidak boleh ditampilkan updater Android sebagai update.
+    val isAndroidRelease: Boolean
+        get() = !tagName.startsWith("windows-", ignoreCase = true) && apk != null
 }
 
 @Serializable
@@ -1065,7 +1066,7 @@ object AppUpdateManager {
 }
 
 private const val CHECK_INTERVAL_MILLIS = 60 * 60 * 1_000L
-private const val CACHE_SOURCE = "github-releases-audici-android-v2"
+private const val CACHE_SOURCE = "github-releases-audici-android-v3"
 private val PREFERRED_APK_NAMES =
     listOf(
         "Audici.apk",
