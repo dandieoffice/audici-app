@@ -7,7 +7,6 @@ package com.metrolist.listentogether.codec
 
 import com.google.protobuf.CodedInputStream
 import com.google.protobuf.CodedOutputStream
-import com.google.protobuf.UnknownFieldSet
 import com.google.protobuf.WireFormat
 import com.metrolist.music.listentogether.proto.Listentogether
 import com.metrolist.shared.listentogether.network.ApproveJoinPayload
@@ -1143,19 +1142,36 @@ class MessageCodec(
                 .setIsHost(user.isHost)
                 .setIsConnected(user.isConnected)
         // Field 5 is_co_host dan 6 joined_at_ms belum ada di skema proto
-        // generated; ditulis sebagai unknown field varint, persis wire
-        // format PortableMessageCodec, dan dibaca balik di protoToUserInfo.
-        if (user.isCoHost || user.joinedAtMs != 0L) {
-            val unknown = UnknownFieldSet.newBuilder()
-            if (user.isCoHost) {
-                unknown.addField(5, UnknownFieldSet.Field.newBuilder().addVarint(1L).build())
-            }
-            if (user.joinedAtMs != 0L) {
-                unknown.addField(6, UnknownFieldSet.Field.newBuilder().addVarint(user.joinedAtMs).build())
-            }
-            builder.setUnknownFields(unknown.build())
+        // generated; ditempel manual sebagai varint (protobuf lite Android
+        // tidak punya UnknownFieldSet), persis wire PortableMessageCodec.
+        val base = builder.build()
+        if (!user.isCoHost && user.joinedAtMs == 0L) return base
+        val extra = java.io.ByteArrayOutputStream()
+        fun varintField(field: Int, value: Long) {
+            var tag = (field shl 3).toLong()
+            while (true) { val b = (tag and 0x7F).toInt(); tag = tag ushr 7; if (tag == 0L) { extra.write(b); break }; extra.write(b or 0x80) }
+            var v = value
+            while (true) { val b = (v and 0x7F).toInt(); v = v ushr 7; if (v == 0L) { extra.write(b); break }; extra.write(b or 0x80) }
         }
-        return builder.build()
+        if (user.isCoHost) varintField(5, 1L)
+        if (user.joinedAtMs != 0L) varintField(6, user.joinedAtMs)
+        return Listentogether.UserInfo.parseFrom(base.toByteArray() + extra.toByteArray())
+    }
+
+    private fun unknownVarint(bytes: ByteArray, wantedField: Int): Long {
+        var i = 0; var result = 0L
+        fun readVarint(): Long { var shift = 0; var value = 0L; while (i < bytes.size) { val b = bytes[i++].toInt() and 0xFF; value = value or ((b and 0x7F).toLong() shl shift); if (b and 0x80 == 0) break; shift += 7 }; return value }
+        while (i < bytes.size) {
+            val tag = readVarint(); val field = (tag ushr 3).toInt(); val wire = (tag and 7).toInt()
+            when (wire) {
+                0 -> { val v = readVarint(); if (field == wantedField) result = v }
+                1 -> i += 8
+                2 -> { val len = readVarint().toInt(); i += len }
+                5 -> i += 4
+                else -> return result
+            }
+        }
+        return result
     }
 
     private fun protoToTrackInfo(proto: Listentogether.TrackInfo): TrackInfo =
@@ -1175,9 +1191,8 @@ class MessageCodec(
             username = proto.username,
             isHost = proto.isHost,
             isConnected = proto.isConnected,
-            // Field 5/6 datang sebagai unknown field (lihat userInfoToProto).
-            isCoHost = proto.unknownFields.getField(5).varintList.lastOrNull()?.let { it != 0L } ?: false,
-            joinedAtMs = proto.unknownFields.getField(6).varintList.lastOrNull() ?: 0L,
+            isCoHost = unknownVarint(proto.toByteArray(), 5) != 0L,
+            joinedAtMs = unknownVarint(proto.toByteArray(), 6),
         )
 
     private fun protoToRoomState(proto: Listentogether.RoomState): RoomState =
