@@ -112,6 +112,28 @@ private class DesktopAuDuoVoiceEngine(
         _speakerEnabled.value = enabled
     }
 
+    override fun endCall() {
+        // Akhiri suara Windows beneran putus, termasuk saat ICE masih
+        // checking: peer connection ditutup+dispose, status langsung
+        // IDLE, offer partner diabaikan sampai mic dinyalakan lagi.
+        voiceEndedByUser = true
+        micWanted = false
+        _micEnabled.value = false
+        _partnerSpeaking.value = false
+        _callState.value = AuDuoVoiceCallState.IDLE
+        post {
+            voiceEndedByUser = true
+            micWanted = false
+            localTrack?.setEnabled(false)
+            peerConnection?.setAudioRecording(false)
+            _micEnabled.value = false
+            _partnerSpeaking.value = false
+            teardownPeerConnection()
+            _callState.value = AuDuoVoiceCallState.IDLE
+            diag("suara: diakhiri, jalur suara putus")
+        }
+    }
+
     private fun diag(message: String) {
         _diagnostics.value = message
         Logger.i(TAG, message)
@@ -121,6 +143,7 @@ private class DesktopAuDuoVoiceEngine(
     private var selfUserId: String? = null
     private var partnerUserId: String? = null
     private var micWanted = false
+    private var voiceEndedByUser = false
     private var factory: PeerConnectionFactory? = null
     private var factoryHasNoAudioDevice = false
     private var audioSource: AudioTrackSource? = null
@@ -210,6 +233,7 @@ private class DesktopAuDuoVoiceEngine(
             _micError.value = AuDuoVoiceMicError.UNAVAILABLE
             return false
         }
+        voiceEndedByUser = false
         micWanted = true
         localTrack?.setEnabled(true)
         peerConnection?.setAudioRecording(true)
@@ -260,6 +284,7 @@ private class DesktopAuDuoVoiceEngine(
         fromUserId: String,
         data: String,
     ) {
+        if (voiceEndedByUser) return
         if (fromUserId.isBlank() || fromUserId == selfUserId) return
         if (partnerUserId == null) {
             // A signal can beat the room-state update that names the
@@ -557,8 +582,14 @@ private class DesktopAuDuoVoiceEngine(
         ignoreOffer = false
         iceRestartAttempts = 0
         localTrackAttached = false
-        peerConnection?.let { pc -> runCatching { pc.close() } }
+        peerConnection?.let { pc ->
+            runCatching { pc.setAudioRecording(false) }
+            runCatching { pc.close() }
+            runCatching { pc.dispose() }
+        }
         peerConnection = null
+        _partnerSpeaking.value = false
+        _callState.value = AuDuoVoiceCallState.IDLE
     }
 
     private fun teardownAudio() {
