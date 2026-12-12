@@ -576,6 +576,7 @@
     <string name="listen_together_chat_joined">%1$s bergabung</string>
     <string name="listen_together_chat_left">%1$s keluar</string>
     <string name="listen_together_chat_mentions_you">Menyebut kamu</string>
+    <string name="listen_together_chat_scroll_to_bottom">Ke pesan terbaru</string>
     <string name="listen_together_chat_expand">Perbesar obrolan</string>
     <string name="listen_together_reconnect">Sambung ulang</string>
     <string name="listen_together_server_rejected">Server room menolak permintaan itu. Coba lagi sebentar lagi ya.</string>

@@ -102,6 +102,7 @@ import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -207,6 +208,7 @@ import com.metrolist.shared.generated.resources.listen_together_chat_expand
 import com.metrolist.shared.generated.resources.listen_together_chat_joined
 import com.metrolist.shared.generated.resources.listen_together_chat_left
 import com.metrolist.shared.generated.resources.listen_together_chat_mentions_you
+import com.metrolist.shared.generated.resources.listen_together_chat_scroll_to_bottom
 import com.metrolist.shared.generated.resources.listen_together_chat_title
 import com.metrolist.shared.generated.resources.listen_together_connected
 import com.metrolist.shared.generated.resources.listen_together_connection_lost_guest
@@ -2629,7 +2631,7 @@ private fun ListenTogetherRoomScreen(
                         chatInfo.totalItemsCount == 0 ||
                             (chatInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) >=
                             chatInfo.totalItemsCount - 2
-                    if (ownMessage || (chatInputVisible && chatNearBottom)) {
+                    if (ownMessage || showChatFullscreen || (chatInputVisible && chatNearBottom)) {
                         // Habis submit chat sendiri langsung ke bawah ke
                         // pesan terbaru sendiri, walau lagi fokus di atas.
                         // Pesan partner pas fokus di atas tetap indikator.
@@ -2790,11 +2792,6 @@ private fun ListenTogetherRoomScreen(
                 }
             }
             if (showChatFullscreen) {
-                LaunchedEffect(chatMessages.lastOrNull()?.messageId, chatMessages.size) {
-                    if (chatMessages.isNotEmpty()) {
-                        fullscreenChatListState.scrollToItem(chatMessages.lastIndex)
-                    }
-                }
                 Dialog(
                     onDismissRequest = { showChatFullscreen = false },
                     properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -2850,6 +2847,7 @@ private fun ListenTogetherRoomScreen(
                                 listState = fullscreenChatListState,
                                 listModifier = Modifier.weight(1f),
                                 fillHeight = true,
+                                autoScrollToNewest = true,
                                 onRetry = { manager.resendChatMessage(it.messageId) },
                                 onReply = {
                                     editingMessage = null
@@ -3257,7 +3255,42 @@ private fun RoomChatPanel(
     modifier: Modifier = Modifier,
     inputModifier: Modifier = Modifier,
     fillHeight: Boolean = false,
+    autoScrollToNewest: Boolean = false,
 ) {
+    val panelScope = rememberCoroutineScope()
+    var seenPanelLastId by remember {
+        mutableStateOf(messages.lastOrNull()?.messageId)
+    }
+    // Layar penuh: buka langsung di pesan terbaru, chat baru dan kiriman
+    // sendiri langsung fokus ke bawah. Efeknya di dalam panel supaya
+    // daftar fullscreen sudah ter-layout saat digulir.
+    LaunchedEffect(autoScrollToNewest) {
+        if (autoScrollToNewest && messages.isNotEmpty()) {
+            listState.scrollToItem(messages.lastIndex)
+        }
+        seenPanelLastId = messages.lastOrNull()?.messageId
+    }
+    LaunchedEffect(autoScrollToNewest, messages.lastOrNull()?.messageId, messages.size) {
+        val lastId = messages.lastOrNull()?.messageId
+        if (autoScrollToNewest && messages.isNotEmpty() && lastId != seenPanelLastId) {
+            listState.animateScrollToItem(messages.lastIndex)
+        }
+        seenPanelLastId = lastId
+    }
+    val showScrollToBottom by remember(listState, autoScrollToNewest, messages.size) {
+        derivedStateOf {
+            if (!autoScrollToNewest || messages.isEmpty()) {
+                false
+            } else {
+                val info = listState.layoutInfo
+                val lastVisible = info.visibleItemsInfo.lastOrNull()
+                info.totalItemsCount > 0 &&
+                    (lastVisible == null ||
+                        lastVisible.index < info.totalItemsCount - 1 ||
+                        lastVisible.offset + lastVisible.size < info.viewportEndOffset - 24)
+            }
+        }
+    }
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -3297,29 +3330,57 @@ private fun RoomChatPanel(
         } else {
             // Area chat bisa discroll sendiri: riwayat digulir ke atas,
             // pesan lama tidak hilang.
-            LazyColumn(
-                state = listState,
-                modifier = listModifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                itemsIndexed(
-                    messages,
-                    key = { _, message ->
-                        message.messageId.ifBlank {
-                            message.text + message.sentAtMs.toString()
-                        }
-                    },
-                ) { index, message ->
-                    RoomChatMessage(
-                        message = message,
-                        isOwn = message.fromUserId.isNotBlank() && message.fromUserId == currentUserId,
-                        myUsername = myUsername,
-                        animateIn = index == messages.lastIndex,
-                        onRetry = { onRetry(message) },
-                        onReply = { onReply(message) },
-                        onEdit = { onEdit(message) },
-                        onDelete = { onDelete(message) },
-                    )
+            Box(modifier = listModifier.fillMaxWidth()) {
+                LazyColumn(
+                    state = listState,
+                    modifier =
+                        if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    itemsIndexed(
+                        messages,
+                        key = { _, message ->
+                            message.messageId.ifBlank {
+                                message.text + message.sentAtMs.toString()
+                            }
+                        },
+                    ) { index, message ->
+                        RoomChatMessage(
+                            message = message,
+                            isOwn = message.fromUserId.isNotBlank() && message.fromUserId == currentUserId,
+                            myUsername = myUsername,
+                            animateIn = index == messages.lastIndex,
+                            onRetry = { onRetry(message) },
+                            onReply = { onReply(message) },
+                            onEdit = { onEdit(message) },
+                            onDelete = { onDelete(message) },
+                        )
+                    }
+                }
+                if (showScrollToBottom) {
+                    FilledIconButton(
+                        onClick = {
+                            panelScope.launch {
+                                if (messages.isNotEmpty()) {
+                                    listState.animateScrollToItem(messages.lastIndex)
+                                }
+                            }
+                        },
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(8.dp)
+                                .tvFocusHighlight(CircleShape),
+                    ) {
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
+                            contentDescription =
+                                stringResource(
+                                    Res.string.listen_together_chat_scroll_to_bottom,
+                                ),
+                        )
+                    }
                 }
             }
         }

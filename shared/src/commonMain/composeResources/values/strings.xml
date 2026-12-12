@@ -1847,6 +1847,7 @@
     <string name="listen_together_chat_joined">%1$s joined</string>
     <string name="listen_together_chat_left">%1$s left</string>
     <string name="listen_together_chat_mentions_you">Mentioned you</string>
+    <string name="listen_together_chat_scroll_to_bottom">Scroll to latest message</string>
     <string name="listen_together_chat_expand">Expand chat</string>
     <string name="listen_together_reconnect">Reconnect</string>
     <string name="listen_together_server_rejected">The room server turned that request down. Please try again in a moment.</string>
