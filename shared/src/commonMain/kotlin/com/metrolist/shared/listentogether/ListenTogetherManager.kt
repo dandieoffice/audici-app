@@ -507,6 +507,7 @@ class ListenTogetherManager(
     // Relay lama bisa mempromosikan tamu lebih cepat dari 5 menit; peran
     // host ditahan dulu di klien sampai tenggang host asli habis.
     private var interimHostJob: Job? = null
+    private var duoTransitionKey: String? = null
     private var interimHostSinceMs = 0L
     private var originalHostDisconnectedAtMs = 0L
     // Lagu usulan member yang sudah disetujui relay. Snapshot antrean host
@@ -2124,6 +2125,29 @@ class ListenTogetherManager(
             // disetujui relay. Gabung balik sebelum diterbitkan, terutama
             // pada change_track, biar antrean host tidak menimpa usulan itu.
             val upcoming = mergeProtectedQueueTracks(publishedUpcomingTrackInfo())
+            // Lagu sebelum duo bisa di luar antrean duo. Sesudah habis,
+            // pemutar lokal kadang tidak punya next walau tamu sudah
+            // nambah lagu, jadi host lanjut sendiri ke antrean duo.
+            val durationMs = playback.durationMs.value
+            val roomQueue = _roomState.value?.queue.orEmpty()
+            val nextDuoTrack = roomQueue.firstOrNull { it.id != trackId }
+            if (!playing && lastPlaying == true && trackId != null && durationMs > 0L &&
+                position >= durationMs - 2_000L && nextDuoTrack != null
+            ) {
+                val key = "$trackId->${nextDuoTrack.id}"
+                if (duoTransitionKey != key) {
+                    duoTransitionKey = key
+                    scope.launch {
+                        delay(1_200L)
+                        if (_role.value == ListenTogetherRoomRole.HOST && _isInRoom.value &&
+                            playback.currentSong.value?.id == trackId && !playback.playing.value
+                        ) {
+                            val index = _roomState.value?.queue.orEmpty().indexOfFirst { it.id == nextDuoTrack.id }
+                            if (index >= 0) playRoomQueueItem(index)
+                        }
+                    }
+                }
+            }
             _roomState.value =
                 _roomState.value?.copy(
                     currentTrack = song?.toTrackInfo(),
