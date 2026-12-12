@@ -161,7 +161,7 @@ fun MetrolistTheme(
     val artworkSeed = seedColor.takeIf { seedFromArtwork }
     val darkPlayerColorScheme =
         remember(generatedPlayerDarkColorScheme, pureBlack, artworkSeed) {
-            if (pureBlack) generatedPlayerDarkColorScheme.pureBlack(artworkSeed) else generatedPlayerDarkColorScheme.audiciDark(artworkSeed)
+            (if (pureBlack) generatedPlayerDarkColorScheme.pureBlack(artworkSeed) else generatedPlayerDarkColorScheme.audiciDark(artworkSeed)).ensureReadableSubtitles()
         }
 
     val colorScheme =
@@ -170,7 +170,7 @@ fun MetrolistTheme(
                 darkTheme && pureBlack -> baseColorScheme.pureBlack(artworkSeed)
                 darkTheme -> baseColorScheme.audiciDark(artworkSeed)
                 else -> baseColorScheme
-            }
+            }.ensureReadableSubtitles()
         }
 
     val motionScheme = remember { MotionScheme.expressive() }
