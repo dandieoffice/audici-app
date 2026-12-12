@@ -2416,8 +2416,9 @@ class ListenTogetherManager(
                     onDuoPlay?.invoke(record)
                 }
                 duoSessionRecorder.onRoomState(state, nowMs, _username.value)?.let { recap ->
+                    // Recap disimpan buat dibuka manual dari menu duo.
+                    // Akhiri/keluar sesi tidak langsung menampilkannya.
                     _lastDuoRecap.value = recap
-                    _pendingDuoRecap.value = recap
                     Settings.shared.listenTogetherLastDuoRecap = Json.encodeToString(recap)
                 }
             }
