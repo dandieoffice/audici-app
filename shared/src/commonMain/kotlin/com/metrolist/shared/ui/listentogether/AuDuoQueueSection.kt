@@ -57,6 +57,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.error
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.cancel
+import com.metrolist.shared.generated.resources.deselect_all
 import com.metrolist.shared.generated.resources.listen_together_queue_clear_all
 import com.metrolist.shared.generated.resources.listen_together_queue_clear_confirm_text
 import com.metrolist.shared.generated.resources.listen_together_queue_clear_confirm_title
@@ -79,6 +80,7 @@ import com.metrolist.shared.generated.resources.listen_together_queue_search_hin
 import com.metrolist.shared.generated.resources.listen_together_queue_title
 import com.metrolist.shared.generated.resources.listen_together_suggestion_waiting
 import com.metrolist.shared.generated.resources.search
+import com.metrolist.shared.generated.resources.select_all
 import com.metrolist.shared.generated.resources.see_all
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.Playlist
@@ -813,6 +815,36 @@ private fun AuDuoQueueFromPlaylist(
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    if (songs.isNotEmpty()) {
+        val allSongIds = songs.mapTo(mutableSetOf()) { it.id }
+        val allSelected = selectedIds.containsAll(allSongIds)
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        selectedIds = if (allSelected) emptySet() else allSongIds
+                    }.padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(
+                checked = allSelected,
+                onCheckedChange = { checked ->
+                    selectedIds = if (checked) allSongIds else emptySet()
+                },
+            )
+            Text(
+                text =
+                    stringResource(
+                        if (allSelected) Res.string.deselect_all else Res.string.select_all,
+                    ),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
     LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
         itemsIndexed(songs, key = { index, song -> "auduo-playlist-song-${song.id}-$index" }) { _, song ->
             val checked = song.id in selectedIds
@@ -973,6 +1005,34 @@ private fun AuDuoQueueFromSpotifyLink(onAddSongs: (List<SongItem>) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val allTrackIndexes = tracks.indices.toSet()
+        val allSelected = selectedIndexes.containsAll(allTrackIndexes)
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        selectedIndexes = if (allSelected) emptySet() else allTrackIndexes
+                    }.padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(
+                checked = allSelected,
+                onCheckedChange = { checked ->
+                    selectedIndexes = if (checked) allTrackIndexes else emptySet()
+                },
+            )
+            Text(
+                text =
+                    stringResource(
+                        if (allSelected) Res.string.deselect_all else Res.string.select_all,
+                    ),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
         LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
             itemsIndexed(tracks, key = { index, track -> "auduo-spotify-$index-${track.title}" }) { index, track ->
                 val checked = index in selectedIndexes
