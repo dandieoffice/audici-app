@@ -113,13 +113,20 @@ object SystemMediaManager {
                             }
                         }
                 }
-                launch {
-                    PlayerState.volumeState
-                        .collect { volume ->
-                            withContext(Dispatchers.IO) {
-                                mutex.withLock { MediaControlService.setVolume(volume.toDouble()) }
+                // Windows: jangan dorong volume aplikasi ke volume sesi/sistem.
+                // MediaControlService.setVolume di Windows menulis volume sesi
+                // WASAPI, jadi volume yang dinaikkan user di Windows balik
+                // ditimpa aplikasi (bisa sampai 0) dan suara hilang. Volume
+                // aplikasi cukup gain PCM internal, volume Windows milik user.
+                if (!isWindows()) {
+                    launch {
+                        PlayerState.volumeState
+                            .collect { volume ->
+                                withContext(Dispatchers.IO) {
+                                    mutex.withLock { MediaControlService.setVolume(volume.toDouble()) }
+                                }
                             }
-                        }
+                    }
                 }
             }
     }
@@ -160,7 +167,10 @@ object SystemMediaManager {
             }
 
             is MediaControlEvent.SetVolume -> {
-                applySystemVolume(event.volume, PlayerState::setVolumeLevel)
+                // Windows: perubahan volume sistem/sesi dihormati apa adanya,
+                // tidak diterapkan lagi sebagai gain aplikasi (dobel dan bisa
+                // menolkan volume aplikasi). Linux/MPRIS tetap sinkron.
+                if (!isWindows()) applySystemVolume(event.volume, PlayerState::setVolumeLevel)
             }
 
             is MediaControlEvent.OpenUri -> {
@@ -189,6 +199,8 @@ object SystemMediaManager {
         }
     }
 }
+
+private fun isWindows(): Boolean = System.getProperty("os.name").orEmpty().contains("Windows", ignoreCase = true)
 
 internal fun applySystemVolume(
     requested: Double,

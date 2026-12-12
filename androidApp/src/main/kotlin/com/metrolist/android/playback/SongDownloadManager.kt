@@ -46,6 +46,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -337,22 +338,33 @@ class SongDownloadManager(
             } catch (e: Exception) {
                 // A cancelled resolver flight must not cancel the queue worker while its own job is still active.
                 currentCoroutineContext().ensureActive()
+                val failureCode = downloadFailureCode(e)
+                val attempts = request.attemptCount + 1
+                // Layar mati / keluar aplikasi / jaringan putus sesaat bukan
+                // kegagalan final: antrekan ulang dengan backoff, foreground
+                // service + wakelock tetap menjaga prosesnya sampai berhasil.
+                val retryable =
+                    (failureCode == DownloadFailureCode.NETWORK || failureCode == DownloadFailureCode.INCOMPLETE) &&
+                        attempts <= MAX_DOWNLOAD_ATTEMPTS
                 synchronized(queueLock) {
                     if (!task.control.isCancelled) {
                         updateRequestLocked(song.id) {
                             it.copy(
-                                state = DownloadQueueState.FAILED,
+                                state = if (retryable) DownloadQueueState.QUEUED else DownloadQueueState.FAILED,
                                 updatedAt = System.currentTimeMillis(),
-                                attemptCount = it.attemptCount + 1,
-                                lastError = downloadFailureCode(e).name,
+                                attemptCount = attempts,
+                                lastError = failureCode.name,
                             )
                         }
                     }
                     showAggregateNotification(force = true)
-                    Timber.tag(TAG).w(e, "download failed songId=%s", song.id)
-                    if (!task.control.isCancelled) {
+                    Timber.tag(TAG).w(e, "download failed songId=%s retryable=%s attempt=%d", song.id, retryable, attempts)
+                    if (!task.control.isCancelled && !retryable) {
                         PlaybackEventLog.error(PlaybackEventKind.OTHER, "Queued audio download failed.", videoId = song.id, error = e)
                     }
+                }
+                if (retryable && !task.control.isCancelled) {
+                    delay((5_000L shl (attempts - 1).coerceAtMost(4)).coerceAtMost(60_000L))
                 }
             } finally {
                 val removeCancelledDownload =
@@ -696,6 +708,7 @@ internal suspend fun <T : Any> downloadWithResourceRefresh(
 }
 
 private const val DOWNLOAD_RESOURCE_ATTEMPTS = 3
+private const val MAX_DOWNLOAD_ATTEMPTS = 5
 
 internal fun pendingPlaylistDownloads(
     songs: List<SongItem>,
@@ -767,6 +780,7 @@ internal fun retryDownloadQueue(
                 updatedAt = System.currentTimeMillis(),
                 downloadedBytes = 0L,
                 totalBytes = null,
+                attemptCount = 0,
                 lastError = null,
             )
         } else {
