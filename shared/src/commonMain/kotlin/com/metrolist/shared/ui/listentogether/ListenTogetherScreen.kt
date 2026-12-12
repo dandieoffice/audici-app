@@ -2610,9 +2610,15 @@ private fun ListenTogetherRoomScreen(
             }
             val chatBringIntoView = remember { BringIntoViewRequester() }
             val chatScope = rememberCoroutineScope()
-            var seenChatCount by remember { mutableStateOf(chatMessages.size) }
-            LaunchedEffect(chatMessages.size) {
-                if (chatMessages.size > seenChatCount) {
+            var seenChatLastId by remember {
+                mutableStateOf(chatMessages.lastOrNull()?.messageId)
+            }
+            // Kunci efeknya ID pesan terakhir, bukan jumlah pesan: sesudah
+            // 100 pesan daftar dipotong takeLast jadi jumlahnya tetap,
+            // tapi submit sendiri tetap harus fokus ke pesan terbaru.
+            LaunchedEffect(chatMessages.lastOrNull()?.messageId, chatMessages.size) {
+                val lastId = chatMessages.lastOrNull()?.messageId
+                if (lastId != null && lastId != seenChatLastId) {
                     val newest = chatMessages.lastOrNull()
                     val ownMessage =
                         newest != null && newest.fromUserId.isNotBlank() &&
@@ -2636,10 +2642,10 @@ private fun ListenTogetherRoomScreen(
                     } else {
                         // Lagi fokus di atas: posisi gulir jangan diganggu,
                         // cukup indikator pesan baru.
-                        unreadChatCount += chatMessages.size - seenChatCount
+                        unreadChatCount += 1
                     }
                 }
-                seenChatCount = chatMessages.size
+                seenChatLastId = lastId
             }
             val chatOffline =
                 connectionState == ListenTogetherConnectionState.ERROR ||
@@ -2655,6 +2661,20 @@ private fun ListenTogetherRoomScreen(
                 if (sent) {
                     editingMessage = null
                     replyingTo = null
+                    if (editing == null) {
+                        // Habis submit langsung fokus pesan terbaru, di chat
+                        // ringkas dan layar penuh. Efek pesan terakhir di
+                        // atas mengulang gulirnya sesudah daftar ter-update.
+                        chatScope.launch {
+                            chatBringIntoView.bringIntoView()
+                            if (chatMessages.isNotEmpty()) {
+                                chatListState.animateScrollToItem(chatMessages.lastIndex)
+                                fullscreenChatListState.animateScrollToItem(
+                                    chatMessages.lastIndex,
+                                )
+                            }
+                        }
+                    }
                 }
                 sent
             }
@@ -2762,7 +2782,7 @@ private fun ListenTogetherRoomScreen(
                 }
             }
             if (showChatFullscreen) {
-                LaunchedEffect(chatMessages.size) {
+                LaunchedEffect(chatMessages.lastOrNull()?.messageId, chatMessages.size) {
                     if (chatMessages.isNotEmpty()) {
                         fullscreenChatListState.scrollToItem(chatMessages.lastIndex)
                     }
