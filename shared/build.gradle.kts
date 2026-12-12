@@ -572,6 +572,9 @@ val prepareComposeResourceAliases =
             from(catalog.dir("values-$legacy")) { into("values-$modern") }
         }
         into(layout.buildDirectory.dir("generated/composeResourceAliases"))
+        // Jangan cache: salinan katalog basi membuat string baru tidak
+        // ter-generate accessor-nya (14.1.29 unresolved reference).
+        outputs.cacheIf { false }
     }
 
 compose.resources {
